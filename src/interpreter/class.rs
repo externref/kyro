@@ -20,9 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-use crate::interpreter::function::KyroFunction;
-use crate::interpreter::value::Value;
-use crate::parser::stmt::TypeSign;
+use crate::{
+    interpreter::{
+        function::KyroFunction,
+        value::Value
+    }, 
+    parser::stmt::TypeSign
+};
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 pub struct KyroClass {
