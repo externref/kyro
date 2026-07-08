@@ -4,6 +4,10 @@
   "description": "syntax highlighting for the kyro language",
   "version": "0.1.0",
   "publisher": "externref",
+  "repository": {
+    "url": "https://github.com/externref/kyro",
+    "directory": "editors/vscode"
+  },
   "icon": "icon.png",
   "engines": {
     "vscode": "^1.60.0"
