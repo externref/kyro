@@ -34,6 +34,8 @@ pub fn get_module() -> Value {
         name: "ffi".to_string(),
         superclass: None,
         methods: HashMap::new(),
+        class_variables: RefCell::new(HashMap::new()),
+        class_variable_types: HashMap::new(),
         doc: Some("Foreign Function Interface for calling C libraries.".to_string()),
     });
     let mut fields = HashMap::new();
@@ -89,6 +91,8 @@ impl KyroCallable for LoadFn {
             name: "FfiLibrary".to_string(),
             superclass: None,
             methods: HashMap::new(),
+            class_variables: RefCell::new(HashMap::new()),
+            class_variable_types: HashMap::new(),
             doc: None,
         });
 

@@ -21,12 +21,16 @@
 // SOFTWARE.
 
 use crate::interpreter::function::KyroFunction;
-use std::{collections::HashMap, rc::Rc};
+use crate::interpreter::value::Value;
+use crate::parser::stmt::TypeSign;
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 pub struct KyroClass {
     pub name: String,
     pub superclass: Option<Rc<KyroClass>>,
     pub methods: HashMap<String, KyroFunction>,
+    pub class_variables: RefCell<HashMap<String, Value>>,
+    pub class_variable_types: HashMap<String, TypeSign>,
     pub doc: Option<String>,
 }
 

@@ -38,6 +38,8 @@ pub fn get_module() -> Value {
     let class = Rc::new(KyroClass {
         name: "time".to_string(),
         superclass: None,
+        class_variables: RefCell::new(HashMap::new()),
+        class_variable_types: HashMap::new(),
         methods: HashMap::new(),
         doc: None,
     });

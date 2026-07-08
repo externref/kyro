@@ -34,6 +34,8 @@ pub fn get_module() -> Value {
         name: "fs".to_string(),
         superclass: None,
         methods: HashMap::new(),
+        class_variables: RefCell::new(HashMap::new()),
+        class_variable_types: HashMap::new(),
         doc: None,
     });
     let mut fields = HashMap::new();

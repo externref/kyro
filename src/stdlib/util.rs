@@ -35,6 +35,8 @@ pub fn get_module() -> Value {
     let class = Rc::new(KyroClass {
         name: "util".to_string(),
         superclass: None,
+        class_variables: RefCell::new(HashMap::new()),
+        class_variable_types: HashMap::new(),
         methods: HashMap::new(),
         doc: Some("Utility functions for the language.".to_string()),
     });
@@ -146,6 +148,8 @@ impl KyroCallable for InfoFn {
         let class = Rc::new(KyroClass {
             name: "LanguageInfo".to_string(),
             superclass: None,
+            class_variables: RefCell::new(HashMap::new()),
+            class_variable_types: HashMap::new(),
             methods: HashMap::new(),
             doc: None,
         });
