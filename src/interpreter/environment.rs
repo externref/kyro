@@ -21,12 +21,14 @@
 // SOFTWARE.
 
 use super::value::Value;
+use crate::parser::stmt::TypeSign;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 pub type EnvRef = Rc<RefCell<Environment>>;
 
 pub struct Environment {
     values: HashMap<String, Value>,
+    pub types: HashMap<String, TypeSign>,
     enclosing: Option<EnvRef>,
 }
 
@@ -34,6 +36,7 @@ impl Default for Environment {
     fn default() -> Self {
         Self {
             values: HashMap::new(),
+            types: HashMap::new(),
             enclosing: None,
         }
     }
@@ -51,6 +54,7 @@ impl Environment {
     pub fn from_enclosing(enclosing: EnvRef) -> Self {
         Self {
             values: HashMap::new(),
+            types: HashMap::new(),
             enclosing: Some(enclosing),
         }
     }
@@ -59,9 +63,19 @@ impl Environment {
         self.values.insert(name, value);
     }
 
+    pub fn define_typed(&mut self, name: String, value: Value, r#type: TypeSign) {
+        self.values.insert(name.clone(), value);
+        self.types.insert(name, r#type);
+    }
+
     pub fn get_at(env: EnvRef, distance: usize, name: &str) -> Option<Value> {
         let ancestor_env = Self::ancestor(env, distance);
         ancestor_env.borrow().values.get(name).cloned()
+    }
+
+    pub fn get_type_at(env: EnvRef, distance: usize, name: &str) -> Option<TypeSign> {
+        let ancestor_env = Self::ancestor(env, distance);
+        ancestor_env.borrow().types.get(name).cloned()
     }
 
     pub fn assign_at(env: EnvRef, distance: usize, name: &str, value: Value) {
@@ -90,6 +104,13 @@ impl Environment {
             .get(name)
             .cloned()
             .or_else(|| self.enclosing.as_ref()?.borrow().get(name))
+    }
+
+    pub fn get_type(&self, name: &str) -> Option<TypeSign> {
+        self.types
+            .get(name)
+            .cloned()
+            .or_else(|| self.enclosing.as_ref()?.borrow().get_type(name))
     }
 
     pub fn assign(&mut self, name: &str, value: Value) -> bool {

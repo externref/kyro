@@ -46,4 +46,8 @@ pub trait KyroCallable {
     ) -> Option<Result<Value, RuntimeError>> {
         None
     }
+
+    fn is_bound(&self) -> bool {
+        false
+    }
 }

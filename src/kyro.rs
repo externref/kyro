@@ -51,16 +51,19 @@ impl Kyro {
     }
 
     fn bootstrap(&mut self) {
+        // Conformed completely to the new grammar, strict type signatures, and 'self' rules
         let boot_code = r#"
             class Exception {
-                init(message = "") {
-                    this.message = message;
+                var message: String;
+
+                fn __init__(self, message: String = "") {
+                    self.message = message;
                 }
-                __str__() {
-                    return this.__class__.__name__ + ": " + this.message;
+                fn __str__(self) {
+                    return self.__class__.__name__ + ": " + self.message;
                 }
-                to_string() {
-                    return this.__str__();
+                fn to_string(self) {
+                    return self.__str__();
                 }
             }
             class ValueError < Exception {}
