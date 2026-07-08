@@ -27,7 +27,7 @@ use crate::{
     },
     parser::{
         expr::{Argument, Expr, ExprVisitor},
-        stmt::{Parameter, Stmt},
+        stmt::{Parameter, Stmt, TypeSign},
         tokens::{Literal, Token, TokenType},
     },
     primitives,
@@ -80,6 +80,111 @@ impl Interpreter {
         }
     }
 
+    pub fn check_type_signature(&self, value: &Value, type_sig: &TypeSign) -> bool {
+        if let Value::Nil = value {
+            return true;
+        }
+
+        match type_sig {
+            TypeSign::Simple(token) => {
+                let type_name = token.lexeme.as_str();
+                if type_name == "Any" {
+                    return true;
+                }
+
+                match type_name {
+                    "Number" => matches!(value, Value::Number(_)),
+                    "String" => matches!(value, Value::String(_)),
+                    "Bool" => matches!(value, Value::Bool(_)),
+                    "Nil" => matches!(value, Value::Nil),
+                    "List" => matches!(value, Value::List(_)),
+                    "Dict" => matches!(value, Value::Dict(_)),
+                    "Callable" => matches!(value, Value::Callable(_)),
+                    "Class" => matches!(value, Value::Class(_)),
+                    _ => {
+                        if let Value::Instance(inst) = value {
+                            let mut current_class = Some(inst.borrow().class.clone());
+                            while let Some(cls) = current_class {
+                                if cls.name == type_name {
+                                    return true;
+                                }
+                                current_class = cls.superclass.clone();
+                            }
+                        }
+                        false
+                    }
+                }
+            }
+            TypeSign::Generic { base, generics } => {
+                let base_name = base.lexeme.as_str();
+
+                if base_name == "Any" {
+                    return true;
+                }
+
+                match base_name {
+                    "List" => {
+                        if let Value::List(list_ref) = value {
+                            if generics.is_empty() {
+                                return true;
+                            }
+                            let target_type = &generics[0];
+                            let list = list_ref.borrow();
+                            for elem in list.iter() {
+                                if !self.check_type_signature(elem, target_type) {
+                                    return false;
+                                }
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    "Dict" => {
+                        if let Value::Dict(dict_ref) = value {
+                            if generics.len() < 2 {
+                                return true;
+                            }
+                            let key_type = &generics[0];
+                            let val_type = &generics[1];
+                            let dict = dict_ref.borrow();
+                            for (k, v) in dict.iter() {
+                                if !self.check_type_signature(&Value::String(k.clone()), key_type) {
+                                    return false;
+                                }
+                                if !self.check_type_signature(v, val_type) {
+                                    return false;
+                                }
+                            }
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    _ => {
+                        if let Value::Instance(inst) = value {
+                            let mut current_class = Some(inst.borrow().class.clone());
+                            while let Some(cls) = current_class {
+                                if cls.name == base_name {
+                                    return true;
+                                }
+                                current_class = cls.superclass.clone();
+                            }
+                        }
+                        false
+                    }
+                }
+            }
+            TypeSign::Union(types) => {
+                for ty in types {
+                    if self.check_type_signature(value, ty) {
+                        return true;
+                    }
+                }
+                false
+            }
+        }
+    }
     pub fn stringify(&mut self, value: &Value) -> String {
         match value {
             Value::Instance(instance) => {
@@ -142,15 +247,37 @@ impl Interpreter {
                 println!("{}", str_val);
             }
 
-            Stmt::Var { name, initializer } => {
+            Stmt::Var {
+                name,
+                r#type,
+                initializer,
+            } => {
                 let value = match initializer {
                     Some(expr) => self.interpret(expr)?,
                     None => Value::Nil,
                 };
 
-                self.environment
-                    .borrow_mut()
-                    .define(name.lexeme.clone(), value);
+                if let Some(type_sig) = r#type {
+                    if !self.check_type_signature(&value, type_sig) {
+                        return Err(self.raise_error(
+                            "TypeError",
+                            &format!(
+                                "Variable '{}' value does not match its defined type signature.",
+                                name.lexeme
+                            ),
+                            name.clone(),
+                        ));
+                    }
+                    self.environment.borrow_mut().define_typed(
+                        name.lexeme.clone(),
+                        value,
+                        type_sig.clone(),
+                    );
+                } else {
+                    self.environment
+                        .borrow_mut()
+                        .define(name.lexeme.clone(), value);
+                }
             }
 
             Stmt::VarDestructure {
@@ -276,6 +403,7 @@ impl Interpreter {
             }
             Stmt::ForIn {
                 var_name,
+                r#type: var_type,
                 collection,
                 body,
             } => {
@@ -284,6 +412,14 @@ impl Interpreter {
                     Value::List(list) => {
                         let elements = list.borrow().clone();
                         for elem in elements {
+                            if !self.check_type_signature(&elem, var_type) {
+                                return Err(self.raise_error(
+                                    "TypeError",
+                                    &format!("Value inside iteration does not match loop variable type signature for '{}'.", var_name.lexeme),
+                                    var_name.clone(),
+                                ));
+                            }
+
                             let loop_env = Rc::new(RefCell::new(Environment::from_enclosing(
                                 self.environment.clone(),
                             )));
@@ -304,12 +440,19 @@ impl Interpreter {
                     Value::Dict(dict) => {
                         let keys: Vec<String> = dict.borrow().keys().cloned().collect();
                         for key in keys {
+                            let elem = Value::String(key);
+                            if !self.check_type_signature(&elem, var_type) {
+                                return Err(self.raise_error(
+                                    "TypeError",
+                                    &format!("Value inside iteration does not match loop variable type signature for '{}'.", var_name.lexeme),
+                                    var_name.clone(),
+                                ));
+                            }
+
                             let loop_env = Rc::new(RefCell::new(Environment::from_enclosing(
                                 self.environment.clone(),
                             )));
-                            loop_env
-                                .borrow_mut()
-                                .define(var_name.lexeme.clone(), Value::String(key));
+                            loop_env.borrow_mut().define(var_name.lexeme.clone(), elem);
                             let previous_env = std::mem::replace(&mut self.environment, loop_env);
 
                             let result = self.execute(body);
@@ -332,6 +475,14 @@ impl Interpreter {
                                 let elem = bound.call(self, Vec::new())?;
                                 if let Value::Nil = elem {
                                     break;
+                                }
+
+                                if !self.check_type_signature(&elem, var_type) {
+                                    return Err(self.raise_error(
+                                        "TypeError",
+                                        &format!("Value inside iteration does not match loop variable type signature for '{}'.", var_name.lexeme),
+                                        var_name.clone(),
+                                    ));
                                 }
 
                                 let loop_env = Rc::new(RefCell::new(Environment::from_enclosing(
@@ -395,6 +546,7 @@ impl Interpreter {
                 name,
                 super_class,
                 methods,
+                class_variables,
                 doc,
             } => {
                 let superclass_val = if let Some(super_expr) = super_class {
@@ -426,6 +578,27 @@ impl Interpreter {
                     self.environment = Rc::new(RefCell::new(super_env));
                 }
 
+                let mut class_vars = HashMap::new();
+                let mut class_var_types = HashMap::new();
+                for var_stmt in class_variables {
+                    if let Stmt::Var {
+                        name: v_name,
+                        r#type,
+                        initializer,
+                    } = var_stmt
+                    {
+                        let val = match initializer {
+                            Some(init_expr) => self.interpret(init_expr)?,
+                            None => Value::Nil,
+                        };
+                        class_vars.insert(v_name.lexeme.clone(), val);
+
+                        if let Some(type_sig) = r#type {
+                            class_var_types.insert(v_name.lexeme.clone(), type_sig.clone());
+                        }
+                    }
+                }
+
                 let mut method_map = std::collections::HashMap::new();
 
                 for method in methods {
@@ -451,6 +624,8 @@ impl Interpreter {
                     name: name.lexeme.clone(),
                     superclass: superclass_val.clone(),
                     methods: method_map,
+                    class_variables: RefCell::new(class_vars),
+                    class_variable_types: class_var_types,
                     doc: doc.clone(),
                 };
 
@@ -559,6 +734,7 @@ impl Interpreter {
         arguments: &[Argument],
     ) -> Result<Vec<Value>, RuntimeError> {
         let param_names = func.parameter_names();
+        let is_bound = func.is_bound();
 
         if param_names.is_empty() {
             let mut args = Vec::new();
@@ -593,13 +769,19 @@ impl Interpreter {
             }
             Ok(args)
         } else {
-            let mut resolved_args = vec![None; param_names.len()];
+            let match_params = if is_bound {
+                &param_names[1..]
+            } else {
+                &param_names[..]
+            };
+
+            let mut resolved_args = vec![None; match_params.len()];
             let mut positional_count = 0;
 
             for arg in arguments {
                 match arg {
                     Argument::Positional(expr) => {
-                        if positional_count >= param_names.len() {
+                        if positional_count >= match_params.len() {
                             return Err(self.raise_error(
                                 "TypeError",
                                 &format!(
@@ -614,7 +796,7 @@ impl Interpreter {
                         positional_count += 1;
                     }
                     Argument::Keyword { name, value } => {
-                        let param_idx = param_names.iter().position(|p| p == &name.lexeme);
+                        let param_idx = match_params.iter().position(|p| p == &name.lexeme);
                         match param_idx {
                             Some(idx) => {
                                 if resolved_args[idx].is_some() {
@@ -646,7 +828,7 @@ impl Interpreter {
                 }
             }
 
-            for (i, param_name) in param_names.iter().enumerate() {
+            for (i, param_name) in match_params.iter().enumerate() {
                 if resolved_args[i].is_none() {
                     if let Some(def_val_res) = func.default_value(self, param_name) {
                         resolved_args[i] = Some(def_val_res?);
@@ -768,6 +950,23 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
                     operator.clone(),
                 )),
             },
+            TokenType::Percent => match (left, right) {
+                (Value::Number(a), Value::Number(b)) => {
+                    if b == 0.0 {
+                        return Err(self.raise_error(
+                            "ValueError",
+                            "Modulo division by zero.",
+                            operator.clone(),
+                        ));
+                    }
+                    Ok(Value::Number(a % b))
+                }
+                _ => Err(self.raise_error(
+                    "TypeError",
+                    "Operands must be numbers.",
+                    operator.clone(),
+                )),
+            },
             TokenType::Ampersand => match (left, right) {
                 (Value::Number(a), Value::Number(b)) => {
                     Ok(Value::Number(((a as i64) & (b as i64)) as f64))
@@ -869,6 +1068,21 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         let value = value_expr.accept(self)?;
 
         if let Some(distance) = self.locals.get(&id) {
+            if let Some(type_sig) =
+                Environment::get_type_at(self.environment.clone(), *distance, &name.lexeme)
+            {
+                if !self.check_type_signature(&value, &type_sig) {
+                    return Err(self.raise_error(
+                        "TypeError",
+                        &format!(
+                            "Cannot assign value of type to variable '{}'. Expected matching type signature.",
+                                name.lexeme
+                        ),
+                        name.clone(),
+                    ));
+                }
+            }
+
             Environment::assign_at(
                 self.environment.clone(),
                 *distance,
@@ -877,6 +1091,24 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
             );
             Ok(value)
         } else {
+            let mut type_sig = None;
+            if let Some(sig) = self.environment.borrow().get_type(&name.lexeme) {
+                type_sig = Some(sig);
+            }
+
+            if let Some(sig) = type_sig {
+                if !self.check_type_signature(&value, &sig) {
+                    return Err(self.raise_error(
+                        "TypeError",
+                        &format!(
+                            "Cannot assign value of type to variable '{}'. Expected matching type signature.",
+                                name.lexeme
+                        ),
+                        name.clone(),
+                    ));
+                }
+            }
+
             if self
                 .environment
                 .borrow_mut()
@@ -940,7 +1172,8 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
 
                 let initializer = class.find_method("__init__");
                 let args = if let Some(init) = &initializer {
-                    let init_callable: Rc<dyn KyroCallable> = Rc::new(init.clone());
+                    let bound_init = init.bind(instance.clone());
+                    let init_callable: Rc<dyn KyroCallable> = Rc::new(bound_init);
                     self.resolve_callable_arguments(&init_callable, paren, arguments)?
                 } else {
                     if !arguments.is_empty() {
@@ -997,6 +1230,16 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
                     return Ok(Value::Callable(Rc::new(bound_method)));
                 }
 
+                if let Some(val) = instance
+                    .borrow()
+                    .class
+                    .class_variables
+                    .borrow()
+                    .get(&name.lexeme)
+                {
+                    return Ok(val.clone());
+                }
+
                 Err(self.raise_error(
                     "AttributeError",
                     &format!("Undefined property '{}'.", name.lexeme),
@@ -1032,6 +1275,10 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
                         .as_ref()
                         .map_or(Value::Nil, |doc_str| Value::String(doc_str.clone()));
                     Ok(doc_val)
+                } else if let Some(val) = class.class_variables.borrow().get(&name.lexeme) {
+                    Ok(val.clone())
+                } else if let Some(method) = class.find_method(&name.lexeme) {
+                    Ok(Value::Callable(Rc::new(method)))
                 } else {
                     Err(self.raise_error(
                         "AttributeError",
@@ -1059,18 +1306,56 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
 
         match obj {
             Value::Instance(instance) => {
-                instance
-                    .borrow_mut()
-                    .fields
-                    .insert(name.lexeme.clone(), val.clone());
+                // Clone the Rc pointer to release the RefCell borrow on instance immediately
+                let class = instance.borrow().class.clone();
 
-                Ok(val)
+                // Look up the attribute's declared type signature in the class hierarchy
+                let mut declared_type = None;
+                let mut current_class = Some(class);
+                while let Some(cls) = current_class {
+                    if let Some(type_sig) = cls.class_variable_types.get(&name.lexeme) {
+                        declared_type = Some(type_sig.clone());
+                        break;
+                    }
+                    current_class = cls.superclass.clone();
+                }
+
+                match declared_type {
+                    Some(type_sig) => {
+                        if !self.check_type_signature(&val, &type_sig) {
+                            return Err(self.raise_error(
+                                "TypeError",
+                                &format!(
+                                    "Cannot assign value of type to attribute '{}'. Expected matching type signature.",
+                                    name.lexeme
+                                ),
+                                name.clone(),
+                            ));
+                        }
+
+                        instance
+                            .borrow_mut()
+                            .fields
+                            .insert(name.lexeme.clone(), val.clone());
+
+                        Ok(val)
+                    }
+                    None => {
+                        Err(self.raise_error(
+                            "AttributeError",
+                            &format!(
+                                "Cannot attach field '{}'. Attributes must be defined in the class body.",
+                                    name.lexeme
+                            ),
+                            name.clone(),
+                        ))
+                    }
+                }
             }
 
             _ => Err(self.raise_error("TypeError", "Only instances have fields.", name.clone())),
         }
     }
-
     fn visit_this(&mut self, keyword: &Token, id: usize) -> Result<Value, RuntimeError> {
         self.look_up_variable(keyword, id)
     }
@@ -1269,12 +1554,14 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
     fn visit_lambda(
         &mut self,
         params: &[Parameter],
+        return_type: &Option<TypeSign>,
         body: &[Stmt],
         _id: usize,
     ) -> Result<Value, RuntimeError> {
         let stmt = Stmt::Function {
             name: Token::new(TokenType::Identifier, "anonymous".to_string(), None, 0),
             params: params.to_vec(),
+            return_type: return_type.clone(),
             body: body.to_vec(),
             doc: None,
         };

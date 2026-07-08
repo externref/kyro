@@ -25,7 +25,7 @@
 pub enum TokenType {
     LeftParen, RightParen, LeftBrace, RightBrace,
     LeftBracket, RightBracket, Colon,
-    Comma, Dot, Minus, Plus, Semicolon, Slash, Star,
+    Comma, Dot, Minus, Plus, Semicolon, Slash, Star, Percent,
     Bang, BangEqual, Equal, EqualEqual,
     Greater, GreaterEqual, Less, LessEqual,
     Identifier, String, Number,
@@ -35,6 +35,7 @@ pub enum TokenType {
     Break, Continue,
     In, Ampersand, Pipe, Caret, Tilde,
     LessLess, GreaterGreater,
+    Arrow, 
     Eof,
 }
 

@@ -23,8 +23,19 @@
 use super::{expr::Expr, tokens::Token};
 
 #[derive(Debug, Clone)]
+pub enum TypeSign {
+    Simple(Token),
+    Generic {
+        base: Token,
+        generics: Vec<TypeSign>,
+    },
+    Union(Vec<TypeSign>),
+}
+
+#[derive(Debug, Clone)]
 pub struct Parameter {
     pub name: Token,
+    pub r#type: Option<TypeSign>,
     pub default_value: Option<Expr>,
 }
 
@@ -34,6 +45,7 @@ pub enum Stmt {
     Echo(Expr),
     Var {
         name: Token,
+        r#type: Option<TypeSign>,
         initializer: Option<Expr>,
     },
     VarDestructure {
@@ -59,12 +71,14 @@ pub enum Stmt {
     },
     ForIn {
         var_name: Token,
+        r#type: TypeSign,
         collection: Expr,
         body: Box<Stmt>,
     },
     Function {
         name: Token,
         params: Vec<Parameter>,
+        return_type: Option<TypeSign>,
         body: Vec<Stmt>,
         doc: Option<String>,
     },
@@ -76,6 +90,7 @@ pub enum Stmt {
         name: Token,
         super_class: Option<Expr>,
         methods: Vec<Stmt>,
+        class_variables: Vec<Stmt>,
         doc: Option<String>,
     },
     TryCatch {

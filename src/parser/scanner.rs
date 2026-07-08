@@ -65,10 +65,18 @@ impl Scanner {
             ':' => self.add_token(TokenType::Colon),
             ',' => self.add_token(TokenType::Comma),
             '.' => self.add_token(TokenType::Dot),
-            '-' => self.add_token(TokenType::Minus),
+            '-' => {
+                let t = if self.matches('>') {
+                    TokenType::Arrow
+                } else {
+                    TokenType::Minus
+                };
+                self.add_token(t);
+            }
             '+' => self.add_token(TokenType::Plus),
             ';' => self.add_token(TokenType::Semicolon),
             '*' => self.add_token(TokenType::Star),
+            '%' => self.add_token(TokenType::Percent),
             '&' => self.add_token(TokenType::Ampersand),
             '|' => self.add_token(TokenType::Pipe),
             '^' => self.add_token(TokenType::Caret),
@@ -276,7 +284,7 @@ impl Scanner {
             "echo" => Some(TokenType::Echo),
             "return" => Some(TokenType::Return),
             "super" => Some(TokenType::Super),
-            "this" => Some(TokenType::This),
+            "self" => Some(TokenType::This),
             "true" => Some(TokenType::True),
             "var" => Some(TokenType::Var),
             "while" => Some(TokenType::While),

@@ -23,7 +23,7 @@
 use crate::parser::{
     expr::{Argument, Expr},
     scanner::Scanner,
-    stmt::{Parameter, Stmt},
+    stmt::{Parameter, Stmt, TypeSign},
     tokens::{Literal, Token, TokenType},
 };
 
@@ -126,9 +126,18 @@ impl Parser {
                 self.consume(TokenType::Semicolon, "Expect ';' after class docstring.")?;
             }
         }
+
         let mut methods = Vec::new();
+        let mut class_variables = Vec::new();
+
         while !self.check(&TokenType::RightBrace) && !self.is_at_end() {
-            methods.push(self.function("method")?);
+            if self.match_token(&[TokenType::Var]) {
+                let var_stmt = self.var_declaration()?;
+                class_variables.push(var_stmt);
+            } else {
+                self.consume(TokenType::Fn, "Expect 'fn' before method declaration.")?;
+                methods.push(self.function("method")?);
+            }
         }
         self.consume(TokenType::RightBrace, "Expect '}' after class body.")?;
 
@@ -136,8 +145,47 @@ impl Parser {
             name,
             super_class,
             methods,
+            class_variables,
             doc,
         })
+    }
+
+    fn parse_type_signature(&mut self) -> Result<TypeSign, ParseError> {
+        let mut type_sign = self.parse_single_type_signature()?;
+
+        while self.match_token(&[TokenType::Pipe]) {
+            let right = self.parse_single_type_signature()?;
+            type_sign = match type_sign {
+                TypeSign::Union(mut types) => {
+                    types.push(right);
+                    TypeSign::Union(types)
+                }
+                _ => TypeSign::Union(vec![type_sign, right]),
+            };
+        }
+
+        Ok(type_sign)
+    }
+
+    fn parse_single_type_signature(&mut self) -> Result<TypeSign, ParseError> {
+        let base = self.consume(TokenType::Identifier, "Expect type name.")?;
+
+        if self.match_token(&[TokenType::Less]) {
+            let mut generics = Vec::new();
+            loop {
+                generics.push(self.parse_type_signature()?);
+                if !self.match_token(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(
+                TokenType::Greater,
+                "Expect '>' after generic type arguments.",
+            )?;
+            Ok(TypeSign::Generic { base, generics })
+        } else {
+            Ok(TypeSign::Simple(base))
+        }
     }
 
     fn function(&mut self, kind: &str) -> Result<Stmt, ParseError> {
@@ -152,15 +200,31 @@ impl Parser {
 
         if !self.check(&TokenType::RightParen) {
             loop {
-                let param_name = self.consume(TokenType::Identifier, "Expect parameter name.")?;
-                let mut default_value = None;
+                let param_name =
+                    if self.check(&TokenType::Identifier) || self.check(&TokenType::This) {
+                        self.advance().clone()
+                    } else {
+                        return Err(self.error(&self.peek().clone(), "Expect parameter name."));
+                    };
 
+                let mut param_type = None;
+                if param_name.lexeme == "self" || param_name.r#type == TokenType::This {
+                    if self.match_token(&[TokenType::Colon]) {
+                        param_type = Some(self.parse_type_signature()?);
+                    }
+                } else {
+                    self.consume(TokenType::Colon, "Expect type annotation for parameter.")?;
+                    param_type = Some(self.parse_type_signature()?);
+                }
+
+                let mut default_value = None;
                 if self.match_token(&[TokenType::Equal]) {
                     default_value = Some(self.expression()?);
                 }
 
                 params.push(Parameter {
                     name: param_name,
+                    r#type: param_type,
                     default_value,
                 });
 
@@ -171,6 +235,12 @@ impl Parser {
         }
 
         self.consume(TokenType::RightParen, "Expect ')' after parameters.")?;
+
+        let mut return_type = None;
+        if self.match_token(&[TokenType::Arrow]) {
+            return_type = Some(self.parse_type_signature()?);
+        }
+
         self.consume(
             TokenType::LeftBrace,
             &format!("Expect '{{' before {} body.", kind),
@@ -185,23 +255,10 @@ impl Parser {
         Ok(Stmt::Function {
             name,
             params,
+            return_type,
             body,
             doc,
         })
-    }
-
-    fn destructure_names(&mut self) -> Result<Vec<Token>, ParseError> {
-        let mut names = Vec::new();
-        loop {
-            names.push(self.consume(
-                TokenType::Identifier,
-                "Expect variable name in destructuring.",
-            )?);
-            if !self.match_token(&[TokenType::Comma]) {
-                break;
-            }
-        }
-        Ok(names)
     }
 
     fn var_declaration(&mut self) -> Result<Stmt, ParseError> {
@@ -245,6 +302,12 @@ impl Parser {
 
         let name = self.consume(TokenType::Identifier, "Expect variable name.")?;
 
+        self.consume(
+            TokenType::Colon,
+            "Expect type annotation (':') after variable name.",
+        )?;
+        let var_type = self.parse_type_signature()?;
+
         let initializer = if self.match_token(&[TokenType::Equal]) {
             Some(self.expression()?)
         } else {
@@ -256,7 +319,24 @@ impl Parser {
             "Expect ';' after variable declaration.",
         )?;
 
-        Ok(Stmt::Var { name, initializer })
+        Ok(Stmt::Var {
+            name,
+            r#type: Some(var_type),
+            initializer,
+        })
+    }
+    fn destructure_names(&mut self) -> Result<Vec<Token>, ParseError> {
+        let mut names = Vec::new();
+        loop {
+            names.push(self.consume(
+                TokenType::Identifier,
+                "Expect variable name in destructuring.",
+            )?);
+            if !self.match_token(&[TokenType::Comma]) {
+                break;
+            }
+        }
+        Ok(names)
     }
 
     fn statement(&mut self) -> Result<Stmt, ParseError> {
@@ -377,18 +457,39 @@ impl Parser {
         self.consume(TokenType::LeftParen, "Expect '(' after 'for'.")?;
 
         if self.check(&TokenType::Var) {
-            if self.current + 2 < self.tokens.len()
-                && self.tokens[self.current + 1].r#type == TokenType::Identifier
-                && self.tokens[self.current + 2].r#type == TokenType::In
+            // Scan ahead on the loop boundary line to see if an 'In' token is present
+            let mut scan = self.current + 1;
+            let mut found_in = false;
+            while scan < self.tokens.len()
+                && self.tokens[scan].r#type != TokenType::Semicolon
+                && self.tokens[scan].r#type != TokenType::RightParen
             {
+                if self.tokens[scan].r#type == TokenType::In {
+                    found_in = true;
+                    break;
+                }
+                scan += 1;
+            }
+
+            if found_in {
                 self.consume(TokenType::Var, "Expect 'var'.")?;
                 let var_name = self.consume(TokenType::Identifier, "Expect variable name.")?;
+
+                // Enforce mandatory loop variable typing
+                self.consume(
+                    TokenType::Colon,
+                    "Expect type annotation after loop variable name.",
+                )?;
+                let var_type = self.parse_type_signature()?;
+
                 self.consume(TokenType::In, "Expect 'in' keyword.")?;
                 let collection = self.expression()?;
                 self.consume(TokenType::RightParen, "Expect ')' after for-in clauses.")?;
                 let body = Box::new(self.statement()?);
+
                 return Ok(Stmt::ForIn {
                     var_name,
+                    r#type: var_type,
                     collection,
                     body,
                 });
@@ -427,7 +528,6 @@ impl Parser {
             body,
         })
     }
-
     fn if_statement(&mut self) -> Result<Stmt, ParseError> {
         self.consume(TokenType::LeftParen, "Expect '(' after 'if'.")?;
 
@@ -698,7 +798,7 @@ impl Parser {
     fn factor(&mut self) -> Result<Expr, ParseError> {
         let mut expr = self.unary()?;
 
-        while self.match_token(&[TokenType::Slash, TokenType::Star]) {
+        while self.match_token(&[TokenType::Slash, TokenType::Star, TokenType::Percent]) {
             let operator = self.previous().clone();
             let right = self.unary()?;
 
@@ -827,13 +927,29 @@ impl Parser {
             if !self.check(&TokenType::RightParen) {
                 loop {
                     let param_name =
-                        self.consume(TokenType::Identifier, "Expect parameter name.")?;
+                        if self.check(&TokenType::Identifier) || self.check(&TokenType::This) {
+                            self.advance().clone()
+                        } else {
+                            return Err(self.error(&self.peek().clone(), "Expect parameter name."));
+                        };
+
+                    let mut param_type = None;
+                    if param_name.lexeme == "self" || param_name.r#type == TokenType::This {
+                        if self.match_token(&[TokenType::Colon]) {
+                            param_type = Some(self.parse_type_signature()?);
+                        }
+                    } else {
+                        self.consume(TokenType::Colon, "Expect type annotation for parameter.")?;
+                        param_type = Some(self.parse_type_signature()?);
+                    }
+
                     let mut default_value = None;
                     if self.match_token(&[TokenType::Equal]) {
                         default_value = Some(self.expression()?);
                     }
                     params.push(Parameter {
                         name: param_name,
+                        r#type: param_type,
                         default_value,
                     });
                     if !self.match_token(&[TokenType::Comma]) {
@@ -842,12 +958,24 @@ impl Parser {
                 }
             }
             self.consume(TokenType::RightParen, "Expect ')' after parameters.")?;
+
+            // Parse optional lambda return type annotation
+            let mut return_type = None;
+            if self.match_token(&[TokenType::Arrow]) {
+                return_type = Some(self.parse_type_signature()?);
+            }
+
             self.consume(
                 TokenType::LeftBrace,
                 "Expect '{' before anonymous function body.",
             )?;
             let body = self.block()?;
-            return Ok(Expr::Lambda { params, body, id });
+            return Ok(Expr::Lambda {
+                params,
+                r#type: return_type,
+                body,
+                id,
+            });
         }
 
         if self.match_token(&[TokenType::Number, TokenType::String]) {

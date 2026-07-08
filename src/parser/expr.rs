@@ -21,7 +21,7 @@
 // SOFTWARE.
 
 use crate::parser::{
-    stmt::{Parameter, Stmt},
+    stmt::{Parameter, Stmt, TypeSign},
     tokens::{Literal, Token},
 };
 
@@ -108,6 +108,7 @@ pub enum Expr {
     },
     Lambda {
         params: Vec<Parameter>,
+        r#type: Option<TypeSign>,
         body: Vec<Stmt>,
         id: usize,
     },
@@ -138,7 +139,13 @@ pub trait ExprVisitor<T> {
         id: usize,
     ) -> T;
     fn visit_interpolate(&mut self, parts: &[Expr], id: usize) -> T;
-    fn visit_lambda(&mut self, params: &[Parameter], body: &[Stmt], id: usize) -> T;
+    fn visit_lambda(
+        &mut self,
+        params: &[Parameter],
+        return_type: &Option<TypeSign>,
+        body: &[Stmt],
+        id: usize,
+    ) -> T;
 }
 
 impl Expr {
@@ -198,7 +205,12 @@ impl Expr {
                 id,
             } => visitor.visit_subscript_assign(object, index, value, paren, *id),
             Expr::Interpolate { parts, id } => visitor.visit_interpolate(parts, *id),
-            Expr::Lambda { params, body, id } => visitor.visit_lambda(params, body, *id),
+            Expr::Lambda {
+                params,
+                r#type,
+                body,
+                id,
+            } => visitor.visit_lambda(params, r#type, body, *id),
         }
     }
 }

@@ -80,7 +80,11 @@ impl<'a> Resolver<'a> {
                 self.resolve_block(statements);
                 self.end_scope();
             }
-            Stmt::Var { name, initializer } => {
+            Stmt::Var {
+                name,
+                r#type: _,
+                initializer,
+            } => {
                 self.declare(name);
                 if let Some(init) = initializer {
                     self.resolve_expr(init);
@@ -101,6 +105,7 @@ impl<'a> Resolver<'a> {
             Stmt::Function {
                 name,
                 params,
+                return_type: _,
                 body,
                 doc: _,
             } => {
@@ -169,6 +174,7 @@ impl<'a> Resolver<'a> {
             }
             Stmt::ForIn {
                 var_name,
+                r#type: _,
                 collection,
                 body,
             } => {
@@ -199,6 +205,7 @@ impl<'a> Resolver<'a> {
                 name,
                 super_class,
                 methods,
+                class_variables,
                 doc: _,
             } => {
                 let enclosing_class = self.current_class;
@@ -228,7 +235,19 @@ impl<'a> Resolver<'a> {
 
                 self.begin_scope();
                 if let Some(scope) = self.scopes.last_mut() {
-                    scope.insert("this".to_string(), true);
+                    scope.insert("self".to_string(), true);
+                }
+
+                // Resolve class variable initializers
+                for var_stmt in class_variables {
+                    if let Stmt::Var {
+                        name: _,
+                        r#type: _,
+                        initializer: Some(init),
+                    } = var_stmt
+                    {
+                        self.resolve_expr(init);
+                    }
                 }
 
                 for method in methods {
@@ -236,6 +255,7 @@ impl<'a> Resolver<'a> {
                         name: mname,
                         params,
                         body,
+                        return_type: None,
                         doc: _,
                     } = method
                     {
@@ -269,6 +289,7 @@ impl<'a> Resolver<'a> {
                 self.resolve_stmt(catch_branch);
                 self.end_scope();
             }
+            Stmt::TryCatch { .. } => unreachable!(),
             Stmt::Throw { keyword: _, value } => {
                 self.resolve_expr(value);
             }
@@ -402,7 +423,7 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
 
     fn visit_this(&mut self, keyword: &Token, id: usize) {
         if self.current_class == ClassType::None {
-            self.error(keyword, "Can't use 'this' outside of a class.");
+            self.error(keyword, "Can't use 'self' outside of a class.");
             return;
         }
         self.resolve_local(keyword, id);
@@ -454,7 +475,13 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
         }
     }
 
-    fn visit_lambda(&mut self, params: &[Parameter], body: &[Stmt], _id: usize) {
+    fn visit_lambda(
+        &mut self,
+        params: &[Parameter],
+        _return_type: &Option<crate::parser::stmt::TypeSign>,
+        body: &[Stmt],
+        _id: usize,
+    ) {
         self.resolve_function(params, body, FunctionType::Function);
     }
 }
