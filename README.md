@@ -10,6 +10,9 @@
   <a href="https://github.com/externref/kyro/commits">
     <img src="https://img.shields.io/github/last-commit/externref/kyro?style=flat-square&logo=github&logoColor=white&color=09090b&labelColor=27272a" alt="GitHub last commit">
   </a>
+   <a href="https://deepwiki.com/externref/kyro">
+    <img src="https://deepwiki.com/badge.svg" alt="deepwiki">
+  </a>
 </p>
 
 
