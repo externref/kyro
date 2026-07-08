@@ -7,7 +7,7 @@ This module contains functions for interacting with the file system.
 **Include using**
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 ```
 
 ### read_file
@@ -23,9 +23,9 @@ Reads the contents of a file and returns it as a string.
 * **Returns:** *(String)* The contents of the file.
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 
-var text = fs.read_file("hello.txt");
+var text: String = fs.read_file("hello.txt");
 ```
 
 ### write_file
@@ -42,7 +42,7 @@ Writes data to a file. If the file already exists, its contents are replaced.
 * **Returns:** *(Nil)*
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 
 // Writes data to the file
 fs.write_file("hello.txt", "Hello, world!");
@@ -64,7 +64,7 @@ Checks whether a file or directory exists.
 * **Returns:** *(Bool)* `true` if the path exists, otherwise `false`.
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 
 if (fs.exists("hello.txt")) {
     print("File exists!");
@@ -84,7 +84,7 @@ Deletes a file from the file system.
 * **Returns:** *(Nil)*
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 
 fs.remove_file("hello.txt");
 ```
@@ -103,7 +103,7 @@ Creates a new directory at the specified path.
 * **Returns:** *(Nil)*
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 
 // Creates a single directory
 fs.create_dir("new_folder");
@@ -125,10 +125,10 @@ Reads and lists the entries of a directory.
 * **Returns:** *(List)* A list of strings containing the file and directory names.
 
 ```kyro
-var fs = use("std:fs");
+var fs: fs = use("std:fs");
 
-var files = fs.read_dir("parent");
-for (var i = 0; i < files.len(); i = i + 1) {
+var files: List<String> = fs.read_dir("parent");
+for (var i: Number = 0; i < files.len(); i = i + 1) {
     print(files[i]);
 }
 ```

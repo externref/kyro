@@ -7,7 +7,7 @@ This module contains high-level date and time manipulation utilities, extending 
 **Include using**
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 ```
 
 ### now
@@ -22,10 +22,10 @@ Returns a `DateTime` instance representing the current local date and time.
 * **Returns:** *(DateTime)* A `DateTime` object initialized with the current system time.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
-var current = datetime.now();
-print(current); // e.g. "2023-10-27 14:30:00" (automatically invokes __str__)
+var current: Any = datetime.now();
+print(current); // e.g. "2023-10-27 14:30:00" (automatically invokes to_string / __str__)
 ```
 
 ### from_timestamp
@@ -41,9 +41,9 @@ Constructs a `DateTime` object from a numeric Unix timestamp.
 * **Returns:** *(DateTime)* A new `DateTime` instance.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
-var dt = datetime.from_timestamp(1698417000);
+var dt: Any = datetime.from_timestamp(1698417000.0);
 print(dt.year); // 2023
 ```
 
@@ -68,10 +68,10 @@ Constructs a new `DateTime` instance. Optional parameters default to their respe
     * `second` *(Number, optional)*: The second (0-59). Defaults to `0`.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
 // Using default parameters for month, day, hour, etc.
-var start_of_year = datetime.DateTime(2024);
+var start_of_year: Any = datetime.DateTime(2024.0);
 print(start_of_year); // "2024-01-01 00:00:00"
 ```
 
@@ -87,10 +87,10 @@ Converts the `DateTime` instance into its numeric Unix timestamp representation.
 * **Returns:** *(Number)* The equivalent Unix epoch timestamp.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
-var dt = datetime.DateTime(2023, month = 10, day = 27);
-var ts = dt.to_timestamp();
+var dt: Any = datetime.DateTime(2023.0, month = 10.0, day = 27.0);
+var ts: Number = dt.to_timestamp();
 ```
 
 #### add_days
@@ -106,10 +106,10 @@ Calculates a new `DateTime` adjusted by the specified number of days (can be pos
 * **Returns:** *(DateTime)* A new `DateTime` instance representing the recalculated date.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
-var today = datetime.now();
-var next_week = today.add_days(7);
+var today: Any = datetime.now();
+var next_week: Any = today.add_days(7.0);
 print(next_week);
 ```
 
@@ -134,10 +134,10 @@ Supported format specifiers:
 * **Returns:** *(String)* The formatted date-time string.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
-var today = datetime.now();
-var date_only = today.format("%d/%m/%Y");
+var today: Any = datetime.now();
+var date_only: String = today.format("%d/%m/%Y");
 print(date_only); // e.g. "27/10/2023"
 ```
 
@@ -153,8 +153,8 @@ Returns the standard string representation of the `DateTime` instance formatted 
 * **Returns:** *(String)* The formatted string.
 
 ```kyro
-var datetime = use("lib:datetime");
+var datetime: Any = use("lib:datetime");
 
-var dt = datetime.DateTime(2024, month = 5, day = 15, hour = 9);
+var dt: Any = datetime.DateTime(2024.0, month = 5.0, day = 15.0, hour = 9.0);
 print(dt); // "2024-05-15 09:00:00"
 ```

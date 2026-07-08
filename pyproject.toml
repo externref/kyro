@@ -9,3 +9,9 @@ dependencies = [
     "mkdocs-shadcn>=0.11.0",
     "pygments>=2.20.0",
 ]
+
+[project.entry-points."pygments.lexers"]
+kyro = "docs.kyro_lexer:KyroLexer"
+
+[tool.setuptools] 
+packages = ["docs"]

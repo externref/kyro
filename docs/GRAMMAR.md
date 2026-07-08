@@ -1,82 +1,96 @@
-# kyro grammar reference
+# Kyro Grammar Reference
 
-this document defines the formal syntactic grammar of the kyro language using a modified context-free bnf (backus-naur form) notation, accompanied by practical code examples.
+This document defines the formal syntactic grammar of the Kyro language using a modified context-free BNF (Backus-Naur Form) notation, accompanied by practical code examples.
 
 ---
 
-## lexical tokens and keywords
+## Lexical Tokens and Keywords
 
-kyro keywords are reserved and cannot be used as identifiers.
+Kyro keywords are reserved and cannot be used as identifiers.
 
 ```text
 keyword     -> "and" | "class" | "else" | "false" | "fn" | "for" 
              | "if" | "in" | "nil" | "or" | "echo" | "return" 
-             | "super" | "this" | "true" | "var" | "while" 
+             | "super" | "self" | "true" | "var" | "while" 
              | "try" | "catch" | "throw" | "break" | "continue"
 
 symbol      -> "(" | ")" | "{" | "}" | "[" | "]" | ":" | "," 
-             | "." | "-" | "+" | ";" | "/" | "*" | "!" | "!=" 
-             | "=" | "==" | "<" | "<=" | ">" | ">=" | "&" | "|" 
-             | "^" | "~" | "<<" | ">>"
+             | "." | "-" | "+" | ";" | "/" | "*" | "%" | "!" 
+             | "!=" | "=" | "==" | "<" | "<=" | ">" | ">=" | "&" 
+             | "|" | "^" | "~" | "<<" | ">>" | "->"
 ```
 
 ---
 
-## program and declarations
+## Type Signatures
 
-a kyro program is a sequence of declarations executed from top to bottom.
+Type signatures are strictly annotated for variables, parameters, and return bounds.
+
+```text
+typesign    -> single_type ( "|" single_type )*
+single_type -> identifier ( "<" typesign ( "," typesign )* ">" )?
+```
+
+---
+
+## Program and Declarations
+
+A Kyro program is a sequence of declarations executed from top to bottom.
 
 ```text
 program     -> declaration* eof
 declaration -> classdecl | fundecl | vardecl | statement
 ```
 
-### class declaration
-defines a class, with optional subclass inheritance using `<`.
+### Class Declaration
+Defines a class. Class bodies strictly support static class variables and methods prefixed with `fn`. Subclassing is represented using `<`.
 ```text
-classdecl   -> "class" identifier ( "<" identifier )? "{" function* "}"
+classdecl   -> "class" identifier ( "<" identifier )? "{" ( vardecl | "fn" fundecl )* "}"
 ```
-```javascript
-class pastry {
-  __init__(flavour) {
-    this.flavour = flavour;
+```kyro
+class Pastry {
+  // Strict attribute declarations required for instance fields
+  var flavour: String;
+
+  fn __init__(self, flavour: String) {
+    self.flavour = flavour;
   }
 }
 
-class doughnut < pastry {}
+class Doughnut < Pastry {}
 ```
 
-### function declaration
-defines a named block of code that can accept parameters. parameters can optionally declare default fallback values.
+### Function Declaration
+Defines a named block of code that can accept typed parameters and optionally declare return data types using the arrow (`->`) operator.
 ```text
-fundecl     -> "fn" identifier "(" parameters? ")" block
+fundecl     -> identifier "(" parameters? ")" ( "->" typesign )? block
 parameters  -> parameter ( "," parameter )*
-parameter   -> identifier ( "=" expression )?
+parameter   -> ( identifier | "self" ) ( ":" typesign )? ( "=" expression )?
 ```
-```javascript
-fn multiply(x, y = 2) {
+```kyro
+fn multiply(x: Number, y: Number = 2.0) -> Number {
   return x * y;
 }
 ```
 
-### variable declaration
-declares a variable (with optional initial value) or binds multiple values using list and dictionary sequence destructuring.
+### Variable Declaration
+Declares a strictly typed variable (with mandatory `: Type` signature) or binds values using sequence destructuring.
 ```text
-vardecl     -> "var" identifier ( "=" expression )? ";"
+vardecl     -> "var" identifier ":" typesign ( "=" expression )? ";"
              | "var" "[" identifier ( "," identifier )* "]" "=" expression ";"
              | "var" "{" identifier ( "," identifier )* "}" "=" expression ";"
 ```
-```javascript
-var x = 10;
-var [first, second] = ["apple", "banana"];
-var { name, role } = { "name": "bob", "role": "dev" };
+```kyro
+var x: Number = 10.0;
+var [first, second]: Any = ["apple", "banana"];
+var { name, role }: Any = { "name": "bob", "role": "dev" };
 ```
 
 ---
 
-## statements
+## Statements
 
-statements represent actions that do not produce values.
+Statements represent actions that do not produce values.
 
 ```text
 statement   -> exprstmt | echostmt | block | ifstmt | whilestmt 
@@ -84,309 +98,310 @@ statement   -> exprstmt | echostmt | block | ifstmt | whilestmt
              | throwstmt
 ```
 
-### expression statement
-evaluates an expression and discards the result.
+### Expression Statement
+Evaluates an expression and discards the result.
 ```text
 exprstmt    -> expression ";"
 ```
-```javascript
-math.square(5);
+```kyro
+math.square(5.0);
 ```
 
-### echo statement
-evaluates an expression and prints its string representation followed by a newline.
+### Echo Statement
+Evaluates an expression and prints its string representation followed by a newline.
 ```text
 echostmt    -> "echo" expression ";"
 ```
-```javascript
+```kyro
 echo "hello world";
 ```
 
-### block statement
-defines a nested lexical scope for its inner declarations.
+### Block Statement
+Defines a nested lexical scope for its inner declarations.
 ```text
 block       -> "{" declaration* "}"
 ```
-```javascript
+```kyro
 {
-  var local = "nested";
+  var local: String = "nested";
   echo local;
 }
 ```
 
-### if statement
-conditional execution.
+### If Statement
+Conditional execution.
 ```text
 ifstmt      -> "if" "(" expression ")" statement ( "else" statement )?
 ```
-```javascript
-if (x > 10) {
+```kyro
+if (x > 10.0) {
   echo "greater";
 } else {
   echo "less or equal";
 }
 ```
 
-### while statement
-pre-test loop execution.
+### While Statement
+Pre-test loop execution.
 ```text
 whilestmt   -> "while" "(" expression ")" statement
 ```
-```javascript
-while (x > 0) {
-  x = x - 1;
+```kyro
+while (x > 0.0) {
+  x = x - 1.0;
 }
 ```
 
-### for statement
-a loop construct containing initializer, condition, and increment. parsed and desugared into a `while` loop under the hood.
+### For Statement
+A loop construct containing a strictly typed initializer, condition, and increment expression.
 ```text
 forstmt     -> "for" "(" ( vardecl | exprstmt | ";" )
                          expression? ";"
                          expression? ")" statement
 ```
-```javascript
-for (var i = 0; i < 5; i = i + 1) {
+```kyro
+for (var i: Number = 0; i < 5.0; i = i + 1.0) {
   echo i;
 }
 ```
 
-### for-in statement
-loops over elements of lists, keys of dictionaries, or custom iterators implementing a `__next__()` method.
+### For-In Statement
+Loops over elements of lists, keys of dictionaries, or custom iterators. The iteration variable requires a type annotation.
 ```text
-forinstmt   -> "for" "(" "var" identifier "in" expression ")" statement
+forinstmt   -> "for" "(" "var" identifier ":" typesign "in" expression ")" statement
 ```
-```javascript
-var list = ["a", "b", "c"];
-for (var val in list) {
+```kyro
+var list: List<String> = ["a", "b", "c"];
+for (var val: String in list) {
   print(val);
 }
 ```
 
-### return statement
-exits a function call, optionally returning an evaluated value.
+### Return Statement
+Exits a function call, optionally returning an evaluated value.
 ```text
 returnstmt  -> "return" expression? ";"
 ```
-```javascript
+```kyro
 return true;
 ```
 
-### try-catch statement
-gracefully catches runtime exceptions thrown inside the `try` block.
+### Try-Catch Statement
+Gracefully catches runtime exceptions thrown inside the `try` block.
 ```text
 trycatchstmt -> "try" block "catch" "(" identifier ")" block
 ```
-```javascript
+```kyro
 try {
-  var value = list[10];
+  var value: Any = list[10.0];
 } catch (err) {
-  echo "failed: " + err;
+  echo "failed: " + err.message;
 }
 ```
 
-### throw statement
-intentionally raises a runtime exception with an evaluated value (strings, class instances, or primitives).
+### Throw Statement
+Raises a runtime exception with an evaluated exception object.
 ```text
 throwstmt   -> "throw" expression ";"
 ```
-```javascript
-throw "something went wrong";
+```kyro
+throw ValueError("something went wrong");
 ```
 
 ---
 
-## expressions
+## Expressions
 
-expressions evaluate to a single runtime value.
+Expressions evaluate to a single runtime value.
 
 ```text
 expression  -> assignment
 ```
 
-### assignment
-assigns a value to a variable, an instance property, or a subscript collection index.
+### Assignment
+Assigns a value to a strictly declared variable, a defined instance property, or a subscript collection index.
 ```text
 assignment  -> ( call "." )? identifier "=" assignment
              | call "[" expression "]" "=" assignment
              | logic_or
 ```
-```javascript
+```kyro
 name = "bob";
-instance.field = 42;
-list[2] = "mutated";
+instance.field = 42.0;
+list[2.0] = "mutated";
 ```
 
-### logic or
-evaluates boolean short-circuiting disjunction.
+### Logic OR
+Evaluates boolean short-circuiting disjunction.
 ```text
 logic_or    -> logic_and ( "or" logic_and )*
 ```
-```javascript
+```kyro
 true or false;
 ```
 
-### logic and
-evaluates boolean short-circuiting conjunction.
+### Logic AND
+Evaluates boolean short-circuiting conjunction.
 ```text
 logic_and   -> bitwise_or ( "and" bitwise_or )*
 ```
-```javascript
-is_valid and x > 0;
+```kyro
+is_valid and x > 0.0;
 ```
 
-### bitwise or
-computes bitwise OR on numerical operands.
+### Bitwise OR
+Computes bitwise OR on numerical operands.
 ```text
 bitwise_or  -> bitwise_xor ( "|" bitwise_xor )*
 ```
-```javascript
-var flags = status | 4;
+```kyro
+var flags: Number = status | 4.0;
 ```
 
-### bitwise xor
-computes bitwise XOR on numerical operands.
+### Bitwise XOR
+Computes bitwise XOR on numerical operands.
 ```text
 bitwise_xor -> bitwise_and ( "^" bitwise_and )*
 ```
-```javascript
-var difference = mask1 ^ mask2;
+```kyro
+var difference: Number = mask1 ^ mask2;
 ```
 
-### bitwise and
-computes bitwise AND on numerical operands.
+### Bitwise AND
+Computes bitwise AND on numerical operands.
 ```text
 bitwise_and -> equality ( "&" equality )*
 ```
-```javascript
-var is_active = status & 1;
+```kyro
+var is_active: Number = status & 1.0;
 ```
 
-### equality
-comparisons for absolute equivalence or difference.
+### Equality
+Comparisons for absolute equivalence or difference.
 ```text
 equality    -> comparison ( ( "!=" | "==" ) comparison )*
 ```
-```javascript
+```kyro
 x == y;
 "apple" != "banana";
 ```
 
-### comparison
-relational comparison operations.
+### Comparison
+Relational comparison operations.
 ```text
 comparison  -> bitwise_shift ( ( ">" | ">=" | "<" | "<=" ) bitwise_shift )*
 ```
-```javascript
-x < 100;
+```kyro
+x < 100.0;
 ```
 
-### bitwise shift
-computes arithmetic left and right bitwise shifts.
+### Bitwise Shift
+Computes arithmetic left and right bitwise shifts.
 ```text
 bitwise_shift -> term ( ( "<<" | ">>" ) term )*
 ```
-```javascript
-var shifted = value << 2;
+```kyro
+var shifted: Number = value << 2.0;
 ```
 
-### term
-addition and subtraction.
+### Term
+Addition and subtraction.
 ```text
 term        -> factor ( ( "-" | "+" ) factor )*
 ```
-```javascript
-var sum = x + y;
+```kyro
+var sum: Number = x + y;
 ```
 
-### factor
-multiplication and division.
+### Factor
+Multiplication, division, and modulo calculations.
 ```text
-factor      -> unary ( ( "/" | "*" ) unary )*
+factor      -> unary ( ( "/" | "*" | "%" ) unary )*
 ```
-```javascript
-var product = x * y;
+```kyro
+var product: Number = x * y;
+var rem: Number = x % y;
 ```
 
-### unary
-logical negation, arithmetic inversion, and bitwise tilde negation.
+### Unary
+Logical negation, arithmetic inversion, and bitwise tilde negation.
 ```text
 unary       -> ( "!" | "-" | "~" ) unary | call
 ```
-```javascript
+```kyro
 !is_ready;
--5;
+-5.0;
 ~mask;
 ```
 
-### call
-function calls (with optional keyword arguments), class instantiations, property gets, and subscript indexing accesses.
+### Call
+Function calls, class instantiations, property gets, and subscript indexing accesses.
 ```text
 call        -> primary ( "(" arguments? ")" | "." identifier | "[" expression "]" )*
 arguments   -> argument ( "," argument )*
 argument    -> expression | identifier "=" expression
 ```
-```javascript
+```kyro
 math.square(x);
-json.dumps(config, indent = 4);
-list[0];
+json.dumps(config, indent = 4.0);
+list[0.0];
 ```
 
-### primary
-base literals, parenthesized groupings, namespaces, structured collections, and anonymous functions.
+### Primary
+Base literals, parenthesized groupings, namespaces, structured collections, and anonymous lambdas.
 ```text
-primary     -> NUMBER | STRING | "true" | "false" | "nil" | "this" | identifier
+primary     -> NUMBER | STRING | "true" | "false" | "nil" | "self" | identifier
              | "super" "." identifier
              | "(" expression ")"
              | listliteral | dictliteral
              | lambda
 ```
-```javascript
+```kyro
 true;
-this.field;
+self.field;
 super.method();
 (x + y);
 ```
 
-### anonymous function (lambda)
-declares a named or nameless inline closure expression.
+### Anonymous Function (Lambda)
+Declares an inline typed closure expression.
 ```text
-lambda      -> "fn" "(" parameters? ")" block
+lambda      -> "fn" "(" parameters? ")" ( "->" typesign )? block
 ```
-```javascript
-var double = fn(x) { return x * 2; };
+```kyro
+var double: Callable = fn(x: Number) -> Number { return x * 2.0; };
 ```
 
-### list literal
-constructs a list object with optional initial elements.
+### List Literal
+Constructs a list object with optional initial elements.
 ```text
 listliteral -> "[" ( expression ( "," expression )* )? "]"
 ```
-```javascript
-var fruits = ["apple", "banana"];
+```kyro
+var fruits: List<String> = ["apple", "banana"];
 ```
 
-### dictionary literal
-constructs a key-value dictionary object with optional initial key-value mappings.
+### Dictionary Literal
+Constructs a key-value dictionary object with optional initial key-value mappings.
 ```text
 dictliteral -> "{" ( expression ":" expression ( "," expression ":" expression )* )? "}"
 ```
-```javascript
-var user = { "name": "bob", "role": "dev" };
+```kyro
+var user: Dict<String, String> = { "name": "bob", "role": "dev" };
 ```
 
 ---
 
-## string interpolation syntax
+## String Interpolation Syntax
 
-kyro evaluates dynamic format strings at compile-time by parsing nested braces.
+Kyro evaluates dynamic format strings at compile-time by parsing nested braces.
 
 ```text
 string      -> '"' ( char* | "${" expression "}" )* '"'
 ```
-```javascript
-var label = "progress";
-var percent = 50;
+```kyro
+var label: String = "progress";
+var percent: Number = 50.0;
 
 // compiled at parse-time as a single format tree
 echo "${label}: ${percent}%"; // progress: 50%

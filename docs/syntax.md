@@ -1,70 +1,75 @@
+
 The language uses a C-style syntax with modern language features, including function declarations with `fn`, `class`-based OOP with inheritance using `<`, and structured exception handling with `try/catch/throw`.
 
 ## Declarations
 
 ### Variables
-Variables are declared with the `var` keyword and can be optionally initialized. Uninitialized variables default to `nil`. kyro also supports sequence destructuring for both lists and dictionaries:
+Variables are declared with the `var` keyword and require strict type annotations. kyro also supports sequence destructuring for lists and dictionaries:
 
 ```kyro
-var x = 10;
-var uninitialized;
+var x: Number = 10.0;
+var uninitialized: String; // Defaults to nil implicitly
 
-// List and Dictionary destructuring
-var [first, second] = ["apple", "banana"];
-var { name, role } = { "name": "bob", "role": "dev" };
+// List and Dictionary destructuring (with optional dynamic typing bypass)
+var [first, second]: Any = ["apple", "banana"];
+var { name, role }: Any = { "name": "bob", "role": "dev" };
 ```
 
 ### Functions
-Functions are defined using the `fn` keyword, followed by a name, parameter list in parentheses, and a body block. Parameters can optionally declare default fallback values using the `=` operator.
+Functions are defined using the `fn` keyword, followed by a name, parameter list in parentheses, an optional return type arrow (`->`), and a body block. Parameters must declare explicit type signatures and can optionally define default fallback values.
 
 ```kyro
-fn multiply(x, y = 2) {
+fn multiply(x: Number, y: Number = 2.0) -> Number {
     return x * y;
 }
 
 // Call using purely positional arguments
-multiply(2, 3); // 6 
+multiply(2.0, 3.0); // 6 
 
 // Call relying on the default parameter value for y
-multiply(5);    // 10
+multiply(5.0);    // 10
 
 // Call using keyword arguments out of order
-multiply(y = 4, x = 3); // 12
+multiply(y = 4.0, x = 3.0); // 12
 ```
 
-Functions can also be declared anonymously as expressions (lambdas) and assigned to variables or passed as callbacks:
+Functions can also be declared anonymously as typed expressions (lambdas) and assigned to variables or passed as callbacks:
 
 ```kyro
-var double = fn(x) {
-    return x * 2;
+var double: Callable = fn(x: Number) -> Number {
+    return x * 2.0;
 };
 
-print(double(5)); // 10
+print(double(5.0)); // 10
 ```
 
 ### Classes
-Classes are declared with the `class` keyword and can optionally inherit from a parent class using `<`. Methods are defined within the class body. Object initialization is driven internally by the class’s `__init__` constructor method.
+Classes are declared with the `class` keyword and can optionally inherit from a parent class using `<`. Methods inside the class require the `fn` prefix, and `self` must be passed as the explicit first parameter. Instances cannot have properties attached or modified unless declared as strict attributes inside the class body.
 
 ```kyro
-var io = use("std:io");
+var io: io = use("std:io");
 
 class Animal {
-    do_sound(){
+    fn do_sound(self) {
         io.println("generic animal sound");
     }
 }
 
 class Cat < Animal {
-    __init__(name){
-        this.name = name;
+    // Declarations for strict instance attribute verification
+    var name: String;
+
+    fn __init__(self, name: String) {
+        self.name = name;
     }
-    do_sound(){
-        io.println("${this.name} says meow");
+    
+    fn do_sound(self) {
+        io.println("${self.name} says meow");
     }
 }
 
-fn main(){
-    var cat = Cat("bob");
+fn main() {
+    var cat: Cat = Cat("bob");
     cat.do_sound();
 }
 ```
@@ -72,44 +77,44 @@ fn main(){
 ## Statements
 
 ### Control Flow
-kyro supports standard C-style control flow structures with conditions enclosed in parentheses, as well as `for-in` iterator loops.
+kyro supports standard C-style control flow structures with conditions enclosed in parentheses, as well as strictly typed `for-in` iterator loops.
 
 ```kyro
 // if/else
-if (x > 10) {
+if (x > 10.0) {
     echo "greater";
 } else {
     echo "less or equal";
 }
 
 // while loop
-while (x > 0) {
-    x = x - 1;
+while (x > 0.0) {
+    x = x - 1.0;
 }
 
-// standard for loop
-for (var i = 0; i < 5; i = i + 1) {
+// standard for loop with strictly typed iterator variable
+for (var i: Number = 0; i < 5.0; i = i + 1.0) {
     echo i;
 }
 
-// for-in loop (supports Lists, Dicts, and Custom Iterators)
-var fruits = ["apple", "banana"];
-for (var fruit in fruits) {
+// typed for-in loop (supports Lists, Dicts, and Custom Iterators)
+var fruits: List<String> = ["apple", "banana"];
+for (var fruit: String in fruits) {
     echo fruit;
 }
 ```
 
 ### Exception Handling
-Exceptions are handled with `try`/`catch` blocks, and can be thrown with any value type.
+Exceptions are handled with `try`/`catch` blocks, and can be thrown with instantiated exception objects or strings.
 
 ```kyro
 try {
-    var value = list[10];
+    var value: Any = list[10.0];
 } catch (err) {
-    echo "failed: " + err;
+    echo "failed: " + err.message;
 }
 
-throw "something went wrong";
+throw ValueError("something went wrong");
 ```
 
 ### Output
@@ -126,30 +131,30 @@ kyro supports lists, dictionaries, and string interpolation with compile-time pa
 
 ```kyro
 // lists
-var fruits = ["apple", "banana"];
+var fruits: List<String> = ["apple", "banana"];
 
 // dictionaries
-var user = { "name": "bob", "role": "dev" };
+var user: Dict<String, String> = { "name": "bob", "role": "dev" };
 
 // string interpolation
-var label = "progress";
-var percent = 50;
+var label: String = "progress";
+var percent: Number = 50.0;
 echo "${label}: ${percent}%"; // progress: 50%
 ```
 
 ### Operators
-The language uses standard C-style operators for arithmetic, comparison, logic, and bitwise operations (`&`, `|`, `^`, `~`, `<<`, `>>`).
+The language uses standard C-style operators for arithmetic (including modulo `%`), comparison, logic, and bitwise operations (`&`, `|`, `^`, `~`, `<<`, `>>`).
 
 ---
 
-/// details | For a quick overview on the supported keywords here's the `TokenType` enum.
-```kyro
+/// details | For a quick overview on the supported keywords here's the updated `TokenType` enum.
+```rust
 #[rustfmt::skip]
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
     LeftParen, RightParen, LeftBrace, RightBrace,
     LeftBracket, RightBracket, Colon,
-    Comma, Dot, Minus, Plus, Semicolon, Slash, Star,
+    Comma, Dot, Minus, Plus, Semicolon, Slash, Star, Percent,
     Bang, BangEqual, Equal, EqualEqual,
     Greater, GreaterEqual, Less, LessEqual,
     Identifier, String, Number,
@@ -159,7 +164,7 @@ pub enum TokenType {
     Break, Continue,
     In,
     Ampersand, Pipe, Caret, Tilde, LessLess, GreaterGreater,
+    Arrow,
     Eof,
 }
 ```
-///

@@ -9,23 +9,24 @@ theme:
   show_title: true
   show_stargazers: true
   pygments_style:
-    light: shadcn-light
-    dark: github-dark
+    light: nord
+    dark: nord
   topbar_sections: false
   katex_options:
     macros:
       "\\RR": "\\mathbb{R}"
       "\\dx": "\\mathrm{d}x"
 
+extra_css:
+  - css/pygments/nord.css
+
 markdown_extensions:
-  - codehilite
   - admonition
   - pymdownx.blocks.tab
   - pymdownx.blocks.details
+  - pymdownx.superfences
   - pymdownx.highlight:
-      anchor_linenums: true
-      line_spans: __span
-      pygments_lang_class: true
+      css_class: codehilite
 
 nav:
   - Home: index.md
@@ -47,6 +48,3 @@ nav:
           - lib/datetime.md
           - lib/json.md
           - lib/math.md
-
-hooks:
-  - docs/hooks.py

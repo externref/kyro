@@ -7,7 +7,7 @@ This module contains mathematical constants and trigonometric functions written 
 **Include using**
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 ```
 
 ### PI
@@ -43,9 +43,9 @@ Calculates the sum of all numerical elements in a list.
 * **Returns:** *(Number)* The total sum of the elements.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-var values = [1, 2, 3, 4, 5];
+var values: List<Number> = [1.0, 2.0, 3.0, 4.0, 5.0];
 print(math.sum(values)); // 15
 
 // Calling sum with no arguments defaults to an empty list
@@ -65,10 +65,10 @@ Calculates the sine of an angle $x$ (expressed in radians) using a Taylor series
 * **Returns:** *(Number)* The sine of $x$.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.sin(math.PI / 2)); // 1
-print(math.sin());            // 0
+print(math.sin(math.PI / 2.0)); // 1
+print(math.sin());              // 0
 ```
 
 ### cos
@@ -84,7 +84,7 @@ Calculates the cosine of an angle $x$ (expressed in radians) using a Taylor seri
 * **Returns:** *(Number)* The cosine of $x$.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
 print(math.cos(math.PI)); // -1
 print(math.cos());        // 1
@@ -103,10 +103,10 @@ Calculates the tangent of an angle $x$ (expressed in radians).
 * **Returns:** *(Number)* The tangent of $x$.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.tan(0)); // 0
-print(math.tan());  // 0
+print(math.tan(0.0)); // 0
+print(math.tan());    // 0
 ```
 
 ### min
@@ -123,9 +123,9 @@ Returns the smaller of two numbers.
 * **Returns:** *(Number)* The smaller value.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.min(10, 20)); // 10
+print(math.min(10.0, 20.0)); // 10
 ```
 
 ### max
@@ -142,9 +142,9 @@ Returns the larger of two numbers.
 * **Returns:** *(Number)* The larger value.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.max(10, 20)); // 20
+print(math.max(10.0, 20.0)); // 20
 ```
 
 ### deg_to_rad
@@ -160,9 +160,9 @@ Converts an angle from degrees to radians.
 * **Returns:** *(Number)* The angle in radians.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.deg_to_rad(180)); // 3.141592653589793 (math.PI)
+print(math.deg_to_rad(180.0)); // 3.141592653589793 (math.PI)
 ```
 
 ### rad_to_deg
@@ -178,7 +178,7 @@ Converts an angle from radians to degrees.
 * **Returns:** *(Number)* The angle in degrees.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
 print(math.rad_to_deg(math.PI)); // 180
 ```
@@ -196,9 +196,9 @@ Calculates the square root of a non-negative number.
 * **Returns:** *(Number)* The calculated square root.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.sqrt(16)); // 4
+print(math.sqrt(16.0)); // 4
 ```
 
 ### pow
@@ -215,8 +215,8 @@ Calculates a base raised to an integer exponent power.
 * **Returns:** *(Number)* The result of $base^{exp}$.
 
 ```kyro
-var math = use("lib:math");
+var math: Any = use("lib:math");
 
-print(math.pow(2, 3));  // 8
-print(math.pow(5, -1)); // 0.2
+print(math.pow(2.0, 3.0));  // 8
+print(math.pow(5.0, -1.0)); // 0.2
 ```

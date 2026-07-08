@@ -20,14 +20,14 @@ Lists are ordered, mutable collections of values.
 
 #### Syntax & Manipulation
 ```kyro
-// Literal construction
-var list = [1, 2, 3];
+// Literal construction with mandatory type signature
+var list: List<Number> = [1.0, 2.0, 3.0];
 
 // Subscript indexing
-var first = list[0];
+var first: Number = list[0];
 
 // Index assignment
-list[1] = "mutated";
+list[1] = 100.0;
 ```
 
 #### Bound Methods
@@ -42,14 +42,14 @@ Dictionaries are mutable key-value maps.
 
 #### Syntax & Manipulation
 ```kyro
-// Literal construction
-var dict = {"key": "val"};
+// Literal construction with mandatory type signature
+var dict: Dict<String, String> = {"key": "val"};
 
 // Subscript indexing
-var value = dict["key"];
+var value: String = dict["key"];
 
 // Index assignment
-dict["new_key"] = 42;
+dict["new_key"] = "new_val";
 ```
 
 #### Bound Methods
@@ -90,8 +90,8 @@ The base class of the entire exception hierarchy. All built-in and user-defined 
 * **Properties:**
     * `message` *(String)*: A detailed message describing the cause of the error.
 * **Methods:**
-    * `init(message)`: Automatically assigns the provided message.
-    * `__str__()`: Formats and returns the exception message as `ClassName: Message`.
+    * `__init__(self, message: String)`: Automatically assigns the provided message.
+    * `__str__(self)`: Formats and returns the exception message as `ClassName: Message`.
 
 ### ValueError (inherits from `Exception`)
 Thrown when an operation or function receives an argument of the correct type but an inappropriate value (e.g. attempting to convert an invalid string format using `to_number()`).
@@ -113,15 +113,19 @@ Whenever a class instance is printed using `print()`, `println()`, or converted 
 
 ```kyro
 class CustomItem {
-    init(val) {
-        this.val = val;
+    // Declarations for strict instance attribute verification
+    var val: Number;
+
+    fn __init__(self, val: Number) {
+        self.val = val;
     }
-    __str__() {
-        return "CustomItem(" + this.val.to_string() + ")";
+    
+    fn __str__(self) {
+        return "CustomItem(" + self.val.to_string() + ")";
     }
 }
 
-var item = CustomItem(100);
+var item: CustomItem = CustomItem(100.0);
 print(item); // Prints: "CustomItem(100)"
 ```
 
@@ -135,7 +139,7 @@ Returns the unique memory address of the given item.
 
 **Usage:**
 ```kyro
-var x = [1, 2, 3];
+var x: List<Number> = [1.0, 2.0, 3.0];
 print(id(x)); // Prints the memory address of the list
 ```
 
@@ -145,7 +149,7 @@ Returns a list of strings containing all keys, methods, and attributes associate
 
 **Usage:**
 ```kyro
-var list = [1, 2];
+var list: List<Number> = [1.0, 2.0];
 print(dir(list)); // ["len", "push", "pop", ...]
 ```
 
@@ -156,14 +160,14 @@ Checks whether the provided item is an instance of the specified class (or inher
 **Usage:**
 ```kyro
 // Checking primitive types using namespace classes
-print(is_instance(42, Number));      // true
+print(is_instance(42.0, Number));      // true
 print(is_instance("hello", String));  // true
 
 // Checking custom OOP hierarchies
 class Animal {}
 class Dog < Animal {}
 
-var poppy = Dog();
+var poppy: Dog = Dog();
 print(is_instance(poppy, Dog));      // true
 print(is_instance(poppy, Animal));   // true (honors inheritance)
 print(is_instance(poppy, List));     // false
@@ -176,7 +180,7 @@ Loads a standard library module. All standard library modules in kyro are namesp
 
 **Usage:**
 ```kyro
-var math = use("math");
+var math: Any = use("math");
 print(math.floor(3.14));
 ```
 
@@ -185,7 +189,7 @@ A pre-loaded global variable storing the current module's name. For the primary 
 
 **Usage:**
 ```kyro
-if __name__ == "__main__" {
+if (__name__ == "__main__") {
     print("Running as main script");
 }
 ```
@@ -196,7 +200,7 @@ Accessing `__class__` on any class instance returns its underlying class definit
 **Usage:**
 ```kyro
 // instance.__class__.__name__ evaluates to the PascalCase class name
-var class_name = my_instance.__class__.__name__; 
+var class_name: String = my_instance.__class__.__name__; 
 ```
 
 ### `callable.__name__`

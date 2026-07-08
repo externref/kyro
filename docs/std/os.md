@@ -7,7 +7,7 @@ This module contains functions for interacting with the operating system, comman
 **Include using**
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 ```
 
 ### args
@@ -22,10 +22,10 @@ Retrieves the command-line arguments passed to the running process.
 * **Returns:** *(List)* A list of strings containing the command-line arguments.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var arguments = os.args();
-for (var i = 0; i < arguments.len(); i = i + 1) {
+var arguments: List<String> = os.args();
+for (var i: Number = 0; i < arguments.len(); i = i + 1) {
     print(arguments[i]);
 }
 ```
@@ -43,7 +43,7 @@ Reads a `.env` file at the specified path and loads its contents into the curren
 * **Returns:** *(Nil)*
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
 // Load from default ".env" file
 os.load_dotenv();
@@ -65,9 +65,9 @@ Retrieves the value of an environment variable.
 * **Returns:** *(String | Nil)* The value of the environment variable as a string, or `nil` if it is not set.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var port = os.get_env("PORT");
+var port: String | Nil = os.get_env("PORT");
 if (port == nil) {
     port = "8080";
 }
@@ -87,8 +87,9 @@ Sets the value of an environment variable for the current process.
     * `value` *(String)*: The value to assign to the environment variable.
 * **Returns:** *(Nil)*
 
+
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
 os.set_env("DATABASE_URL", "sqlite://dev.db");
 ```
@@ -105,14 +106,14 @@ Retrieves all environment variables currently set in the process.
 * **Returns:** *(List)* A list containing key-value pairs, where each pair is a nested list represented as `[key: String, value: String]`.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var envs = os.get_envs();
+var envs: List<List<String>> = os.get_envs();
 
-for (var i = 0; i < envs.len(); i = i + 1) {
-    var pair = envs[i];
-    var key = pair[0];
-    var val = pair[1];
+for (var i: Number = 0; i < envs.len(); i = i + 1) {
+    var pair: List<String> = envs[i];
+    var key: String = pair[0];
+    var val: String = pair[1];
     print(key + " = " + val);
 }
 ```
@@ -130,13 +131,13 @@ Immediately terminates the current process with the specified exit status code.
 * **Returns:** *(Nil)*
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
 // Terminate successfully (omitting exit code defaults to 0)
 os.exit();
 
 // Terminate with a non-zero status indicating an error
-os.exit(1);
+os.exit(1.0);
 ```
 
 ### get_pid
@@ -151,10 +152,10 @@ Retrieves the Process ID (PID) of the current process.
 * **Returns:** *(Number)* The numeric process identifier.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var pid = os.get_pid();
-print("Running with PID: " + pid);
+var pid: Number = os.get_pid();
+print("Running with PID: " + pid.to_string());
 ```
 
 ### platform
@@ -169,9 +170,9 @@ Returns a string representing the target operating system family (e.g., `"window
 * **Returns:** *(String)* The operating system name.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var current_platform = os.platform();
+var current_platform: String = os.platform();
 print("Host OS: " + current_platform);
 ```
 
@@ -187,9 +188,9 @@ Returns a string representing the host CPU architecture (e.g., `"x86_64"`, `"aar
 * **Returns:** *(String)* The architecture name.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var architecture = os.arch();
+var architecture: String = os.arch();
 print("Architecture: " + architecture);
 ```
 
@@ -205,9 +206,9 @@ Returns the current working directory path of the running process.
 * **Returns:** *(String)* The absolute path of the current directory.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
-var cwd = os.current_dir();
+var cwd: String = os.current_dir();
 print("Current directory: " + cwd);
 ```
 
@@ -224,7 +225,7 @@ Changes the current working directory of the process to the specified path.
 * **Returns:** *(Nil)*
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
 os.set_current_dir("/var/tmp");
 ```
@@ -246,11 +247,11 @@ Spawns a shell command or executable as a subprocess, blocks until execution com
     * `stderr`: *(String)* The captured stderr stream output.
 
 ```kyro
-var os = use("std:os");
+var os: os = use("std:os");
 
 // Run a command with arguments
-var result_args = os.execute("git", ["--version"]);
+var result_args: Dict = os.execute("git", ["--version"]);
 
 // Run a command with default arguments (omitting args defaults to [])
-var result_no_args = os.execute("ls");
+var result_no_args: Dict = os.execute("ls");
 ```

@@ -10,14 +10,14 @@ These can be imported into your scripts using the `use` function with a `std:<mo
 
 **Example**
 ```javascript
-var io = use("std:io");
+var io: io = use("std:io");
 ```
 
 !!! info "Quick Note:"
     You can view module content using the `dir` function for undocumented components of the module.
 
         :::javascript
-        var io = use("std:io");
+        var io: io = use("std:io");
 
         echo dir(io); // [__name__, input, print, println]
 

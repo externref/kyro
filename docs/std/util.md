@@ -7,7 +7,7 @@ This module contains utility functions for conversions, shortcuts and language f
 **Include using**
 
 ```kyro
-var util = use("std:util");
+var util: util = use("std:util");
 ```
 
 ### to_string
@@ -23,9 +23,9 @@ Converts a value into its string representation.
 * **Returns:** *(String)* The string representation of the given value.
 
 ```kyro
-var util = use("std:util");
+var util: util = use("std:util");
 
-var s = util.to_string(42);
+var s: String = util.to_string(42.0);
 
 print(s); // "42"
 ```
@@ -52,7 +52,7 @@ Conversion rules:
 * **Returns:** *(Number)* The numeric representation of the given value.
 
 ```kyro
-var util = use("std:util");
+var util: util = use("std:util");
 
 print(util.to_number("123")); // 123
 print(util.to_number(true));  // 1
@@ -62,7 +62,7 @@ print(util.to_number(nil));   // 0
 ### info
 
 ```kyro
-info() -> Object
+info() -> Any
 ```
 
 Returns information about the current kyro runtime.
@@ -73,14 +73,14 @@ The returned object contains the following fields:
 * `version`
 
 * **Parameters:** None
-* **Returns:** *(Object)* An object containing the runtime parameters:
+* **Returns:** *(Any)* An object containing the runtime parameters:
     * `language`: The string identifier of the language.
     * `version`: The current version of the kyro interpreter.
 
 ```kyro
-var util = use("std:util");
+var util: util = use("std:util");
 
-var info = util.info();
+var info: Any = util.info();
 
 print(info.language);
 print(info.version);
@@ -101,16 +101,16 @@ Inspects the provided value and returns its corresponding namespace class object
     * Custom class definitions (for class instances)
 
 ```kyro
-var util = use("std:util");
+var util: util = use("std:util");
 
 // Check primitive types against global namespace classes
 print(util.type_of("hello") == String); // true
-print(util.type_of(42) == Number);      // true
-print(util.type_of([1, 2]) == List);    // true
+print(util.type_of(42.0) == Number);    // true
+print(util.type_of([1.0, 2.0]) == List); // true
 
 // Check custom classes
 class Hello {}
-var h = Hello();
+var h: Hello = Hello();
 
 print(util.type_of(h) == Hello);        // true
 print(util.type_of(Hello) == Class);    // true
@@ -131,17 +131,17 @@ Generates a sequential list of numbers from the `start` value up to (but excludi
 * **Returns:** *(List)* A sequential list of numbers.
 
 ```kyro
-var util = use("std:util");
+var util: util = use("std:util");
 
 // Range from 0 to 5 using default step size of 1
-var r1 = util.range(0, 5); 
+var r1: List<Number> = util.range(0.0, 5.0); 
 print(r1); // [0, 1, 2, 3, 4]
 
 // Range with custom step size
-var r2 = util.range(0, 10, step = 2);
+var r2: List<Number> = util.range(0.0, 10.0, step = 2.0);
 print(r2); // [0, 2, 4, 6, 8]
 
 // Reverse range using negative step size
-var r3 = util.range(5, 0, step = -1);
+var r3: List<Number> = util.range(5.0, 0.0, step = -1.0);
 print(r3); // [5, 4, 3, 2, 1]
 ```
