@@ -1,105 +1,105 @@
-var PI = 3.141592653589793;
-var TWO_PI = 2 * PI;
+var PI: Number = 3.141592653589793;
+var TWO_PI: Number = 2 * PI;
 
-fn sum(args =[]) {
-    var sum = 0;
-    for(var i = 0; i < args.len(); i = i + 1){
+fn sum(args: List = []) {
+    var sum: Number = 0;
+    for(var i: Number = 0; i < args.len(); i = i + 1){
         sum = sum + args[i];
     }
     return sum;
 }
 
-fn sin(x = 0) {
-    var div = x / TWO_PI;
+fn sin(x: Number = 0) {
+    var div: Number = x / TWO_PI;
     x = x -(div.floor() * TWO_PI);
     if(x > PI) {
         x = x - TWO_PI;
     }
-    var term = x;
-    var sum = x;
-    var x_sq = x * x;
-    for(var i = 1; i <= 10; i = i + 1) {
-        var j = 2 * i;
-        var denominator = j *(j + 1);
-        term =-term * x_sq / denominator;
+    var term: Number = x;
+    var sum: Number = x;
+    var x_sq: Number = x * x;
+    for(var i: Number = 1; i <= 10; i = i + 1) {
+        var j: Number = 2 * i;
+        var denominator: Number = j *(j + 1);
+        term = -term * x_sq / denominator;
         sum = sum + term;
     }
     return sum;
 }
 
-fn cos(x = 0) {
-    var div = x / TWO_PI;
+fn cos(x: Number = 0) {
+    var div: Number = x / TWO_PI;
     x = x -(div.floor() * TWO_PI);
     if(x > PI) {
         x = x - TWO_PI;
     }
-    var term = 1;
-    var sum = 1;
-    var x_sq = x * x;
-    for(var i = 1; i <= 10; i = i + 1) {
-        var j = 2 * i;
-        var denominator = j *(j - 1);
-        term =-term * x_sq / denominator;
+    var term: Number = 1;
+    var sum: Number = 1;
+    var x_sq: Number = x * x;
+    for(var i: Number = 1; i <= 10; i = i + 1) {
+        var j: Number = 2 * i;
+        var denominator: Number = j *(j - 1);
+        term = -term * x_sq / denominator;
         sum = sum + term;
     }
     return sum;
 }
 
-fn tan(x = 0) {
-    var c = cos(x);
+fn tan(x: Number = 0) {
+    var c: Number = cos(x);
     if(c == 0) {
         throw "tangent undefined: division by zero";
     }
     return sin(x) / c;
 }
 
-fn min(a, b) {
+fn min(a: Number, b: Number) {
     if(a < b) {
         return a;
     }
     return b;
 }
 
-fn max(a, b) {
+fn max(a: Number, b: Number) {
     if(a > b) {
         return a;
     }
     return b;
 }
 
-fn deg_to_rad(deg) {
+fn deg_to_rad(deg: Number) {
     return deg *(PI / 180);
 }
 
-fn rad_to_deg(rad) {
+fn rad_to_deg(rad: Number) {
     return rad *(180 / PI);
 }
 
-fn sqrt(x) {
+fn sqrt(x: Number) {
     if(x < 0) {
         throw "square root undefined: negative input";
     }
     if(x == 0) {
         return 0;
     }
-    var guess = x / 2;
-    for(var i = 0; i < 10; i = i + 1) {
+    var guess: Number = x / 2;
+    for(var i: Number = 0; i < 10; i = i + 1) {
         guess =(guess +(x / guess)) / 2;
     }
     return guess;
 }
 
-fn pow(base, exp) {
+fn pow(base: Number, exp: Number) {
     if(exp == 0) {
         return 1;
     }
-    var result = 1;
-    var is_negative = false;
+    var result: Number = 1;
+    var is_negative: Bool = false;
     if(exp < 0) {
         is_negative = true;
-        exp =-exp;
+        exp = -exp;
     }
-    for(var i = 0; i < exp; i = i + 1) {
+    for(var i: Number = 0; i < exp; i = i + 1) {
         result = result * base;
     }
     if(is_negative) {
@@ -107,4 +107,3 @@ fn pow(base, exp) {
     }
     return result;
 }
-
