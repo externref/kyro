@@ -66,22 +66,13 @@
     <link href="../../css/geist.css" rel="stylesheet" />
 
     
-    
-
-<link id="pygments-light" rel="stylesheet"
-    href="../../css/pygments/shadcn-light.css">
-<link id="pygments-dark" rel="stylesheet"
-    href="../../css/pygments/github-dark.css"
-    media="(prefers-color-scheme: dark)">
-
-
-    
 
     <style>
         :root {
             --theme-accent: oklch(62.3% 0.214 259.815);
         }
     </style>
+    <link href="../../css/pygments/nord.css" rel="stylesheet" />
 
     
 
@@ -744,13 +735,11 @@
   <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
     <p>This module contains utility functions for conversions, shortcuts and language features. </p>
 <p><strong>Include using</strong></p>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">util</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:util&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">util</span>: <span class="n">util</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:util&quot;</span>);
 </code></pre></div>
-
 <h3 id="to_string">to_string</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">to_string</span><span class="p">(</span><span class="n">value</span><span class="o">:</span><span class="w"> </span><span class="kr">Any</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span>
+<div class="codehilite"><pre><span></span><code><span class="n">to_string</span>(<span class="n">value</span>: <span class="nc">Any</span>) <span class="o">-&gt;</span> <span class="nc">String</span>
 </code></pre></div>
-
 <p>Converts a value into its string representation.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -759,17 +748,15 @@
 </li>
 <li><strong>Returns:</strong> <em>(String)</em> The string representation of the given value.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">util</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:util&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">util</span>: <span class="n">util</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:util&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">util</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="mi">42</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">s</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">util</span>.<span class="n">to_string</span>(<span class="m">42.0</span>);
 
-<span class="nb">print</span><span class="p">(</span><span class="n">s</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="s2">&quot;42&quot;</span>
+<span class="n">print</span>(<span class="n">s</span>); <span class="c1">// &quot;42&quot;</span>
 </code></pre></div>
-
 <h3 id="to_number">to_number</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">to_number</span><span class="p">(</span><span class="n">value</span><span class="o">:</span><span class="w"> </span><span class="kr">Any</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Number</span>
+<div class="codehilite"><pre><span></span><code><span class="n">to_number</span>(<span class="n">value</span>: <span class="nc">Any</span>) <span class="o">-&gt;</span> <span class="nc">Number</span>
 </code></pre></div>
-
 <p>Converts a value into a number.</p>
 <p>Conversion rules:</p>
 <ul>
@@ -789,17 +776,15 @@
 </li>
 <li><strong>Returns:</strong> <em>(Number)</em> The numeric representation of the given value.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">util</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:util&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">util</span>: <span class="n">util</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:util&quot;</span>);
 
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">to_number</span><span class="p">(</span><span class="s2">&quot;123&quot;</span><span class="p">));</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">123</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">to_number</span><span class="p">(</span><span class="bp">true</span><span class="p">));</span><span class="w">  </span><span class="o">//</span><span class="w"> </span><span class="mi">1</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">to_number</span><span class="p">(</span><span class="n">nil</span><span class="p">));</span><span class="w">   </span><span class="o">//</span><span class="w"> </span><span class="mi">0</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">to_number</span>(<span class="s">&quot;123&quot;</span>)); <span class="c1">// 123</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">to_number</span>(<span class="k">true</span>));  <span class="c1">// 1</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">to_number</span>(<span class="k">nil</span>));   <span class="c1">// 0</span>
 </code></pre></div>
-
 <h3 id="info">info</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">info</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Object</span>
+<div class="codehilite"><pre><span></span><code><span class="n">info</span>() <span class="o">-&gt;</span> <span class="nc">Any</span>
 </code></pre></div>
-
 <p>Returns information about the current kyro runtime.</p>
 <p>The returned object contains the following fields:</p>
 <ul>
@@ -810,24 +795,22 @@
 <li>
 <p><strong>Parameters:</strong> None</p>
 </li>
-<li><strong>Returns:</strong> <em>(Object)</em> An object containing the runtime parameters:<ul>
+<li><strong>Returns:</strong> <em>(Any)</em> An object containing the runtime parameters:<ul>
 <li><code>language</code>: The string identifier of the language.</li>
 <li><code>version</code>: The current version of the kyro interpreter.</li>
 </ul>
 </li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">util</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:util&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">util</span>: <span class="n">util</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:util&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">info</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">util</span><span class="o">.</span><span class="n">info</span><span class="p">();</span>
+<span class="k">var</span> <span class="n">info</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="n">util</span>.<span class="n">info</span>();
 
-<span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">language</span><span class="p">);</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">version</span><span class="p">);</span>
+<span class="n">print</span>(<span class="n">info</span>.<span class="n">language</span>);
+<span class="n">print</span>(<span class="n">info</span>.<span class="n">version</span>);
 </code></pre></div>
-
 <h3 id="type_of">type_of</h3>
-<div class="codehilite"><pre><span></span><code><span class="nx">type_of</span><span class="p">(</span><span class="nx">value</span><span class="p">:</span><span class="w"> </span><span class="nx">Any</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nx">Class</span>
+<div class="codehilite"><pre><span></span><code><span class="n">type_of</span>(<span class="n">value</span>: <span class="nc">Any</span>) <span class="o">-&gt;</span> <span class="nc">Class</span>
 </code></pre></div>
-
 <p>Inspects the provided value and returns its corresponding namespace class object (type constructor).</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -840,25 +823,23 @@
 </ul>
 </li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">util</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:util&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">util</span>: <span class="n">util</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:util&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Check</span><span class="w"> </span><span class="n">primitive</span><span class="w"> </span><span class="n">types</span><span class="w"> </span><span class="n">against</span><span class="w"> </span><span class="n">global</span><span class="w"> </span><span class="n">namespace</span><span class="w"> </span><span class="n">classes</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">type_of</span><span class="p">(</span><span class="s2">&quot;hello&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb nb-Type">String</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="bp">true</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">type_of</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Number</span><span class="p">);</span><span class="w">      </span><span class="o">//</span><span class="w"> </span><span class="bp">true</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">type_of</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">])</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">List</span><span class="p">);</span><span class="w">    </span><span class="o">//</span><span class="w"> </span><span class="bp">true</span>
+<span class="c1">// Check primitive types against global namespace classes</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">type_of</span>(<span class="s">&quot;hello&quot;</span>) <span class="o">==</span> <span class="nc">String</span>); <span class="c1">// true</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">type_of</span>(<span class="m">42.0</span>) <span class="o">==</span> <span class="nc">Number</span>);    <span class="c1">// true</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">type_of</span>([<span class="m">1.0</span>, <span class="m">2.0</span>]) <span class="o">==</span> <span class="nc">List</span>); <span class="c1">// true</span>
 
-<span class="o">//</span><span class="w"> </span><span class="n">Check</span><span class="w"> </span><span class="n">custom</span><span class="w"> </span><span class="n">classes</span>
-<span class="k">class</span><span class="w"> </span><span class="n">Hello</span><span class="w"> </span><span class="p">{}</span>
-<span class="k">var</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Hello</span><span class="p">();</span>
+<span class="c1">// Check custom classes</span>
+<span class="k">class</span> <span class="n">Hello</span> {}
+<span class="k">var</span> <span class="n">h</span>: <span class="n">Hello</span> <span class="o">=</span> <span class="n">Hello</span>();
 
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">type_of</span><span class="p">(</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Hello</span><span class="p">);</span><span class="w">        </span><span class="o">//</span><span class="w"> </span><span class="bp">true</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">util</span><span class="o">.</span><span class="n">type_of</span><span class="p">(</span><span class="n">Hello</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Class</span><span class="p">);</span><span class="w">    </span><span class="o">//</span><span class="w"> </span><span class="bp">true</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">type_of</span>(<span class="n">h</span>) <span class="o">==</span> <span class="n">Hello</span>);        <span class="c1">// true</span>
+<span class="n">print</span>(<span class="n">util</span>.<span class="n">type_of</span>(<span class="n">Hello</span>) <span class="o">==</span> <span class="nc">Class</span>);    <span class="c1">// true</span>
 </code></pre></div>
-
 <h3 id="range">range</h3>
-<div class="codehilite"><pre><span></span><code><span class="nf">range</span><span class="p">(</span><span class="n">start</span><span class="o">:</span><span class="w"> </span><span class="n">Number</span><span class="p">,</span><span class="w"> </span><span class="kd">end:</span><span class="w"> </span><span class="n">Number</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="o">:</span><span class="w"> </span><span class="n">Number</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">List</span>
+<div class="codehilite"><pre><span></span><code><span class="n">range</span>(<span class="n">start</span>: <span class="nc">Number</span>, <span class="n">end</span>: <span class="nc">Number</span>, <span class="n">step</span>: <span class="nc">Number</span> <span class="o">=</span> <span class="m">1</span>) <span class="o">-&gt;</span> <span class="nc">List</span>
 </code></pre></div>
-
 <p>Generates a sequential list of numbers from the <code>start</code> value up to (but excluding) the <code>end</code> value, progressing by the <code>step</code> size.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -869,19 +850,19 @@
 </li>
 <li><strong>Returns:</strong> <em>(List)</em> A sequential list of numbers.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">util</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:util&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">util</span>: <span class="n">util</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:util&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Range</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="n">using</span><span class="w"> </span><span class="n">default</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="n">of</span><span class="w"> </span><span class="mi">1</span>
-<span class="k">var</span><span class="w"> </span><span class="n">r1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">util</span><span class="o">.</span><span class="n">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span><span class="w"> </span>
-<span class="nb">print</span><span class="p">(</span><span class="n">r1</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">]</span>
+<span class="c1">// Range from 0 to 5 using default step size of 1</span>
+<span class="k">var</span> <span class="n">r1</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">Number</span><span class="o">&gt;</span> <span class="o">=</span> <span class="n">util</span>.<span class="n">range</span>(<span class="m">0.0</span>, <span class="m">5.0</span>); 
+<span class="n">print</span>(<span class="n">r1</span>); <span class="c1">// [0, 1, 2, 3, 4]</span>
 
-<span class="o">//</span><span class="w"> </span><span class="n">Range</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">custom</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="n">size</span>
-<span class="k">var</span><span class="w"> </span><span class="n">r2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">util</span><span class="o">.</span><span class="n">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">r2</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">]</span>
+<span class="c1">// Range with custom step size</span>
+<span class="k">var</span> <span class="n">r2</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">Number</span><span class="o">&gt;</span> <span class="o">=</span> <span class="n">util</span>.<span class="n">range</span>(<span class="m">0.0</span>, <span class="m">10.0</span>, <span class="n">step</span> <span class="o">=</span> <span class="m">2.0</span>);
+<span class="n">print</span>(<span class="n">r2</span>); <span class="c1">// [0, 2, 4, 6, 8]</span>
 
-<span class="o">//</span><span class="w"> </span><span class="n">Reverse</span><span class="w"> </span><span class="nb">range</span><span class="w"> </span><span class="n">using</span><span class="w"> </span><span class="n">negative</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="n">size</span>
-<span class="k">var</span><span class="w"> </span><span class="n">r3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">util</span><span class="o">.</span><span class="n">range</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span><span class="p">);</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">r3</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="p">[</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span>
+<span class="c1">// Reverse range using negative step size</span>
+<span class="k">var</span> <span class="n">r3</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">Number</span><span class="o">&gt;</span> <span class="o">=</span> <span class="n">util</span>.<span class="n">range</span>(<span class="m">5.0</span>, <span class="m">0.0</span>, <span class="n">step</span> <span class="o">=</span> <span class="o">-</span><span class="m">1.0</span>);
+<span class="n">print</span>(<span class="n">r3</span>); <span class="c1">// [5, 4, 3, 2, 1]</span>
 </code></pre></div>
   </div>
   

@@ -10,14 +10,14 @@ These can be imported into your scripts using the `use` function with a `lib:<mo
 
 **Example**
 ```javascript
-var math = use("lib:math");
+var math: Any = use("lib:math");
 ```
 
 !!! info "Quick Note:"
     You can view a module's public functions and variables at runtime using the `dir` function.
 
         :::javascript
-        var json = use("lib:json");
+        var json: Any = use("lib:json");
 
         print(dir(json)); 
 

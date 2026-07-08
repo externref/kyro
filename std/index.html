@@ -66,22 +66,13 @@
     <link href="../css/geist.css" rel="stylesheet" />
 
     
-    
-
-<link id="pygments-light" rel="stylesheet"
-    href="../css/pygments/shadcn-light.css">
-<link id="pygments-dark" rel="stylesheet"
-    href="../css/pygments/github-dark.css"
-    media="(prefers-color-scheme: dark)">
-
-
-    
 
     <style>
         :root {
             --theme-accent: oklch(62.3% 0.214 259.815);
         }
     </style>
+    <link href="../css/pygments/nord.css" rel="stylesheet" />
 
     
 
@@ -745,27 +736,26 @@
     <h2 id="built-in-modules">built-in modules</h2>
 <p>The <code>std</code> module group consists of built-in modules for the language that are written and constructed natively in rust.</p>
 <p>These can be imported into your scripts using the <code>use</code> function with a <code>std:&lt;module name&gt;</code> prefix and stored in a namespace. </p>
-<p><strong>Example</strong></p>
-<div class="codehilite"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
-</code></pre></div>
-
+<p><strong>Example</strong>
+<div class="codehilite"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">io</span><span class="o">:</span><span class="w"> </span><span class="nx">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+</code></pre></div></p>
 <div class="admonition info">
 <p class="admonition-title">Quick Note:</p>
 <p>You can view module content using the <code>dir</code> function for undocumented components of the module.</p>
-<div class="codehilite"><pre><span></span><code><span class="kd">var</span><span class="w"> </span><span class="nx">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code>:::javascript
+var io: io = use(&quot;std:io&quot;);
 
-<span class="nx">echo</span><span class="w"> </span><span class="nx">dir</span><span class="p">(</span><span class="nx">io</span><span class="p">);</span><span class="w"> </span><span class="c1">// [__name__, input, print, println]</span>
+echo dir(io); // [__name__, input, print, println]
 </code></pre></div>
-
 </div>
 <h2 id="index-of-std-modules">index of <code>std</code> modules</h2>
 <ul>
 <li><a href="ffi/">std:ffi</a>: implementation of foreign function interfaces to call C functions.</li>
 <li><a href="fs/">std:fs</a>: file system operation related functions and variables.</li>
-<li><a href="io/">std:io</a>: module with functions for taking inputs and outputs to and from console. </li>
+<li><a href="io/">std:io</a>: module with functions for taking inputs and outputs to and from console.</li>
 <li><a href="os/">std:os</a>: functions and classes handling OS and environment related operations.</li>
 <li><a href="time/">std:time</a>: module with system clock and time related functions.</li>
-<li><a href="util/">std:util</a>: utility functions for conversions, shortcuts and language features. </li>
+<li><a href="util/">std:util</a>: utility functions for conversions, shortcuts and language features.</li>
 </ul>
   </div>
   

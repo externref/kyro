@@ -7,7 +7,7 @@ This module contains functions for interacting with Foreign Function Interfaces 
 **Include using**
 
 ```kyro
-var ffi = use("std:ffi");
+var ffi: ffi = use("std:ffi");
 ```
 
 ### load
@@ -23,10 +23,10 @@ Loads a compiled C shared library (`.so`, `.dll`, or `.dylib` file) dynamically 
 * **Returns:** *(FfiLibrary)* An object instance representing the loaded library, which exposes binding methods.
 
 ```kyro
-var ffi = use("std:ffi");
+var ffi: ffi = use("std:ffi");
 
 // Loads a local shared library
-var my_lib = ffi.load("./libtest.so");
+var my_lib: Any = ffi.load("./libtest.so");
 ```
 
 ---
@@ -56,14 +56,14 @@ Supported FFI data types:
 * **Returns:** *(Callable)* A callable kyro function that routes arguments to the C function.
 
 ```kyro
-var ffi = use("std:ffi");
-var my_lib = ffi.load("./libtest.so");
+var ffi: ffi = use("std:ffi");
+var my_lib: Any = ffi.load("./libtest.so");
 
 // Bind a C function: int add(int x, int y)
-var add = my_lib.bind("add", "int", ["int", "int"]);
-print(add(10, 20)); // 30
+var add: Callable = my_lib.bind("add", "int", ["int", "int"]);
+print(add(10.0, 20.0)); // 30
 
 // Bind a C function: const char* greet(const char* name)
-var greet = my_lib.bind("greet", "string", ["string"]);
+var greet: Callable = my_lib.bind("greet", "string", ["string"]);
 print(greet("kyro")); // "Hello, kyro!"
 ```

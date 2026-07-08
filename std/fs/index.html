@@ -66,22 +66,13 @@
     <link href="../../css/geist.css" rel="stylesheet" />
 
     
-    
-
-<link id="pygments-light" rel="stylesheet"
-    href="../../css/pygments/shadcn-light.css">
-<link id="pygments-dark" rel="stylesheet"
-    href="../../css/pygments/github-dark.css"
-    media="(prefers-color-scheme: dark)">
-
-
-    
 
     <style>
         :root {
             --theme-accent: oklch(62.3% 0.214 259.815);
         }
     </style>
+    <link href="../../css/pygments/nord.css" rel="stylesheet" />
 
     
 
@@ -744,13 +735,11 @@
   <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
     <p>This module contains functions for interacting with the file system.</p>
 <p><strong>Include using</strong></p>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 </code></pre></div>
-
 <h3 id="read_file">read_file</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">read_file</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span>
+<div class="codehilite"><pre><span></span><code><span class="n">read_file</span>(<span class="n">path</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">String</span>
 </code></pre></div>
-
 <p>Reads the contents of a file and returns it as a string.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -759,15 +748,13 @@
 </li>
 <li><strong>Returns:</strong> <em>(String)</em> The contents of the file.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fs</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="s2">&quot;hello.txt&quot;</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">text</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">fs</span>.<span class="n">read_file</span>(<span class="s">&quot;hello.txt&quot;</span>);
 </code></pre></div>
-
 <h3 id="write_file">write_file</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">write_file</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">content</span><span class="o">:</span><span class="w"> </span><span class="kr">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">write_file</span>(<span class="n">path</span>: <span class="nc">String</span>, <span class="n">content</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="s">&quot;&quot;</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Writes data to a file. If the file already exists, its contents are replaced.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -777,19 +764,17 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Writes</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">file</span>
-<span class="n">fs</span><span class="o">.</span><span class="n">write_file</span><span class="p">(</span><span class="s2">&quot;hello.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;Hello, world!&quot;</span><span class="p">);</span>
+<span class="c1">// Writes data to the file</span>
+<span class="n">fs</span>.<span class="n">write_file</span>(<span class="s">&quot;hello.txt&quot;</span>, <span class="s">&quot;Hello, world!&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Omit</span><span class="w"> </span><span class="n">content</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">create</span><span class="o">/</span><span class="n">touch</span><span class="w"> </span><span class="n">an</span><span class="w"> </span><span class="n">empty</span><span class="w"> </span><span class="n">file</span>
-<span class="n">fs</span><span class="o">.</span><span class="n">write_file</span><span class="p">(</span><span class="s2">&quot;empty.txt&quot;</span><span class="p">);</span>
+<span class="c1">// Omit content to create/touch an empty file</span>
+<span class="n">fs</span>.<span class="n">write_file</span>(<span class="s">&quot;empty.txt&quot;</span>);
 </code></pre></div>
-
 <h3 id="exists">exists</h3>
-<div class="codehilite"><pre><span></span><code><span class="nf">exists</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Bool</span>
+<div class="codehilite"><pre><span></span><code><span class="n">exists</span>(<span class="n">path</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">Bool</span>
 </code></pre></div>
-
 <p>Checks whether a file or directory exists.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -798,17 +783,15 @@
 </li>
 <li><strong>Returns:</strong> <em>(Bool)</em> <code>true</code> if the path exists, otherwise <code>false</code>.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fs</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="s2">&quot;hello.txt&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;File exists!&quot;</span><span class="p">);</span>
-<span class="p">}</span>
+<span class="k">if</span> (<span class="n">fs</span>.<span class="n">exists</span>(<span class="s">&quot;hello.txt&quot;</span>)) {
+    <span class="n">print</span>(<span class="s">&quot;File exists!&quot;</span>);
+}
 </code></pre></div>
-
 <h3 id="remove_file">remove_file</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">remove_file</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">remove_file</span>(<span class="n">path</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Deletes a file from the file system.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -817,15 +800,13 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 
-<span class="n">fs</span><span class="o">.</span><span class="n">remove_file</span><span class="p">(</span><span class="s2">&quot;hello.txt&quot;</span><span class="p">);</span>
+<span class="n">fs</span>.<span class="n">remove_file</span>(<span class="s">&quot;hello.txt&quot;</span>);
 </code></pre></div>
-
 <h3 id="create_dir">create_dir</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">create_dir</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">recursive</span><span class="o">:</span><span class="w"> </span><span class="n">Bool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">false</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">create_dir</span>(<span class="n">path</span>: <span class="nc">String</span>, <span class="n">recursive</span>: <span class="nc">Bool</span> <span class="o">=</span> <span class="k">false</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Creates a new directory at the specified path. </p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -835,19 +816,17 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Creates</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">single</span><span class="w"> </span><span class="n">directory</span>
-<span class="n">fs</span><span class="o">.</span><span class="n">create_dir</span><span class="p">(</span><span class="s2">&quot;new_folder&quot;</span><span class="p">);</span>
+<span class="c1">// Creates a single directory</span>
+<span class="n">fs</span>.<span class="n">create_dir</span>(<span class="s">&quot;new_folder&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Creates</span><span class="w"> </span><span class="n">missing</span><span class="w"> </span><span class="n">parent</span><span class="w"> </span><span class="n">directories</span><span class="w"> </span><span class="n">recursively</span>
-<span class="n">fs</span><span class="o">.</span><span class="n">create_dir</span><span class="p">(</span><span class="s2">&quot;parent/child/nested&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">recursive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="bp">true</span><span class="p">);</span>
+<span class="c1">// Creates missing parent directories recursively</span>
+<span class="n">fs</span>.<span class="n">create_dir</span>(<span class="s">&quot;parent/child/nested&quot;</span>, <span class="n">recursive</span> <span class="o">=</span> <span class="k">true</span>);
 </code></pre></div>
-
 <h3 id="read_dir">read_dir</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">read_dir</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">List</span>
+<div class="codehilite"><pre><span></span><code><span class="n">read_dir</span>(<span class="n">path</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">List</span>
 </code></pre></div>
-
 <p>Reads and lists the entries of a directory.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -856,12 +835,12 @@
 </li>
 <li><strong>Returns:</strong> <em>(List)</em> A list of strings containing the file and directory names.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="nf">var</span><span class="w"> </span><span class="n">fs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">use</span><span class="p">(</span><span class="ss">&quot;std:fs&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">fs</span>: <span class="n">fs</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:fs&quot;</span>);
 
-<span class="nf">var</span><span class="w"> </span><span class="n">files</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fs</span><span class="p">.</span><span class="n">read_dir</span><span class="p">(</span><span class="ss">&quot;parent&quot;</span><span class="p">);</span>
-<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="nf">var</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">files</span><span class="p">.</span><span class="nf">len</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="err">{</span>
-<span class="w">    </span><span class="k">print</span><span class="p">(</span><span class="n">files</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">);</span>
-<span class="err">}</span>
+<span class="k">var</span> <span class="n">files</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">String</span><span class="o">&gt;</span> <span class="o">=</span> <span class="n">fs</span>.<span class="n">read_dir</span>(<span class="s">&quot;parent&quot;</span>);
+<span class="k">for</span> (<span class="k">var</span> <span class="n">i</span>: <span class="nc">Number</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">i</span> <span class="o">&lt;</span> <span class="n">files</span>.<span class="n">len</span>(); <span class="n">i</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="m">1</span>) {
+    <span class="n">print</span>(<span class="n">files</span>[<span class="n">i</span>]);
+}
 </code></pre></div>
   </div>
   

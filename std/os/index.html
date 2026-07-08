@@ -66,22 +66,13 @@
     <link href="../../css/geist.css" rel="stylesheet" />
 
     
-    
-
-<link id="pygments-light" rel="stylesheet"
-    href="../../css/pygments/shadcn-light.css">
-<link id="pygments-dark" rel="stylesheet"
-    href="../../css/pygments/github-dark.css"
-    media="(prefers-color-scheme: dark)">
-
-
-    
 
     <style>
         :root {
             --theme-accent: oklch(62.3% 0.214 259.815);
         }
     </style>
+    <link href="../../css/pygments/nord.css" rel="stylesheet" />
 
     
 
@@ -744,30 +735,26 @@
   <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
     <p>This module contains functions for interacting with the operating system, command-line arguments, and environment variables.</p>
 <p><strong>Include using</strong></p>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 </code></pre></div>
-
 <h3 id="args">args</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">args</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">List</span>
+<div class="codehilite"><pre><span></span><code><span class="n">args</span>() <span class="o">-&gt;</span> <span class="nc">List</span>
 </code></pre></div>
-
 <p>Retrieves the command-line arguments passed to the running process.</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(List)</em> A list of strings containing the command-line arguments.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="nf">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">use</span><span class="p">(</span><span class="ss">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="nf">var</span><span class="w"> </span><span class="n">arguments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="p">.</span><span class="n">args</span><span class="p">();</span>
-<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="nf">var</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">arguments</span><span class="p">.</span><span class="nf">len</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="err">{</span>
-<span class="w">    </span><span class="k">print</span><span class="p">(</span><span class="n">arguments</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">);</span>
-<span class="err">}</span>
+<span class="k">var</span> <span class="n">arguments</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">String</span><span class="o">&gt;</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">args</span>();
+<span class="k">for</span> (<span class="k">var</span> <span class="n">i</span>: <span class="nc">Number</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">i</span> <span class="o">&lt;</span> <span class="n">arguments</span>.<span class="n">len</span>(); <span class="n">i</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="m">1</span>) {
+    <span class="n">print</span>(<span class="n">arguments</span>[<span class="n">i</span>]);
+}
 </code></pre></div>
-
 <h3 id="load_dotenv">load_dotenv</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">load_dotenv</span><span class="p">(</span><span class="n">path</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;.env&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">load_dotenv</span>(<span class="n">path</span>: <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;.env&quot;</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Reads a <code>.env</code> file at the specified path and loads its contents into the current process's environment variables. Comments (lines starting with <code>#</code>) and empty lines are ignored.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -776,19 +763,17 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Load</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">default</span><span class="w"> </span><span class="s2">&quot;.env&quot;</span><span class="w"> </span><span class="n">file</span>
-<span class="n">os</span><span class="o">.</span><span class="n">load_dotenv</span><span class="p">();</span>
+<span class="c1">// Load from default &quot;.env&quot; file</span>
+<span class="n">os</span>.<span class="n">load_dotenv</span>();
 
-<span class="o">//</span><span class="w"> </span><span class="n">Load</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">custom</span><span class="w"> </span><span class="n">path</span>
-<span class="n">os</span><span class="o">.</span><span class="n">load_dotenv</span><span class="p">(</span><span class="s2">&quot;config/.env.prod&quot;</span><span class="p">);</span>
+<span class="c1">// Load from a custom path</span>
+<span class="n">os</span>.<span class="n">load_dotenv</span>(<span class="s">&quot;config/.env.prod&quot;</span>);
 </code></pre></div>
-
 <h3 id="get_env">get_env</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">get_env</span><span class="p">(</span><span class="n">key</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">get_env</span>(<span class="n">key</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">String</span> <span class="o">|</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Retrieves the value of an environment variable.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -797,19 +782,17 @@
 </li>
 <li><strong>Returns:</strong> <em>(String | Nil)</em> The value of the environment variable as a string, or <code>nil</code> if it is not set.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">get_env</span><span class="p">(</span><span class="s2">&quot;PORT&quot;</span><span class="p">);</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">port</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">nil</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;8080&quot;</span><span class="p">;</span>
-<span class="p">}</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">port</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">port</span>: <span class="nc">String</span> <span class="o">|</span> <span class="nc">Nil</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">get_env</span>(<span class="s">&quot;PORT&quot;</span>);
+<span class="k">if</span> (<span class="n">port</span> <span class="o">==</span> <span class="k">nil</span>) {
+    <span class="n">port</span> <span class="o">=</span> <span class="s">&quot;8080&quot;</span>;
+}
+<span class="n">print</span>(<span class="n">port</span>);
 </code></pre></div>
-
 <h3 id="set_env">set_env</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">set_env</span><span class="p">(</span><span class="n">key</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">set_env</span>(<span class="n">key</span>: <span class="nc">String</span>, <span class="n">value</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Sets the value of an environment variable for the current process.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -819,36 +802,32 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="n">os</span><span class="o">.</span><span class="n">set_env</span><span class="p">(</span><span class="s2">&quot;DATABASE_URL&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;sqlite://dev.db&quot;</span><span class="p">);</span>
+<span class="n">os</span>.<span class="n">set_env</span>(<span class="s">&quot;DATABASE_URL&quot;</span>, <span class="s">&quot;sqlite://dev.db&quot;</span>);
 </code></pre></div>
-
 <h3 id="get_envs">get_envs</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">get_envs</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">List</span>
+<div class="codehilite"><pre><span></span><code><span class="n">get_envs</span>() <span class="o">-&gt;</span> <span class="nc">List</span>
 </code></pre></div>
-
 <p>Retrieves all environment variables currently set in the process.</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(List)</em> A list containing key-value pairs, where each pair is a nested list represented as <code>[key: String, value: String]</code>.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="nf">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">use</span><span class="p">(</span><span class="ss">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="nf">var</span><span class="w"> </span><span class="n">envs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="p">.</span><span class="n">get_envs</span><span class="p">();</span>
+<span class="k">var</span> <span class="n">envs</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">List</span><span class="o">&lt;</span><span class="nc">String</span><span class="o">&gt;&gt;</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">get_envs</span>();
 
-<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="nf">var</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">envs</span><span class="p">.</span><span class="nf">len</span><span class="p">();</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="err">{</span>
-<span class="w">    </span><span class="nf">var</span><span class="w"> </span><span class="n">pair</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">envs</span><span class="o">[</span><span class="n">i</span><span class="o">]</span><span class="p">;</span>
-<span class="w">    </span><span class="nf">var</span><span class="w"> </span><span class="k">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pair</span><span class="o">[</span><span class="n">0</span><span class="o">]</span><span class="p">;</span>
-<span class="w">    </span><span class="nf">var</span><span class="w"> </span><span class="n">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pair</span><span class="o">[</span><span class="n">1</span><span class="o">]</span><span class="p">;</span>
-<span class="w">    </span><span class="k">print</span><span class="p">(</span><span class="k">key</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="ss">&quot; = &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">val</span><span class="p">);</span>
-<span class="err">}</span>
+<span class="k">for</span> (<span class="k">var</span> <span class="n">i</span>: <span class="nc">Number</span> <span class="o">=</span> <span class="m">0</span>; <span class="n">i</span> <span class="o">&lt;</span> <span class="n">envs</span>.<span class="n">len</span>(); <span class="n">i</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="m">1</span>) {
+    <span class="k">var</span> <span class="n">pair</span>: <span class="nc">List</span><span class="o">&lt;</span><span class="nc">String</span><span class="o">&gt;</span> <span class="o">=</span> <span class="n">envs</span>[<span class="n">i</span>];
+    <span class="k">var</span> <span class="n">key</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">pair</span>[<span class="m">0</span>];
+    <span class="k">var</span> <span class="n">val</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">pair</span>[<span class="m">1</span>];
+    <span class="n">print</span>(<span class="n">key</span> <span class="o">+</span> <span class="s">&quot; = &quot;</span> <span class="o">+</span> <span class="n">val</span>);
+}
 </code></pre></div>
-
 <h3 id="exit">exit</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">exit</span><span class="p">(</span><span class="n">code</span><span class="o">:</span><span class="w"> </span><span class="n">Number</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">exit</span>(<span class="n">code</span>: <span class="nc">Number</span> <span class="o">=</span> <span class="m">0</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Immediately terminates the current process with the specified exit status code.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -857,79 +836,69 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Terminate</span><span class="w"> </span><span class="n">successfully</span><span class="w"> </span><span class="p">(</span><span class="n">omitting</span><span class="w"> </span><span class="n">exit</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="n">defaults</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
-<span class="n">os</span><span class="o">.</span><span class="n">exit</span><span class="p">();</span>
+<span class="c1">// Terminate successfully (omitting exit code defaults to 0)</span>
+<span class="n">os</span>.<span class="n">exit</span>();
 
-<span class="o">//</span><span class="w"> </span><span class="n">Terminate</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">non</span><span class="o">-</span><span class="n">zero</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="n">indicating</span><span class="w"> </span><span class="n">an</span><span class="w"> </span><span class="n">error</span>
-<span class="n">os</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+<span class="c1">// Terminate with a non-zero status indicating an error</span>
+<span class="n">os</span>.<span class="n">exit</span>(<span class="m">1.0</span>);
 </code></pre></div>
-
 <h3 id="get_pid">get_pid</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">get_pid</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Number</span>
+<div class="codehilite"><pre><span></span><code><span class="n">get_pid</span>() <span class="o">-&gt;</span> <span class="nc">Number</span>
 </code></pre></div>
-
 <p>Retrieves the Process ID (PID) of the current process.</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(Number)</em> The numeric process identifier.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">pid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">get_pid</span><span class="p">();</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Running with PID: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pid</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">pid</span>: <span class="nc">Number</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">get_pid</span>();
+<span class="n">print</span>(<span class="s">&quot;Running with PID: &quot;</span> <span class="o">+</span> <span class="n">pid</span>.<span class="n">to_string</span>());
 </code></pre></div>
-
 <h3 id="platform">platform</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">platform</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span>
+<div class="codehilite"><pre><span></span><code><span class="n">platform</span>() <span class="o">-&gt;</span> <span class="nc">String</span>
 </code></pre></div>
-
 <p>Returns a string representing the target operating system family (e.g., <code>"windows"</code>, <code>"macos"</code>, <code>"linux"</code>).</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(String)</em> The operating system name.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">current_platform</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">platform</span><span class="p">();</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Host OS: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">current_platform</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">current_platform</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">platform</span>();
+<span class="n">print</span>(<span class="s">&quot;Host OS: &quot;</span> <span class="o">+</span> <span class="n">current_platform</span>);
 </code></pre></div>
-
 <h3 id="arch">arch</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">arch</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span>
+<div class="codehilite"><pre><span></span><code><span class="n">arch</span>() <span class="o">-&gt;</span> <span class="nc">String</span>
 </code></pre></div>
-
 <p>Returns a string representing the host CPU architecture (e.g., <code>"x86_64"</code>, <code>"aarch64"</code>).</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(String)</em> The architecture name.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">architecture</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">arch</span><span class="p">();</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Architecture: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">architecture</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">architecture</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">arch</span>();
+<span class="n">print</span>(<span class="s">&quot;Architecture: &quot;</span> <span class="o">+</span> <span class="n">architecture</span>);
 </code></pre></div>
-
 <h3 id="current_dir">current_dir</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">current_dir</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span>
+<div class="codehilite"><pre><span></span><code><span class="n">current_dir</span>() <span class="o">-&gt;</span> <span class="nc">String</span>
 </code></pre></div>
-
 <p>Returns the current working directory path of the running process.</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(String)</em> The absolute path of the current directory.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">cwd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">current_dir</span><span class="p">();</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Current directory: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cwd</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">cwd</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">current_dir</span>();
+<span class="n">print</span>(<span class="s">&quot;Current directory: &quot;</span> <span class="o">+</span> <span class="n">cwd</span>);
 </code></pre></div>
-
 <h3 id="set_current_dir">set_current_dir</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">set_current_dir</span><span class="p">(</span><span class="n">path</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">set_current_dir</span>(<span class="n">path</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Changes the current working directory of the process to the specified path.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -938,15 +907,13 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="n">os</span><span class="o">.</span><span class="n">set_current_dir</span><span class="p">(</span><span class="s2">&quot;/var/tmp&quot;</span><span class="p">);</span>
+<span class="n">os</span>.<span class="n">set_current_dir</span>(<span class="s">&quot;/var/tmp&quot;</span>);
 </code></pre></div>
-
 <h3 id="execute">execute</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">execute</span><span class="p">(</span><span class="n">command</span><span class="o">:</span><span class="w"> </span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">args</span><span class="o">:</span><span class="w"> </span><span class="n">List</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[])</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Dict</span>
+<div class="codehilite"><pre><span></span><code><span class="n">execute</span>(<span class="n">command</span>: <span class="nc">String</span>, <span class="n">args</span>: <span class="nc">List</span> <span class="o">=</span> []) <span class="o">-&gt;</span> <span class="nc">Dict</span>
 </code></pre></div>
-
 <p>Spawns a shell command or executable as a subprocess, blocks until execution completes, and returns its output streams along with the exit status code.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -961,13 +928,13 @@
 </ul>
 </li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">os</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:os&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">os</span>: <span class="n">os</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:os&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Run</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">arguments</span>
-<span class="k">var</span><span class="w"> </span><span class="n">result_args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;git&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;--version&quot;</span><span class="p">]);</span>
+<span class="c1">// Run a command with arguments</span>
+<span class="k">var</span> <span class="n">result_args</span>: <span class="nc">Dict</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">execute</span>(<span class="s">&quot;git&quot;</span>, [<span class="s">&quot;--version&quot;</span>]);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Run</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">default</span><span class="w"> </span><span class="n">arguments</span><span class="w"> </span><span class="p">(</span><span class="n">omitting</span><span class="w"> </span><span class="n">args</span><span class="w"> </span><span class="n">defaults</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="p">[])</span>
-<span class="k">var</span><span class="w"> </span><span class="n">result_no_args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">os</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;ls&quot;</span><span class="p">);</span>
+<span class="c1">// Run a command with default arguments (omitting args defaults to [])</span>
+<span class="k">var</span> <span class="n">result_no_args</span>: <span class="nc">Dict</span> <span class="o">=</span> <span class="n">os</span>.<span class="n">execute</span>(<span class="s">&quot;ls&quot;</span>);
 </code></pre></div>
   </div>
   

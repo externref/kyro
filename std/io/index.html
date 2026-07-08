@@ -66,22 +66,13 @@
     <link href="../../css/geist.css" rel="stylesheet" />
 
     
-    
-
-<link id="pygments-light" rel="stylesheet"
-    href="../../css/pygments/shadcn-light.css">
-<link id="pygments-dark" rel="stylesheet"
-    href="../../css/pygments/github-dark.css"
-    media="(prefers-color-scheme: dark)">
-
-
-    
 
     <style>
         :root {
             --theme-accent: oklch(62.3% 0.214 259.815);
         }
     </style>
+    <link href="../../css/pygments/nord.css" rel="stylesheet" />
 
     
 
@@ -744,13 +735,11 @@
   <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
     <p>This module contains functions related to input/output operations for communicating with the console.</p>
 <p><strong>Include using</strong></p>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">io</span>: <span class="n">io</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:io&quot;</span>);
 </code></pre></div>
-
 <h3 id="print">print</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">print</span><span class="p">(</span><span class="n">value</span><span class="o">:</span><span class="w"> </span><span class="kr">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">print</span>(<span class="n">value</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="s">&quot;&quot;</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Prints a value to the console.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -759,15 +748,13 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">io</span>: <span class="n">io</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:io&quot;</span>);
 
-<span class="n">io</span><span class="o">.</span><span class="n">print</span><span class="p">(</span><span class="s2">&quot;hello, world!</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">);</span>
+<span class="n">io</span>.<span class="n">print</span>(<span class="s">&quot;hello, world!\n&quot;</span>);
 </code></pre></div>
-
 <h3 id="println">println</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">println</span><span class="p">(</span><span class="n">value</span><span class="o">:</span><span class="w"> </span><span class="kr">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">println</span>(<span class="n">value</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="s">&quot;&quot;</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Same as <code>print</code>, but automatically appends a newline at the end.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -776,18 +763,16 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">io</span>: <span class="n">io</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:io&quot;</span>);
 
-<span class="n">io</span><span class="o">.</span><span class="n">println</span><span class="p">(</span><span class="s2">&quot;hello, world!&quot;</span><span class="p">);</span>
+<span class="n">io</span>.<span class="n">println</span>(<span class="s">&quot;hello, world!&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Omit</span><span class="w"> </span><span class="n">the</span><span class="w"> </span><span class="n">parameter</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="nb">print</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">blank</span><span class="w"> </span><span class="n">line</span>
-<span class="n">io</span><span class="o">.</span><span class="n">println</span><span class="p">();</span>
+<span class="c1">// Omit the parameter to print a blank line</span>
+<span class="n">io</span>.<span class="n">println</span>();
 </code></pre></div>
-
 <h3 id="input">input</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">input</span><span class="p">(</span><span class="n">prompt</span><span class="o">:</span><span class="w"> </span><span class="kt">String</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="kt">String</span>
+<div class="codehilite"><pre><span></span><code><span class="n">input</span>(<span class="n">prompt</span>: <span class="nc">String</span> <span class="o">=</span> <span class="s">&quot;&quot;</span>) <span class="o">-&gt;</span> <span class="nc">String</span>
 </code></pre></div>
-
 <p>Prompts the user for input and returns the entered text as a string.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -796,34 +781,30 @@
 </li>
 <li><strong>Returns:</strong> <em>(String)</em> The text entered by the user.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">io</span>: <span class="n">io</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:io&quot;</span>);
 
-<span class="k">var</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io</span><span class="o">.</span><span class="n">input</span><span class="p">(</span><span class="s2">&quot;enter your name: &quot;</span><span class="p">);</span>
+<span class="k">var</span> <span class="n">name</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">io</span>.<span class="n">input</span>(<span class="s">&quot;enter your name: &quot;</span>);
 
-<span class="n">io</span><span class="o">.</span><span class="n">println</span><span class="p">(</span><span class="s2">&quot;hello, ${name}!&quot;</span><span class="p">);</span>
+<span class="n">io</span>.<span class="n">println</span>(<span class="s">&quot;hello, ${name}!&quot;</span>);
 
-<span class="o">//</span><span class="w"> </span><span class="n">Omit</span><span class="w"> </span><span class="n">prompt</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">wait</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="n">without</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">display</span><span class="w"> </span><span class="n">prompt</span>
-<span class="k">var</span><span class="w"> </span><span class="n">response</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">io</span><span class="o">.</span><span class="n">input</span><span class="p">();</span>
+<span class="c1">// Omit prompt to wait for user input without a display prompt</span>
+<span class="k">var</span> <span class="n">response</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">io</span>.<span class="n">input</span>();
 </code></pre></div>
-
 <h3 id="clear">clear</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">clear</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">clear</span>() <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Clears the terminal screen and resets the cursor to the top-left corner.</p>
 <ul>
 <li><strong>Parameters:</strong> None</li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">io</span>: <span class="n">io</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:io&quot;</span>);
 
-<span class="n">io</span><span class="o">.</span><span class="n">clear</span><span class="p">();</span>
+<span class="n">io</span>.<span class="n">clear</span>();
 </code></pre></div>
-
 <h3 id="write_err">write_err</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">write_err</span><span class="p">(</span><span class="n">value</span><span class="o">:</span><span class="w"> </span><span class="kr">Any</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">Nil</span>
+<div class="codehilite"><pre><span></span><code><span class="n">write_err</span>(<span class="n">value</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="s">&quot;&quot;</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
 </code></pre></div>
-
 <p>Prints a value directly to the standard error stream (<code>stderr</code>), appending a newline at the end.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
@@ -832,9 +813,9 @@
 </li>
 <li><strong>Returns:</strong> <em>(Nil)</em></li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">io</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;std:io&quot;</span><span class="p">);</span>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">io</span>: <span class="n">io</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;std:io&quot;</span>);
 
-<span class="n">io</span><span class="o">.</span><span class="n">write_err</span><span class="p">(</span><span class="s2">&quot;error: process failed&quot;</span><span class="p">);</span>
+<span class="n">io</span>.<span class="n">write_err</span>(<span class="s">&quot;error: process failed&quot;</span>);
 </code></pre></div>
   </div>
   

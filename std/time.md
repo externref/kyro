@@ -7,7 +7,7 @@ This module contains functions for working with time and date values.
 **Include using**
 
 ```kyro
-var time = use("std:time");
+var time: time = use("std:time");
 ```
 
 ### clock
@@ -22,9 +22,9 @@ Returns the current Unix timestamp as a number representing the number of second
 * **Returns:** *(Number)* The current Unix timestamp in seconds.
 
 ```kyro
-var time = use("std:time");
+var time: time = use("std:time");
 
-var ts = time.clock();
+var ts: Number = time.clock();
 print(ts);
 ```
 
@@ -46,9 +46,9 @@ Returns the current date and time as a dictionary containing the fields `year`, 
     * `second`: The current second (0-59) as a number.
 
 ```kyro
-var time = use("std:time");
+var time: time = use("std:time");
 
-var now = time.now();
+var now: Dict = time.now();
 
 print(now["year"]);
 print(now["month"]);
@@ -78,14 +78,14 @@ Supported format specifiers:
 * **Returns:** *(String)* The formatted date and time string.
 
 ```kyro
-var time = use("std:time");
+var time: time = use("std:time");
 
 // Formats the current time using default formatting (omitting both parameters)
-var current_formatted = time.format();
+var current_formatted: String = time.format();
 print(current_formatted); // e.g. "2023-10-27 15:45:00"
 
 // Formats a custom timestamp with a custom format
-var custom_date = time.format(1698421500, format = "%d/%m/%Y");
+var custom_date: String = time.format(1698421500.0, format = "%d/%m/%Y");
 print(custom_date); // "27/10/2023"
 ```
 
@@ -102,10 +102,10 @@ Pauses execution of the current thread for the specified duration of millisecond
 * **Returns:** *(Nil)*
 
 ```kyro
-var time = use("std:time");
+var time: time = use("std:time");
 
 print("waiting...");
 // Pause execution for 1.5 seconds (1500 milliseconds)
-time.sleep(1500);
+time.sleep(1500.0);
 print("done!");
 ```
