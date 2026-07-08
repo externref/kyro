@@ -288,6 +288,7 @@ impl<'a> Resolver<'a> {
                 self.resolve_stmt(catch_branch);
                 self.end_scope();
             }
+            #[allow(unreachable_patterns)]
             Stmt::TryCatch { .. } => unreachable!(),
             Stmt::Throw { keyword: _, value } => {
                 self.resolve_expr(value);
