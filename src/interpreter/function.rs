@@ -135,7 +135,6 @@ impl KyroCallable for KyroFunction {
                     Err(error) => return Err(error),
                 };
 
-                // Enforce declared return type validation constraints
                 if let Some(expected_return_type) = return_type {
                     if !interpreter.check_type_signature(&return_val, expected_return_type) {
                         return Err(interpreter.raise_error(

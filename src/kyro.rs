@@ -24,8 +24,6 @@ use crate::{
     interpreter::{interpreter::Interpreter, resolver::Resolver, runtime_error::RuntimeError},
     parser::{parser::Parser, scanner::Scanner},
 };
-use std::io::BufRead;
-use std::io::Write;
 
 pub struct Kyro {
     had_error: bool,
@@ -51,7 +49,6 @@ impl Kyro {
     }
 
     fn bootstrap(&mut self) {
-        // Conformed completely to the new grammar, strict type signatures, and 'self' rules
         let boot_code = r#"
             class Exception {
                 var message: String;
@@ -111,19 +108,36 @@ impl Kyro {
     pub fn run_prompt(&mut self) -> std::io::Result<()> {
         println!("kyro interactive prompt. press ctrl+d to exit.");
 
-        let stdin = std::io::stdin();
-        let mut stdin_lock = stdin.lock();
-        let mut line = String::new();
+        let mut rl = rustyline::DefaultEditor::new()
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
 
         loop {
-            print!("> ");
-            std::io::stdout().flush()?;
-            line.clear();
-            let bytes_read = stdin_lock.read_line(&mut line)?;
-            if bytes_read == 0 {
-                break;
+            let readline = rl.readline("> ");
+            match readline {
+                Ok(line) => {
+                    let trimmed = line.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    let _ = rl.add_history_entry(trimmed);
+
+                    self.run(trimmed);
+                }
+                Err(rustyline::error::ReadlineError::Interrupted) => {
+                    println!("KeyboardInterrupt");
+                    break;
+                }
+                Err(rustyline::error::ReadlineError::Eof) => {
+                    println!("Exit");
+                    break;
+                }
+                Err(err) => {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::Other,
+                        format!("REPL terminal read failure: {err}"),
+                    ));
+                }
             }
-            self.run(line.trim_end());
         }
         Ok(())
     }

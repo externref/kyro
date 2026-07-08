@@ -238,7 +238,6 @@ impl<'a> Resolver<'a> {
                     scope.insert("self".to_string(), true);
                 }
 
-                // Resolve class variable initializers
                 for var_stmt in class_variables {
                     if let Stmt::Var {
                         name: _,

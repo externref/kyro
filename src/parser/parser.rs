@@ -457,7 +457,6 @@ impl Parser {
         self.consume(TokenType::LeftParen, "Expect '(' after 'for'.")?;
 
         if self.check(&TokenType::Var) {
-            // Scan ahead on the loop boundary line to see if an 'In' token is present
             let mut scan = self.current + 1;
             let mut found_in = false;
             while scan < self.tokens.len()
@@ -475,7 +474,6 @@ impl Parser {
                 self.consume(TokenType::Var, "Expect 'var'.")?;
                 let var_name = self.consume(TokenType::Identifier, "Expect variable name.")?;
 
-                // Enforce mandatory loop variable typing
                 self.consume(
                     TokenType::Colon,
                     "Expect type annotation after loop variable name.",
@@ -959,7 +957,6 @@ impl Parser {
             }
             self.consume(TokenType::RightParen, "Expect ')' after parameters.")?;
 
-            // Parse optional lambda return type annotation
             let mut return_type = None;
             if self.match_token(&[TokenType::Arrow]) {
                 return_type = Some(self.parse_type_signature()?);

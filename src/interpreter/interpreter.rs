@@ -1306,10 +1306,8 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
 
         match obj {
             Value::Instance(instance) => {
-                // Clone the Rc pointer to release the RefCell borrow on instance immediately
                 let class = instance.borrow().class.clone();
 
-                // Look up the attribute's declared type signature in the class hierarchy
                 let mut declared_type = None;
                 let mut current_class = Some(class);
                 while let Some(cls) = current_class {
