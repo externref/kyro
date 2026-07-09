@@ -21,11 +21,8 @@
 // SOFTWARE.
 
 use crate::{
-    interpreter::{
-        function::KyroFunction,
-        value::Value
-    }, 
-    parser::stmt::TypeSign
+    interpreter::{function::KyroFunction, value::Value},
+    parser::stmt::TypeSign,
 };
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 

@@ -80,7 +80,67 @@ impl Interpreter {
         }
     }
 
+    pub fn is_valid_type(&self, type_sig: &TypeSign) -> bool {
+        match type_sig {
+            TypeSign::Simple(token) => {
+                let type_name = token.lexeme.as_str();
+                if type_name == "Any" {
+                    return true;
+                }
+                match type_name {
+                    "Number" | "String" | "Bool" | "Nil" | "List" | "Dict" | "Callable"
+                    | "Class" => true,
+                    _ => {
+                        // Check if the identifier is a defined custom class in the environment
+                        match self.environment.borrow().get(type_name) {
+                            Some(Value::Class(_)) => true,
+                            _ => false,
+                        }
+                    }
+                }
+            }
+            TypeSign::Generic { base, generics } => {
+                let base_name = base.lexeme.as_str();
+                if base_name == "Any" {
+                    return true;
+                }
+                let base_valid = match base_name {
+                    "List" | "Dict" => true,
+                    _ => match self.environment.borrow().get(base_name) {
+                        Some(Value::Class(_)) => true,
+                        _ => false,
+                    },
+                };
+                if !base_valid {
+                    return false;
+                }
+                // Verify all nested generics recursively
+                for r#gen in generics {
+                    if !self.is_valid_type(r#gen) {
+                        return false;
+                    }
+                }
+                true
+            }
+            TypeSign::Union(types) => {
+                // Verify every option in the union type is valid
+                for ty in types {
+                    if !self.is_valid_type(ty) {
+                        return false;
+                    }
+                }
+                true
+            }
+        }
+    }
+
     pub fn check_type_signature(&self, value: &Value, type_sig: &TypeSign) -> bool {
+        // 1. Force check that the annotated type signature itself is valid and exists!
+        if !self.is_valid_type(type_sig) {
+            return false;
+        }
+
+        // 2. Nil matches any valid declared type signature
         if let Value::Nil = value {
             return true;
         }
@@ -88,6 +148,7 @@ impl Interpreter {
         match type_sig {
             TypeSign::Simple(token) => {
                 let type_name = token.lexeme.as_str();
+
                 if type_name == "Any" {
                     return true;
                 }
@@ -185,6 +246,7 @@ impl Interpreter {
             }
         }
     }
+
     pub fn stringify(&mut self, value: &Value) -> String {
         match value {
             Value::Instance(instance) => {

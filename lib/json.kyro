@@ -174,7 +174,7 @@ class JSONParser {
                 break;
                 }
             }
-        var util: util = use("std:util");
+        var util: Any = use("std:util");
         return util.to_number(s_num);
         }
     }
@@ -233,7 +233,7 @@ fn dumps_indent(value: Any, indent: Number, depth: Number) {
         return "false";
         }
     if(t == "number") {
-        var util: util = use("std:util");
+        var util: Any = use("std:util");
         return util.to_string(value);
         }
     if(t == "string") {
@@ -302,14 +302,14 @@ fn dumps(value: Any, indent: Number = nil) {
 
 fn load(filepath: String) {
     "Loads JSON from a path.";
-    var fs: fs = use("std:fs");
+    var fs: Any = use("std:fs");
     var content: String = fs.read_file(filepath);
     return loads(content);
     }
 
 fn dump(value: Any, filepath: String, indent: Number = nil) {
     "Dumps JSON into a file at provided path.";
-    var fs: fs = use("std:fs");
+    var fs: Any = use("std:fs");
     var s: String = dumps(value, indent);
     fs.write_file(filepath, s);
     }

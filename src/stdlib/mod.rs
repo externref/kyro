@@ -295,22 +295,32 @@ impl KyroCallable for DirFn {
                 names.push("__name__".to_string());
             }
             Value::List(_) => {
-                for method in &["len", "push", "pop"] {
+                for method in &["len", "push", "pop", "clear", "remove", "join"] {
                     names.push(method.to_string());
                 }
             }
             Value::Dict(_) => {
-                for method in &["len", "keys", "remove"] {
+                for method in &["len", "keys", "values", "clear", "remove"] {
                     names.push(method.to_string());
                 }
             }
             Value::String(_) => {
-                for method in &["len", "slice", "split"] {
+                for method in &[
+                    "len", "slice", "split", "trim", "contains", "to_lower", "to_upper",
+                ] {
                     names.push(method.to_string());
                 }
             }
             Value::Number(_) => {
-                for method in &["floor", "ceil", "round", "abs", "to_string"] {
+                for method in &[
+                    "floor",
+                    "ceil",
+                    "round",
+                    "abs",
+                    "to_string",
+                    "clamp",
+                    "round_to",
+                ] {
                     names.push(method.to_string());
                 }
             }

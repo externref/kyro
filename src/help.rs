@@ -60,7 +60,7 @@ pub fn print_help() {
 }
 
 pub fn init_project() -> std::io::Result<()> {
-    let default_main = r#"var io = use("std:io");
+    let default_main = r#"var io: Any = use("std:io");
 
 fn main() {
     io.println("hello, world!");
@@ -107,7 +107,7 @@ pub fn format_code(specific_file: Option<&str>) -> std::io::Result<()> {
 
     let mut script = String::new();
     script.push_str(FORMATTER_SRC);
-    script.push_str("\n\nvar io: io = use(\"std:io\");\n");
+    script.push_str("\n\nvar io: Any = use(\"std:io\");\n");
 
     for file in &files {
         let _ = writeln!(script, "io.println(\"formatting {file}...\");");

@@ -126,12 +126,12 @@ fn preprocess_braces(src: String) {
     return result;
 }
 
-fn format_line(line: String, state: Dict) {
+fn format_line(line: String, state: Dict, is_closing: Bool) {
     var chars: List = line.split("");
     var result: String = "";
     var i: Number = 0;
     var len: Number = chars.len();
-    var brace_balance: Number = 0; // Tracks brace depth on the current line
+    var brace_balance: Number = 0;
     while(i < len) {
         var c: String = chars[i];
         if(c == "") {
@@ -193,11 +193,12 @@ fn format_line(line: String, state: Dict) {
             i = i + 1;
         }
         else if(c == "}") {
-            // Only decrement the active indent if this closing brace closes a block from a previous line
-            if(brace_balance <= 0) {
-                state["indent"] = state["indent"] - 1;
+            if(!is_closing) {
+                if(brace_balance <= 0) {
+                    state["indent"] = state["indent"] - 1;
+                }
+                state["next_indent"] = state["next_indent"] - 1;
             }
-            state["next_indent"] = state["next_indent"] - 1;
             brace_balance = brace_balance - 1;
             result = result + c;
             i = i + 1;
@@ -258,7 +259,7 @@ fn format_line(line: String, state: Dict) {
             var is_op: Bool = false;
             if(c == "+" or c == "-" or c == "*" or c == "/" or c == "=" or c ==
                 
-            "<" or c == ">" or c == "!") {
+            "<" or c == ">" or c == "!" or c == "%") {
                 is_op = true;
             }
             if(is_op) {
@@ -379,8 +380,7 @@ fn wrap_line(line: String, config: Dict, indent: Number) {
 }
 
 fn load_config() {
-    var fs: fs = use("std:fs");
-    // Default formatting configuration rules (snake_case)
+    var fs: Any = use("std:fs");
     var config: Dict = {
         "print_width": 80, 
         "tab_width": 4, 
@@ -403,7 +403,6 @@ fn load_config() {
             }
         }
         catch(e) {
-            // Silently fall back to default rules on JSON parser error
         }
     }
     return config;
@@ -439,20 +438,27 @@ fn format_source(src: String, config: Dict = nil) {
         }
         empty_lines_count = 0;
         
-        // Swapped to compute start spaces using the indent state BEFORE processing line modifications
+        // Match closing line boundaries and pull back BOTH current and subsequent indents
+        var is_closing: Bool = false;
+        if(trimmed.slice(0, 1) == "}") {
+            is_closing = true;
+            state["indent"] = state["indent"] - 1;
+            state["next_indent"] = state["next_indent"] - 1; // Decrement next_indent too
+        }
+
         var spaces: String = get_indent_string(state["indent"], config);
-        var processed: String = format_line(trimmed, state);
+        var processed: String = format_line(trimmed, state, is_closing);
         var full_line: String = spaces + processed;
         var wrapped: String = wrap_line(full_line, config, state["indent"]);
         formatted = formatted + wrapped + newline;
+        
         state["indent"] = state["next_indent"];
     }
     return formatted;
 }
-
 fn format_file(filepath: String) {
-    var fs: fs = use("std:fs");
-    var io: io = use("std:io");
+    var fs: Any = use("std:fs");
+    var io: Any = use("std:io");
     if(!fs.exists(filepath)) {
         io.println("error: file '${filepath}' not found.");
         return nil;
