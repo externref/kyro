@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::{
     interpreter::{
         callable::KyroCallable, interpreter::Interpreter, runtime_error::RuntimeError, value::Value,
@@ -34,15 +12,12 @@ pub fn get_number_method(n: f64, name: &Token) -> Result<Value, RuntimeError> {
         "ceil" => Ok(Value::Callable(Rc::new(CeilFn { n }))),
         "round" => Ok(Value::Callable(Rc::new(RoundFn { n }))),
         "abs" => Ok(Value::Callable(Rc::new(AbsFn { n }))),
-        "to_string" => Ok(Value::Callable(Rc::new(ToStringFn { n }))),
-        "clamp" => Ok(Value::Callable(Rc::new(ClampFn {
-            n,
-            token: name.clone(),
-        }))),
-        "round_to" => Ok(Value::Callable(Rc::new(RoundToFn {
-            n,
-            token: name.clone(),
-        }))),
+        "clamp" => Ok(Value::Callable(Rc::new(ClampFn { n }))),
+        "round_to" => Ok(Value::Callable(Rc::new(RoundToFn { n }))),
+        "sqrt" => Ok(Value::Callable(Rc::new(SqrtFn { n }))),
+        "pow" => Ok(Value::Callable(Rc::new(PowFn { n }))),
+        "to_hex" => Ok(Value::Callable(Rc::new(ToHexFn { n }))),
+        "to_binary" => Ok(Value::Callable(Rc::new(ToBinaryFn { n }))),
         _ => Err(RuntimeError::Error {
             token: name.clone(),
             value: Value::String(format!("Undefined method '{}' on number.", name.lexeme)),
@@ -53,20 +28,13 @@ pub fn get_number_method(n: f64, name: &Token) -> Result<Value, RuntimeError> {
 pub struct FloorFn {
     pub n: f64,
 }
-
 impl KyroCallable for FloorFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         Ok(Value::Number(self.n.floor()))
     }
-
     fn name(&self) -> &str {
         "floor"
     }
@@ -75,20 +43,13 @@ impl KyroCallable for FloorFn {
 pub struct CeilFn {
     pub n: f64,
 }
-
 impl KyroCallable for CeilFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         Ok(Value::Number(self.n.ceil()))
     }
-
     fn name(&self) -> &str {
         "ceil"
     }
@@ -97,20 +58,13 @@ impl KyroCallable for CeilFn {
 pub struct RoundFn {
     pub n: f64,
 }
-
 impl KyroCallable for RoundFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         Ok(Value::Number(self.n.round()))
     }
-
     fn name(&self) -> &str {
         "round"
     }
@@ -119,96 +73,52 @@ impl KyroCallable for RoundFn {
 pub struct AbsFn {
     pub n: f64,
 }
-
 impl KyroCallable for AbsFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         Ok(Value::Number(self.n.abs()))
     }
-
     fn name(&self) -> &str {
         "abs"
     }
 }
 
-pub struct ToStringFn {
-    pub n: f64,
-}
-
-impl KyroCallable for ToStringFn {
-    fn arity(&self) -> usize {
-        0
-    }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
-        Ok(Value::String(self.n.to_string()))
-    }
-
-    fn name(&self) -> &str {
-        "to_string"
-    }
-}
-
 pub struct ClampFn {
     pub n: f64,
-    pub token: Token,
 }
-
 impl KyroCallable for ClampFn {
     fn arity(&self) -> usize {
         2
     }
-
-    fn call(
-        &self,
-        interpreter: &mut Interpreter,
-        arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
-        let mut args_iter = arguments.into_iter();
-        let first_arg = args_iter.next().unwrap();
-        let second_arg = args_iter.next().unwrap();
-
-        let min = match first_arg {
-            Value::Number(val) => val,
+    fn call(&self, i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let mut iter = a.into_iter();
+        let min = match iter.next().unwrap() {
+            Value::Number(v) => v,
             _ => {
-                return Err(interpreter.raise_error(
+                return Err(i.raise_error(
                     "TypeError",
-                    "Clamp minimum limit must be a number.",
-                    self.token.clone(),
+                    "Min must be number.",
+                    i.current_token.clone(),
                 ));
             }
         };
-
-        let max = match second_arg {
-            Value::Number(val) => val,
+        let max = match iter.next().unwrap() {
+            Value::Number(v) => v,
             _ => {
-                return Err(interpreter.raise_error(
+                return Err(i.raise_error(
                     "TypeError",
-                    "Clamp maximum limit must be a number.",
-                    self.token.clone(),
+                    "Max must be number.",
+                    i.current_token.clone(),
                 ));
             }
         };
-
-        let clamped = self.n.max(min).min(max);
-        Ok(Value::Number(clamped))
+        Ok(Value::Number(self.n.max(min).min(max)))
     }
-
     fn name(&self) -> &str {
         "clamp"
     }
-
     fn parameter_names(&self) -> Vec<String> {
         vec!["min".to_string(), "max".to_string()]
     }
@@ -216,61 +126,102 @@ impl KyroCallable for ClampFn {
 
 pub struct RoundToFn {
     pub n: f64,
-    pub token: Token,
 }
-
 impl KyroCallable for RoundToFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        interpreter: &mut Interpreter,
-        arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
-        let first_arg = arguments.into_iter().next().unwrap();
-        let precision = match first_arg {
-            Value::Number(val) => val as i32,
+    fn call(&self, i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let prec = match a.into_iter().next().unwrap_or(Value::Number(0.0)) {
+            Value::Number(v) => v as i32,
             _ => {
-                return Err(interpreter.raise_error(
+                return Err(i.raise_error(
                     "TypeError",
-                    "Round precision limit must be an integer number.",
-                    self.token.clone(),
+                    "Precision must be number.",
+                    i.current_token.clone(),
                 ));
             }
         };
-
-        if precision < 0 {
-            return Err(interpreter.raise_error(
-                "ValueError",
-                "Round precision limit cannot be negative.",
-                self.token.clone(),
-            ));
-        }
-
-        let factor = 10.0f64.powi(precision);
-        let rounded = (self.n * factor).round() / factor;
-        Ok(Value::Number(rounded))
+        let factor = 10.0f64.powi(prec);
+        Ok(Value::Number((self.n * factor).round() / factor))
     }
-
     fn name(&self) -> &str {
         "round_to"
     }
-
     fn parameter_names(&self) -> Vec<String> {
         vec!["precision".to_string()]
     }
+}
 
-    fn default_value(
-        &self,
-        _interpreter: &mut Interpreter,
-        param_name: &str,
-    ) -> Option<Result<Value, RuntimeError>> {
-        if param_name == "precision" {
-            Some(Ok(Value::Number(0.0)))
-        } else {
-            None
-        }
+pub struct SqrtFn {
+    pub n: f64,
+}
+impl KyroCallable for SqrtFn {
+    fn arity(&self) -> usize {
+        0
+    }
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
+        Ok(Value::Number(self.n.sqrt()))
+    }
+    fn name(&self) -> &str {
+        "sqrt"
+    }
+}
+
+pub struct PowFn {
+    pub n: f64,
+}
+impl KyroCallable for PowFn {
+    fn arity(&self) -> usize {
+        1
+    }
+    fn call(&self, i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let exp = match a.into_iter().next().unwrap() {
+            Value::Number(v) => v,
+            _ => {
+                return Err(i.raise_error(
+                    "TypeError",
+                    "Exponent must be number.",
+                    i.current_token.clone(),
+                ));
+            }
+        };
+        Ok(Value::Number(self.n.powf(exp)))
+    }
+    fn name(&self) -> &str {
+        "pow"
+    }
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["exponent".to_string()]
+    }
+}
+
+pub struct ToHexFn {
+    pub n: f64,
+}
+impl KyroCallable for ToHexFn {
+    fn arity(&self) -> usize {
+        0
+    }
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
+        Ok(Value::String(format!("{:x}", self.n as i64)))
+    }
+    fn name(&self) -> &str {
+        "to_hex"
+    }
+}
+
+pub struct ToBinaryFn {
+    pub n: f64,
+}
+impl KyroCallable for ToBinaryFn {
+    fn arity(&self) -> usize {
+        0
+    }
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
+        Ok(Value::String(format!("{:b}", self.n as i64)))
+    }
+    fn name(&self) -> &str {
+        "to_binary"
     }
 }

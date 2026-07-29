@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::{
     interpreter::{
         callable::KyroCallable, interpreter::Interpreter, runtime_error::RuntimeError, value::Value,
@@ -37,10 +15,11 @@ pub fn get_dict_method(
         "keys" => Ok(Value::Callable(Rc::new(KeysFn { dict }))),
         "values" => Ok(Value::Callable(Rc::new(ValuesFn { dict }))),
         "clear" => Ok(Value::Callable(Rc::new(ClearFn { dict }))),
-        "remove" => Ok(Value::Callable(Rc::new(RemoveFn {
-            dict,
-            token: name.clone(),
-        }))),
+        "remove" => Ok(Value::Callable(Rc::new(RemoveFn { dict }))),
+        "get" => Ok(Value::Callable(Rc::new(GetFn { dict }))),
+        "has_key" => Ok(Value::Callable(Rc::new(HasKeyFn { dict }))),
+        "entries" => Ok(Value::Callable(Rc::new(EntriesFn { dict }))),
+        "merge" => Ok(Value::Callable(Rc::new(MergeFn { dict }))),
         _ => Err(RuntimeError::Error {
             token: name.clone(),
             value: Value::String(format!("Undefined method '{}' on dictionary.", name.lexeme)),
@@ -51,20 +30,13 @@ pub fn get_dict_method(
 pub struct LenFn {
     pub dict: Rc<RefCell<HashMap<String, Value>>>,
 }
-
 impl KyroCallable for LenFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         Ok(Value::Number(self.dict.borrow().len() as f64))
     }
-
     fn name(&self) -> &str {
         "len"
     }
@@ -73,26 +45,19 @@ impl KyroCallable for LenFn {
 pub struct KeysFn {
     pub dict: Rc<RefCell<HashMap<String, Value>>>,
 }
-
 impl KyroCallable for KeysFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         let keys_list: Vec<Value> = self
             .dict
             .borrow()
             .keys()
-            .map(|key| Value::String(key.clone()))
+            .map(|k| Value::String(k.clone()))
             .collect();
         Ok(Value::List(Rc::new(RefCell::new(keys_list))))
     }
-
     fn name(&self) -> &str {
         "keys"
     }
@@ -101,21 +66,14 @@ impl KyroCallable for KeysFn {
 pub struct ValuesFn {
     pub dict: Rc<RefCell<HashMap<String, Value>>>,
 }
-
 impl KyroCallable for ValuesFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         let vals_list: Vec<Value> = self.dict.borrow().values().cloned().collect();
         Ok(Value::List(Rc::new(RefCell::new(vals_list))))
     }
-
     fn name(&self) -> &str {
         "values"
     }
@@ -124,21 +82,14 @@ impl KyroCallable for ValuesFn {
 pub struct ClearFn {
     pub dict: Rc<RefCell<HashMap<String, Value>>>,
 }
-
 impl KyroCallable for ClearFn {
     fn arity(&self) -> usize {
         0
     }
-
-    fn call(
-        &self,
-        _interpreter: &mut Interpreter,
-        _arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         self.dict.borrow_mut().clear();
         Ok(Value::Nil)
     }
-
     fn name(&self) -> &str {
         "clear"
     }
@@ -146,43 +97,110 @@ impl KyroCallable for ClearFn {
 
 pub struct RemoveFn {
     pub dict: Rc<RefCell<HashMap<String, Value>>>,
-    pub token: Token,
 }
-
 impl KyroCallable for RemoveFn {
     fn arity(&self) -> usize {
         1
     }
-
-    fn call(
-        &self,
-        interpreter: &mut Interpreter,
-        arguments: Vec<Value>,
-    ) -> Result<Value, RuntimeError> {
-        let first_arg = arguments.into_iter().next().unwrap();
-        let key_str = match first_arg {
-            Value::String(s) => s,
-            _ => {
-                return Err(interpreter.raise_error(
-                    "TypeError",
-                    "Dictionary key must be a string.",
-                    self.token.clone(),
-                ));
-            }
-        };
-        let removed = self
-            .dict
-            .borrow_mut()
-            .remove(&key_str)
-            .unwrap_or(Value::Nil);
-        Ok(removed)
+    fn call(&self, _i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let key = a.into_iter().next().unwrap().to_string();
+        Ok(self.dict.borrow_mut().remove(&key).unwrap_or(Value::Nil))
     }
-
     fn name(&self) -> &str {
         "remove"
     }
-
     fn parameter_names(&self) -> Vec<String> {
         vec!["key".to_string()]
+    }
+}
+
+pub struct GetFn {
+    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+}
+impl KyroCallable for GetFn {
+    fn arity(&self) -> usize {
+        1
+    }
+    fn call(&self, _i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let mut iter = a.into_iter();
+        let key = iter.next().unwrap().to_string();
+        let default_val = iter.next().unwrap_or(Value::Nil);
+        Ok(self.dict.borrow().get(&key).cloned().unwrap_or(default_val))
+    }
+    fn name(&self) -> &str {
+        "get"
+    }
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["key".to_string(), "default".to_string()]
+    }
+}
+
+pub struct HasKeyFn {
+    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+}
+impl KyroCallable for HasKeyFn {
+    fn arity(&self) -> usize {
+        1
+    }
+    fn call(&self, _i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let key = a.into_iter().next().unwrap().to_string();
+        Ok(Value::Bool(self.dict.borrow().contains_key(&key)))
+    }
+    fn name(&self) -> &str {
+        "has_key"
+    }
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["key".to_string()]
+    }
+}
+
+pub struct EntriesFn {
+    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+}
+impl KyroCallable for EntriesFn {
+    fn arity(&self) -> usize {
+        0
+    }
+    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let mut entries = Vec::new();
+        for (k, v) in self.dict.borrow().iter() {
+            let pair = vec![Value::String(k.clone()), v.clone()];
+            entries.push(Value::List(Rc::new(RefCell::new(pair))));
+        }
+        Ok(Value::List(Rc::new(RefCell::new(entries))))
+    }
+    fn name(&self) -> &str {
+        "entries"
+    }
+}
+
+pub struct MergeFn {
+    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+}
+impl KyroCallable for MergeFn {
+    fn arity(&self) -> usize {
+        1
+    }
+    fn call(&self, i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let other = match a.into_iter().next().unwrap() {
+            Value::Dict(d) => d,
+            _ => {
+                return Err(i.raise_error(
+                    "TypeError",
+                    "Argument to merge() must be a dictionary.",
+                    i.current_token.clone(),
+                ));
+            }
+        };
+        for (k, v) in other.borrow().iter() {
+            self.dict.borrow_mut().insert(k.clone(), v.clone());
+        }
+        Ok(Value::Nil)
+    }
+    fn name(&self) -> &str {
+        "merge"
+    }
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["other".to_string()]
     }
 }
