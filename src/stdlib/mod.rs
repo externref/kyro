@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 pub mod ffi;
 pub mod fs;
 pub mod io;
@@ -32,13 +10,79 @@ use crate::{
         callable::KyroCallable, class::KyroClass, environment::Environment, instance::KyroInstance,
         interpreter::Interpreter, resolver::Resolver, runtime_error::RuntimeError, value::Value,
     },
-    parser::{
-        parser::Parser,
-        scanner::Scanner,
-        tokens::{Token, TokenType},
-    },
+    parser::{parser::Parser, scanner::Scanner},
 };
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, path::Path, rc::Rc};
+
+fn resolve_module_path(filename: &str) -> Option<String> {
+    let path = Path::new(filename);
+
+    // 1. Standard local file or directory import
+    if !filename.starts_with("lib:") {
+        if path.is_file() {
+            return Some(filename.to_string());
+        }
+        if path.is_dir() {
+            let main_kyro = path.join("main.kyro");
+            if main_kyro.is_file() {
+                return Some(main_kyro.to_string_lossy().into_owned());
+            }
+            let main_ky = path.join("main.ky");
+            if main_ky.is_file() {
+                return Some(main_ky.to_string_lossy().into_owned());
+            }
+        }
+        let file_kyro = format!("{filename}.kyro");
+        if Path::new(&file_kyro).is_file() {
+            return Some(file_kyro);
+        }
+        let file_ky = format!("{filename}.ky");
+        if Path::new(&file_ky).is_file() {
+            return Some(file_ky);
+        }
+        return None;
+    }
+
+    // 2. Library import ("lib:pkg")
+    let lib_name = &filename[4..];
+    let kyro_home = std::env::var("KYRO_HOME").unwrap_or_else(|_| ".".to_string());
+    let home_path = Path::new(&kyro_home);
+
+    let candidates = vec![
+        // User-declared lib modules & folders
+        home_path.join("lib").join(format!("{lib_name}.kyro")),
+        home_path.join("lib").join(format!("{lib_name}.ky")),
+        home_path.join("lib").join(lib_name).join("main.kyro"),
+        home_path.join("lib").join(lib_name).join("main.ky"),
+        // Downloaded packages directory
+        home_path
+            .join("lib")
+            .join("packages")
+            .join(lib_name)
+            .join("main.kyro"),
+        home_path
+            .join("lib")
+            .join("packages")
+            .join(lib_name)
+            .join("main.ky"),
+        home_path
+            .join("lib")
+            .join("packages")
+            .join(format!("{lib_name}.kyro")),
+        home_path
+            .join("lib")
+            .join("packages")
+            .join(format!("{lib_name}.ky")),
+    ];
+
+    for candidate in candidates {
+        if candidate.is_file() {
+            return Some(candidate.to_string_lossy().into_owned());
+        }
+    }
+
+    None
+}
 
 pub struct Use;
 
@@ -59,7 +103,7 @@ impl KyroCallable for Use {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Argument to use() must be a string.",
-                    Token::new(TokenType::Identifier, "use".to_string(), None, 0),
+                    interpreter.current_token.clone(),
                 ));
             }
         };
@@ -81,13 +125,15 @@ impl KyroCallable for Use {
         } else if filename == "ffi" || filename == "std:ffi" {
             ffi::get_module()
         } else {
-            let resolved_filename = if filename.starts_with("lib:") {
-                let lib_name = &filename[4..];
-                let kyro_home = std::env::var("KYRO_HOME").unwrap_or_else(|_| ".".to_string());
-
-                format!("{}/lib/{}.kyro", kyro_home, lib_name)
-            } else {
-                filename.clone()
+            let resolved_filename = match resolve_module_path(&filename) {
+                Some(p) => p,
+                None => {
+                    return Err(interpreter.raise_error(
+                        "ValueError",
+                        &format!("Failed to resolve module '{filename}'. File or folder 'main.kyro' not found."),
+                        interpreter.current_token.clone(),
+                    ));
+                }
             };
 
             let file_content = match std::fs::read_to_string(&resolved_filename) {
@@ -96,7 +142,7 @@ impl KyroCallable for Use {
                     return Err(interpreter.raise_error(
                         "ValueError",
                         &format!("Failed to load module file '{resolved_filename}': {e}"),
-                        Token::new(TokenType::Identifier, "use".to_string(), None, 0),
+                        interpreter.current_token.clone(),
                     ));
                 }
             };
@@ -112,7 +158,7 @@ impl KyroCallable for Use {
                     &format!(
                         "Lexical syntax errors found inside imported module '{resolved_filename}'."
                     ),
-                    Token::new(TokenType::Identifier, "use".to_string(), None, 0),
+                    interpreter.current_token.clone(),
                 ));
             }
 
@@ -133,7 +179,7 @@ impl KyroCallable for Use {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     &format!("Parsing errors found inside imported module '{resolved_filename}'."),
-                    Token::new(TokenType::Identifier, "use".to_string(), None, 0),
+                    interpreter.current_token.clone(),
                 ));
             }
 
@@ -164,7 +210,7 @@ impl KyroCallable for Use {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     &format!("Static analysis resolution failed inside imported module '{resolved_filename}'."),
-                    Token::new(TokenType::Identifier, "use".to_string(), None, 0),
+                    interpreter.current_token.clone(),
                 ));
             }
 
@@ -185,7 +231,7 @@ impl KyroCallable for Use {
                                 &format!(
                                     "Runtime error inside imported module '{resolved_filename}'."
                                 ),
-                                Token::new(TokenType::Identifier, "use".to_string(), None, 0),
+                                interpreter.current_token.clone(),
                             ));
                         }
                         _ => return Err(e),
@@ -199,10 +245,9 @@ impl KyroCallable for Use {
 
             let class = Rc::new(KyroClass {
                 name: filename.to_string(),
-                superclass: None,
+                superclasses: Vec::new(),
                 methods: HashMap::new(),
                 class_variables: RefCell::new(HashMap::new()),
-                class_variable_types: HashMap::new(),
                 doc: None,
             });
 
@@ -273,21 +318,25 @@ impl KyroCallable for DirFn {
                 for key in inst.fields.keys() {
                     names.push(key.clone());
                 }
-                let mut current_class = Some(inst.class.clone());
-                while let Some(cls) = current_class {
+                let mut stack = vec![inst.class.clone()];
+                while let Some(cls) = stack.pop() {
                     for key in cls.methods.keys() {
                         names.push(key.clone());
                     }
-                    current_class = cls.superclass.clone();
+                    for supercls in &cls.superclasses {
+                        stack.push(supercls.clone());
+                    }
                 }
             }
             Value::Class(class) => {
-                let mut current_class = Some(class.clone());
-                while let Some(cls) = current_class {
+                let mut stack = vec![class.clone()];
+                while let Some(cls) = stack.pop() {
                     for key in cls.methods.keys() {
                         names.push(key.clone());
                     }
-                    current_class = cls.superclass.clone();
+                    for supercls in &cls.superclasses {
+                        stack.push(supercls.clone());
+                    }
                 }
                 names.push("__name__".to_string());
             }
@@ -295,31 +344,52 @@ impl KyroCallable for DirFn {
                 names.push("__name__".to_string());
             }
             Value::List(_) => {
-                for method in &["len", "push", "pop", "clear", "remove", "join"] {
+                for method in &[
+                    "clear", "contains", "filter", "index_of", "insert", "join", "len", "map",
+                    "pop", "push", "remove", "reverse", "slice", "sort",
+                ] {
                     names.push(method.to_string());
                 }
             }
             Value::Dict(_) => {
-                for method in &["len", "keys", "values", "clear", "remove"] {
+                for method in &[
+                    "clear", "entries", "get", "has_key", "keys", "len", "merge", "remove",
+                    "values",
+                ] {
                     names.push(method.to_string());
                 }
             }
             Value::String(_) => {
                 for method in &[
-                    "len", "slice", "split", "trim", "contains", "to_lower", "to_upper",
+                    "contains",
+                    "ends_with",
+                    "index_of",
+                    "len",
+                    "repeat",
+                    "replace",
+                    "slice",
+                    "split",
+                    "starts_with",
+                    "to_lower",
+                    "to_number",
+                    "to_upper",
+                    "trim",
                 ] {
                     names.push(method.to_string());
                 }
             }
             Value::Number(_) => {
                 for method in &[
-                    "floor",
-                    "ceil",
-                    "round",
                     "abs",
-                    "to_string",
+                    "ceil",
                     "clamp",
+                    "floor",
+                    "pow",
+                    "round",
                     "round_to",
+                    "sqrt",
+                    "to_binary",
+                    "to_hex",
                 ] {
                     names.push(method.to_string());
                 }
@@ -399,25 +469,38 @@ impl KyroCallable for IsInstanceFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Second argument to is_instance() must be a class.",
-                    Token::new(TokenType::Identifier, "is_instance".to_string(), None, 0),
+                    interpreter.current_token.clone(),
                 ));
             }
         };
 
-        let instance = match &first_arg {
-            Value::Instance(inst) => inst,
-            _ => return Ok(Value::Bool(false)),
-        };
-
-        let mut current_class = Some(instance.borrow().class.clone());
-        while let Some(cls) = current_class {
-            if Rc::ptr_eq(&cls, target_class) {
-                return Ok(Value::Bool(true));
-            }
-            current_class = cls.superclass.clone();
+        if target_class.name == "Object" {
+            return Ok(Value::Bool(true));
         }
 
-        Ok(Value::Bool(false))
+        match &first_arg {
+            Value::Instance(inst) => {
+                let mut stack = vec![inst.borrow().class.clone()];
+                while let Some(cls) = stack.pop() {
+                    if Rc::ptr_eq(&cls, target_class) || cls.name == target_class.name {
+                        return Ok(Value::Bool(true));
+                    }
+                    for supercls in &cls.superclasses {
+                        stack.push(supercls.clone());
+                    }
+                }
+                Ok(Value::Bool(false))
+            }
+            Value::String(_) => Ok(Value::Bool(target_class.name == "String")),
+            Value::Number(_) => Ok(Value::Bool(target_class.name == "Number")),
+            Value::Bool(_) => Ok(Value::Bool(target_class.name == "Bool")),
+            Value::Nil => Ok(Value::Bool(target_class.name == "Nil")),
+            Value::List(_) => Ok(Value::Bool(target_class.name == "List")),
+            Value::Dict(_) => Ok(Value::Bool(target_class.name == "Dict")),
+            Value::Callable(_) => Ok(Value::Bool(target_class.name == "Callable")),
+            Value::Class(_) => Ok(Value::Bool(target_class.name == "Class")),
+            Value::Slice { .. } => Ok(Value::Bool(false)),
+        }
     }
 
     fn name(&self) -> &str {
@@ -426,5 +509,149 @@ impl KyroCallable for IsInstanceFn {
 
     fn parameter_names(&self) -> Vec<String> {
         vec!["item".to_string(), "class".to_string()]
+    }
+}
+
+pub struct TypeOfFn;
+
+impl KyroCallable for TypeOfFn {
+    fn arity(&self) -> usize {
+        1
+    }
+
+    fn call(
+        &self,
+        interpreter: &mut Interpreter,
+        arguments: Vec<Value>,
+    ) -> Result<Value, RuntimeError> {
+        let first_arg = arguments.into_iter().next().unwrap();
+        let class_name = match &first_arg {
+            Value::Nil => "Nil",
+            Value::Bool(_) => "Bool",
+            Value::Number(_) => "Number",
+            Value::String(_) => "String",
+            Value::List(_) => "List",
+            Value::Dict(_) => "Dict",
+            Value::Class(_) => "Class",
+            Value::Instance(inst) => return Ok(Value::Class(inst.borrow().class.clone())),
+            Value::Callable(_) => "Callable",
+            Value::Slice { .. } => "Object",
+        };
+
+        let global_cls = interpreter
+            .environment
+            .borrow()
+            .get(class_name)
+            .unwrap_or(Value::Nil);
+
+        Ok(global_cls)
+    }
+
+    fn name(&self) -> &str {
+        "type_of"
+    }
+
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["value".to_string()]
+    }
+}
+
+pub struct RangeFn;
+
+impl KyroCallable for RangeFn {
+    fn arity(&self) -> usize {
+        2
+    }
+
+    fn call(
+        &self,
+        interpreter: &mut Interpreter,
+        arguments: Vec<Value>,
+    ) -> Result<Value, RuntimeError> {
+        let mut args_iter = arguments.into_iter();
+        let first_arg = args_iter.next().unwrap();
+        let second_arg = args_iter.next().unwrap();
+
+        let start = match first_arg {
+            Value::Number(n) => n,
+            _ => {
+                return Err(interpreter.raise_error(
+                    "TypeError",
+                    "First argument 'start' must be a number.",
+                    interpreter.current_token.clone(),
+                ));
+            }
+        };
+
+        let end = match second_arg {
+            Value::Number(n) => n,
+            _ => {
+                return Err(interpreter.raise_error(
+                    "TypeError",
+                    "Second argument 'end' must be a number.",
+                    interpreter.current_token.clone(),
+                ));
+            }
+        };
+
+        let step = if let Some(third_arg) = args_iter.next() {
+            match third_arg {
+                Value::Number(n) => n,
+                _ => {
+                    return Err(interpreter.raise_error(
+                        "TypeError",
+                        "Third argument 'step' must be a number.",
+                        interpreter.current_token.clone(),
+                    ));
+                }
+            }
+        } else {
+            1.0
+        };
+
+        if step == 0.0 {
+            return Err(interpreter.raise_error(
+                "ValueError",
+                "Range step size cannot be zero.",
+                interpreter.current_token.clone(),
+            ));
+        }
+
+        let mut values = Vec::new();
+        if step > 0.0 {
+            let mut curr = start;
+            while curr < end {
+                values.push(Value::Number(curr));
+                curr += step;
+            }
+        } else {
+            let mut curr = start;
+            while curr > end {
+                values.push(Value::Number(curr));
+                curr += step;
+            }
+        }
+
+        Ok(Value::List(Rc::new(RefCell::new(values))))
+    }
+
+    fn name(&self) -> &str {
+        "range"
+    }
+
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["start".to_string(), "end".to_string(), "step".to_string()]
+    }
+
+    fn default_value(
+        &self,
+        _interpreter: &mut Interpreter,
+        param_name: &str,
+    ) -> Option<Result<Value, RuntimeError>> {
+        if param_name == "step" {
+            Some(Ok(Value::Number(1.0)))
+        } else {
+            None
+        }
     }
 }

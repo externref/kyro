@@ -1,40 +1,14 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
-use crate::{
-    interpreter::{
-        callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-        runtime_error::RuntimeError, value::Value,
-    },
-    parser::tokens::{Token, TokenType},
+use crate::interpreter::{
+    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
+    runtime_error::RuntimeError, value::Value,
 };
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 pub fn get_module() -> Value {
     let class = Rc::new(KyroClass {
         name: "os".to_string(),
-        superclass: None,
+        superclasses: Vec::new(),
         class_variables: RefCell::new(HashMap::new()),
-        class_variable_types: HashMap::new(),
         methods: HashMap::new(),
         doc: None,
     });
@@ -64,15 +38,6 @@ pub fn get_module() -> Value {
 
     let instance = KyroInstance { class, fields };
     Value::Instance(Rc::new(RefCell::new(instance)))
-}
-
-fn dummy_token() -> Token {
-    Token {
-        r#type: TokenType::Identifier,
-        lexeme: "native".to_string(),
-        literal: None,
-        line: 0,
-    }
 }
 
 pub struct ArgsFn;
@@ -105,17 +70,27 @@ impl KyroCallable for LoadDotenvFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         let first_arg = arguments.into_iter().next().unwrap();
         let path = match first_arg {
             Value::String(s) => s,
-            _ => return Err(RuntimeError::new(dummy_token(), "Path must be a string.")),
+            _ => {
+                return Err(interpreter.raise_error(
+                    "TypeError",
+                    "Path must be a string.",
+                    interpreter.current_token.clone(),
+                ));
+            }
         };
 
         let content = std::fs::read_to_string(&path).map_err(|e| {
-            RuntimeError::new(dummy_token(), format!("Failed to read dotenv file: {}", e))
+            interpreter.raise_error(
+                "ValueError",
+                &format!("Failed to read dotenv file: {}", e),
+                interpreter.current_token.clone(),
+            )
         })?;
 
         for line in content.lines() {
@@ -165,16 +140,17 @@ impl KyroCallable for GetEnvFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         let first_arg = arguments.into_iter().next().unwrap();
         let key = match first_arg {
             Value::String(s) => s,
             _ => {
-                return Err(RuntimeError::new(
-                    dummy_token(),
+                return Err(interpreter.raise_error(
+                    "TypeError",
                     "Environment variable key must be a string.",
+                    interpreter.current_token.clone(),
                 ));
             }
         };
@@ -203,7 +179,7 @@ impl KyroCallable for SetEnvFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         let mut args_iter = arguments.into_iter();
@@ -212,11 +188,23 @@ impl KyroCallable for SetEnvFn {
 
         let key = match first_arg {
             Value::String(s) => s,
-            _ => return Err(RuntimeError::new(dummy_token(), "Key must be a string.")),
+            _ => {
+                return Err(interpreter.raise_error(
+                    "TypeError",
+                    "Key must be a string.",
+                    interpreter.current_token.clone(),
+                ));
+            }
         };
         let value = match second_arg {
             Value::String(s) => s,
-            _ => return Err(RuntimeError::new(dummy_token(), "Value must be a string.")),
+            _ => {
+                return Err(interpreter.raise_error(
+                    "TypeError",
+                    "Value must be a string.",
+                    interpreter.current_token.clone(),
+                ));
+            }
         };
 
         unsafe {
@@ -269,16 +257,17 @@ impl KyroCallable for ExitFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         let first_arg = arguments.into_iter().next().unwrap();
         let code = match first_arg {
             Value::Number(n) => n as i32,
             _ => {
-                return Err(RuntimeError::new(
-                    dummy_token(),
+                return Err(interpreter.raise_error(
+                    "TypeError",
                     "Exit code must be a number.",
+                    interpreter.current_token.clone(),
                 ));
             }
         };
@@ -375,14 +364,15 @@ impl KyroCallable for CurrentDirFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         _arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         match std::env::current_dir() {
             Ok(path) => Ok(Value::String(path.to_string_lossy().into_owned())),
-            Err(e) => Err(RuntimeError::new(
-                dummy_token(),
-                format!("Failed to retrieve current working directory: {}", e),
+            Err(e) => Err(interpreter.raise_error(
+                "ValueError",
+                &format!("Failed to retrieve current working directory: {}", e),
+                interpreter.current_token.clone(),
             )),
         }
     }
@@ -401,20 +391,27 @@ impl KyroCallable for SetCurrentDirFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         let first_arg = arguments.into_iter().next().unwrap();
         let path = match first_arg {
             Value::String(s) => s,
-            _ => return Err(RuntimeError::new(dummy_token(), "Path must be a string.")),
+            _ => {
+                return Err(interpreter.raise_error(
+                    "TypeError",
+                    "Path must be a string.",
+                    interpreter.current_token.clone(),
+                ));
+            }
         };
 
         match std::env::set_current_dir(&path) {
             Ok(_) => Ok(Value::Nil),
-            Err(e) => Err(RuntimeError::new(
-                dummy_token(),
-                format!("Failed to set current working directory: {}", e),
+            Err(e) => Err(interpreter.raise_error(
+                "ValueError",
+                &format!("Failed to set current working directory: {}", e),
+                interpreter.current_token.clone(),
             )),
         }
     }
@@ -437,7 +434,7 @@ impl KyroCallable for ExecuteFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
         let mut args_iter = arguments.into_iter();
@@ -447,9 +444,10 @@ impl KyroCallable for ExecuteFn {
         let command = match first_arg {
             Value::String(s) => s,
             _ => {
-                return Err(RuntimeError::new(
-                    dummy_token(),
+                return Err(interpreter.raise_error(
+                    "TypeError",
                     "Command must be a string.",
+                    interpreter.current_token.clone(),
                 ));
             }
         };
@@ -457,9 +455,10 @@ impl KyroCallable for ExecuteFn {
         let args_list = match second_arg {
             Value::List(list_ref) => list_ref,
             _ => {
-                return Err(RuntimeError::new(
-                    dummy_token(),
+                return Err(interpreter.raise_error(
+                    "TypeError",
                     "Command arguments must be supplied as a list.",
+                    interpreter.current_token.clone(),
                 ));
             }
         };
@@ -469,9 +468,10 @@ impl KyroCallable for ExecuteFn {
             match val {
                 Value::String(s) => cmd_args.push(s.clone()),
                 _ => {
-                    return Err(RuntimeError::new(
-                        dummy_token(),
+                    return Err(interpreter.raise_error(
+                        "TypeError",
                         "All command arguments must be strings.",
+                        interpreter.current_token.clone(),
                     ));
                 }
             }
@@ -493,9 +493,10 @@ impl KyroCallable for ExecuteFn {
 
                 Ok(Value::Dict(Rc::new(RefCell::new(result))))
             }
-            Err(e) => Err(RuntimeError::new(
-                dummy_token(),
-                format!("Failed to execute process '{}': {}", command, e),
+            Err(e) => Err(interpreter.raise_error(
+                "ValueError",
+                &format!("Failed to execute process '{}': {}", command, e),
+                interpreter.current_token.clone(),
             )),
         }
     }
