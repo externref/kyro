@@ -18,7 +18,7 @@
     
 
 
-<title>json</title>
+<title>math</title>
 
 
 
@@ -33,7 +33,7 @@
 
 <!-- Open Graph (Facebook, LinkedIn) -->
 
-<meta property="og:title" content="json">
+<meta property="og:title" content="math">
 
 
 
@@ -48,7 +48,7 @@
 
 <!-- Twitter Card -->
 
-<meta name="twitter:title" content="json">
+<meta name="twitter:title" content="math">
 
 
 
@@ -66,13 +66,23 @@
     <link href="../../css/geist.css" rel="stylesheet" />
 
     
+    
+
+<link id="pygments-light" rel="stylesheet"
+    href="../../css/pygments/shadcn-light.css">
+<link id="pygments-dark" rel="stylesheet"
+    href="../../css/pygments/nord.css"
+    media="(prefers-color-scheme: dark)">
+
+
+    
 
     <style>
         :root {
             --theme-accent: oklch(62.3% 0.214 259.815);
         }
     </style>
-    <link href="../../css/pygments/nord.css" rel="stylesheet" />
+    <link href="../../override.css" rel="stylesheet" />
 
     
 
@@ -319,11 +329,51 @@
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../reference/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        API Reference
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
         data-size="default" href="../../syntax/"
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
         
         Syntax
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../OOP/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        OOP in kyro
         
 
         
@@ -617,7 +667,26 @@
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
         
-        json
+        math
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../path/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        path
         
 
         
@@ -679,7 +748,7 @@
     <div class="flex flex-col gap-2">
       <div id="page-header" class="flex items-start justify-between">
         <h1 class="scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl">
-          json
+          math
         </h1>
 
         <div class="flex items-center gap-2 pt-1.5">
@@ -712,7 +781,7 @@
           
           <a data-slot="button" id="next-button"
             class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-secondary text-secondary-foreground hover:bg-secondary/80 extend-touch-target size-8 shadow-none md:size-7"
-            href="../math/">
+            href="../path/">
             <span class="sr-only">Next</span>
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -733,96 +802,206 @@
     </div>
   </div>
   <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
-    <p>The <code>lib:json</code> library module provides utility functions to encode kyro data structures into JSON strings and decode JSON strings back into native kyro objects (such as dictionaries, lists, strings, numbers, booleans, and <code>nil</code>).</p>
-<p>To use this module, load it using the <code>lib</code> prefix:</p>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">json</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;lib:json&quot;</span>);
+    <p>This module contains mathematical constants and trigonometric functions written in kyro.</p>
+<p><strong>Include using</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
 </code></pre></div>
-<h3 id="loads">loads</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">loads</span>(<span class="n">json_str</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">Any</span>
+
+<h3 id="pi">PI</h3>
+<div class="codehilite"><pre><span></span><code>PI
 </code></pre></div>
-<p>Parses a JSON-encoded string and returns its representation as a native kyro value.</p>
+
+<p>The mathematical constant $\pi$ (pi), representing the ratio of the circumference of a circle to its diameter.</p>
+<ul>
+<li><strong>Value:</strong> <code>3.141592653589793</code></li>
+</ul>
+<h3 id="two_pi">TWO_PI</h3>
+<div class="codehilite"><pre><span></span><code>TWO_PI
+</code></pre></div>
+
+<p>The mathematical constant $2\pi$ (tau), representing a full turn in radians.</p>
+<ul>
+<li><strong>Value:</strong> <code>6.283185307179586</code></li>
+</ul>
+<h3 id="sum">sum</h3>
+<div class="codehilite"><pre><span></span><code>sum(args = [])
+</code></pre></div>
+
+<p>Calculates the sum of all numerical elements in a list.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
-<li><code>json_str</code> <em>(String)</em>: The JSON data to parse.</li>
+<li><code>args</code> <em>(List, optional)</em>: A list of numbers to be summed. Defaults to an empty list <code>[]</code>.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Any)</em> A kyro dictionary, list, string, number, boolean, or <code>nil</code>.</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The total sum of the elements.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">json</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;lib:json&quot;</span>);
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
 
-<span class="k">var</span> <span class="n">data</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="n">json</span>.<span class="n">loads</span>(<span class="s">&quot;{\&quot;name\&quot;: \&quot;kyro\&quot;, \&quot;version\&quot;: 1.0, \&quot;active\&quot;: true}&quot;</span>);
-<span class="n">print</span>(<span class="n">data</span>[<span class="s">&quot;name&quot;</span>]);     <span class="c1">// &quot;kyro&quot;</span>
-<span class="n">print</span>(<span class="n">data</span>[<span class="s">&quot;version&quot;</span>]);  <span class="c1">// 1.0</span>
-<span class="n">print</span>(<span class="n">data</span>[<span class="s">&quot;active&quot;</span>]);   <span class="c1">// true</span>
+<span class="k">var</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">];</span>
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">values</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">15</span>
+
+<span class="o">//</span><span class="w"> </span><span class="n">Calling</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="n">with</span><span class="w"> </span><span class="n">no</span><span class="w"> </span><span class="n">arguments</span><span class="w"> </span><span class="n">defaults</span><span class="w"> </span><span class="n">to</span><span class="w"> </span><span class="n">an</span><span class="w"> </span><span class="n">empty</span><span class="w"> </span><span class="n">list</span>
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">sum</span><span class="p">();</span><span class="w">       </span><span class="o">//</span><span class="w"> </span><span class="mi">0</span>
 </code></pre></div>
-<h3 id="dumps">dumps</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">dumps</span>(<span class="n">value</span>: <span class="nc">Any</span>, <span class="n">indent</span>: <span class="nc">Number</span> <span class="o">|</span> <span class="nc">Nil</span> <span class="o">=</span> <span class="nc">Nil</span>) <span class="o">-&gt;</span> <span class="nc">String</span>
+
+<h3 id="sin">sin</h3>
+<div class="codehilite"><pre><span></span><code>sin(x = 0)
 </code></pre></div>
-<p>Serializes a kyro value into a JSON-formatted string.</p>
+
+<p>Calculates the sine of an angle $x$ (expressed in radians) using a Taylor series approximation.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
-<li><code>value</code> <em>(Any)</em>: The kyro value to serialize.</li>
-<li><code>indent</code> <em>(Number | Nil, optional)</em>: The number of spaces to use for indentation. Defaults to <code>nil</code>, which outputs a compact single-line string.</li>
+<li><code>x</code> <em>(Number, optional)</em>: The angle in radians. Defaults to <code>0</code>.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(String)</em> The serialized JSON string.</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The sine of $x$.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">json</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;lib:json&quot;</span>);
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
 
-<span class="k">var</span> <span class="n">config</span>: <span class="nc">Dict</span> <span class="o">=</span> {
-    <span class="s">&quot;port&quot;</span>: <span class="m">8080.0</span>,
-    <span class="s">&quot;tags&quot;</span>: [<span class="s">&quot;web&quot;</span>, <span class="s">&quot;production&quot;</span>]
-};
-
-<span class="c1">// Compact serialization (omitting the optional indent parameter)</span>
-<span class="k">var</span> <span class="n">compact</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">json</span>.<span class="n">dumps</span>(<span class="n">config</span>);
-<span class="n">print</span>(<span class="n">compact</span>); <span class="c1">// {&quot;port&quot;: 8080, &quot;tags&quot;: [&quot;web&quot;, &quot;production&quot;]}</span>
-
-<span class="c1">// Pretty-printed serialization with 4 spaces of indentation</span>
-<span class="k">var</span> <span class="n">pretty</span>: <span class="nc">String</span> <span class="o">=</span> <span class="n">json</span>.<span class="n">dumps</span>(<span class="n">config</span>, <span class="n">indent</span> <span class="o">=</span> <span class="m">4.0</span>);
-<span class="n">print</span>(<span class="n">pretty</span>);
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="bp">PI</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">1</span>
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">();</span><span class="w">              </span><span class="o">//</span><span class="w"> </span><span class="mi">0</span>
 </code></pre></div>
-<h3 id="load">load</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">load</span>(<span class="n">filepath</span>: <span class="nc">String</span>) <span class="o">-&gt;</span> <span class="nc">Any</span>
+
+<h3 id="cos">cos</h3>
+<div class="codehilite"><pre><span></span><code>cos(x = 0)
 </code></pre></div>
-<p>Reads a file from the local file system and parses its contents as JSON.</p>
+
+<p>Calculates the cosine of an angle $x$ (expressed in radians) using a Taylor series approximation.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
-<li><code>filepath</code> <em>(String)</em>: The path to the JSON file.</li>
+<li><code>x</code> <em>(Number, optional)</em>: The angle in radians. Defaults to <code>0</code>.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Any)</em> The parsed kyro value representing the JSON file's contents.</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The cosine of $x$.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">json</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;lib:json&quot;</span>);
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
 
-<span class="k">var</span> <span class="n">config</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="n">json</span>.<span class="n">load</span>(<span class="s">&quot;config.json&quot;</span>);
-<span class="n">print</span>(<span class="n">config</span>[<span class="s">&quot;port&quot;</span>]);
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="bp">PI</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="o">-</span><span class="mi">1</span>
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">();</span><span class="w">        </span><span class="o">//</span><span class="w"> </span><span class="mi">1</span>
 </code></pre></div>
-<h3 id="dump">dump</h3>
-<div class="codehilite"><pre><span></span><code><span class="n">dump</span>(<span class="n">value</span>: <span class="nc">Any</span>, <span class="n">filepath</span>: <span class="nc">String</span>, <span class="n">indent</span>: <span class="nc">Number</span> <span class="o">|</span> <span class="nc">Nil</span> <span class="o">=</span> <span class="nc">Nil</span>) <span class="o">-&gt;</span> <span class="nc">Nil</span>
+
+<h3 id="tan">tan</h3>
+<div class="codehilite"><pre><span></span><code>tan(x = 0)
 </code></pre></div>
-<p>Serializes a kyro value into a JSON string and writes it directly to a file at the specified path.</p>
+
+<p>Calculates the tangent of an angle $x$ (expressed in radians). Throws <code>ValueError</code> if $\cos(x) = 0$.</p>
 <ul>
 <li><strong>Parameters:</strong><ul>
-<li><code>value</code> <em>(Any)</em>: The kyro value to serialize and write.</li>
-<li><code>filepath</code> <em>(String)</em>: The path to the output destination file.</li>
-<li><code>indent</code> <em>(Number | Nil, optional)</em>: The indentation level for formatting. Defaults to <code>nil</code> for compact single-line output.</li>
+<li><code>x</code> <em>(Number, optional)</em>: The angle in radians. Defaults to <code>0</code>.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Nil)</em></li>
+<li><strong>Returns:</strong> <em>(Number)</em> The tangent of $x$.</li>
 </ul>
-<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="n">json</span>: <span class="nc">Any</span> <span class="o">=</span> <span class="k">use</span>(<span class="s">&quot;lib:json&quot;</span>);
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
 
-<span class="k">var</span> <span class="n">settings</span>: <span class="nc">Dict</span> <span class="o">=</span> {
-    <span class="s">&quot;theme&quot;</span>: <span class="s">&quot;dark&quot;</span>,
-    <span class="s">&quot;fontSize&quot;</span>: <span class="m">14.0</span>
-};
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="mf">0.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">0</span>
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">tan</span><span class="p">();</span><span class="w">    </span><span class="o">//</span><span class="w"> </span><span class="mi">0</span>
+</code></pre></div>
 
-<span class="c1">// Writes the settings dictionary in compact format (omitting indent)</span>
-<span class="n">json</span>.<span class="n">dump</span>(<span class="n">settings</span>, <span class="s">&quot;settings.json&quot;</span>);
+<h3 id="min">min</h3>
+<div class="codehilite"><pre><span></span><code>min(a, b)
+</code></pre></div>
 
-<span class="c1">// Writes the settings dictionary with 2-space indentation</span>
-<span class="n">json</span>.<span class="n">dump</span>(<span class="n">settings</span>, <span class="s">&quot;settings_pretty.json&quot;</span>, <span class="n">indent</span> <span class="o">=</span> <span class="m">2.0</span>);
+<p>Returns the smaller of two numbers.</p>
+<ul>
+<li><strong>Parameters:</strong><ul>
+<li><code>a</code> <em>(Number)</em>: The first number.</li>
+<li><code>b</code> <em>(Number)</em>: The second number.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The smaller value.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
+
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mf">20.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">10</span>
+</code></pre></div>
+
+<h3 id="max">max</h3>
+<div class="codehilite"><pre><span></span><code>max(a, b)
+</code></pre></div>
+
+<p>Returns the larger of two numbers.</p>
+<ul>
+<li><strong>Parameters:</strong><ul>
+<li><code>a</code> <em>(Number)</em>: The first number.</li>
+<li><code>b</code> <em>(Number)</em>: The second number.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The larger value.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
+
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mf">20.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">20</span>
+</code></pre></div>
+
+<h3 id="deg_to_rad">deg_to_rad</h3>
+<div class="codehilite"><pre><span></span><code>deg_to_rad(deg)
+</code></pre></div>
+
+<p>Converts an angle from degrees to radians.</p>
+<ul>
+<li><strong>Parameters:</strong><ul>
+<li><code>deg</code> <em>(Number)</em>: The angle in degrees.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The angle in radians.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
+
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">deg_to_rad</span><span class="p">(</span><span class="mf">180.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mf">3.141592653589793</span><span class="w"> </span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="bp">PI</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="rad_to_deg">rad_to_deg</h3>
+<div class="codehilite"><pre><span></span><code>rad_to_deg(rad)
+</code></pre></div>
+
+<p>Converts an angle from radians to degrees.</p>
+<ul>
+<li><strong>Parameters:</strong><ul>
+<li><code>rad</code> <em>(Number)</em>: The angle in radians.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The angle in degrees.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
+
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">rad_to_deg</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="bp">PI</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">180</span>
+</code></pre></div>
+
+<h3 id="sqrt">sqrt</h3>
+<div class="codehilite"><pre><span></span><code>sqrt(x)
+</code></pre></div>
+
+<p>Calculates the square root of a non-negative number. Throws <code>ValueError</code> if <code>x &lt; 0</code>.</p>
+<ul>
+<li><strong>Parameters:</strong><ul>
+<li><code>x</code> <em>(Number)</em>: The input number. Must be greater than or equal to <code>0</code>.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The calculated square root.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
+
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">16.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mi">4</span>
+</code></pre></div>
+
+<h3 id="pow">pow</h3>
+<div class="codehilite"><pre><span></span><code>pow(base, exp)
+</code></pre></div>
+
+<p>Calculates a base raised to an integer exponent power.</p>
+<ul>
+<li><strong>Parameters:</strong><ul>
+<li><code>base</code> <em>(Number)</em>: The base value.</li>
+<li><code>exp</code> <em>(Number)</em>: The integer exponent.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Number)</em> The result of $base^{exp}$.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span><span class="w"> </span><span class="n">math</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">use</span><span class="p">(</span><span class="s2">&quot;lib:math&quot;</span><span class="p">);</span>
+
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.0</span><span class="p">);</span><span class="w">  </span><span class="o">//</span><span class="w"> </span><span class="mi">8</span>
+<span class="n">echo</span><span class="w"> </span><span class="n">math</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="mf">5.0</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">1.0</span><span class="p">);</span><span class="w"> </span><span class="o">//</span><span class="w"> </span><span class="mf">0.2</span>
 </code></pre></div>
   </div>
   
@@ -850,8 +1029,8 @@
     
     <a data-slot="button"
         class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-secondary text-secondary-foreground hover:bg-secondary/80 h-8 rounded-md gap-1.5 px-3 has-[&gt;svg]:px-2.5 ml-auto shadow-none"
-        href="../math/">
-        <span class="max-[500px]:hidden">math</span>
+        href="../path/">
+        <span class="max-[500px]:hidden">path</span>
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
             class="tabler-icon tabler-icon-arrow-right ">
@@ -894,9 +1073,21 @@
                         
                     </a>
                     
+                    <a class="text-2xl font-medium" href="../../reference/">
+                        
+                        API Reference
+                        
+                    </a>
+                    
                     <a class="text-2xl font-medium" href="../../syntax/">
                         
                         Syntax
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../OOP/">
+                        
+                        OOP in kyro
                         
                     </a>
                     
@@ -947,34 +1138,98 @@
         
         
         
-        <a href="#loads"
+        <a href="#pi"
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
-            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#loads');">
-            loads
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#pi');">
+            PI
         </a>
         
 
         
-        <a href="#dumps"
+        <a href="#two_pi"
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
-            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#dumps');">
-            dumps
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#two_pi');">
+            TWO_PI
         </a>
         
 
         
-        <a href="#load"
+        <a href="#sum"
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
-            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#load');">
-            load
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#sum');">
+            sum
         </a>
         
 
         
-        <a href="#dump"
+        <a href="#sin"
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
-            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#dump');">
-            dump
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#sin');">
+            sin
+        </a>
+        
+
+        
+        <a href="#cos"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#cos');">
+            cos
+        </a>
+        
+
+        
+        <a href="#tan"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#tan');">
+            tan
+        </a>
+        
+
+        
+        <a href="#min"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#min');">
+            min
+        </a>
+        
+
+        
+        <a href="#max"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#max');">
+            max
+        </a>
+        
+
+        
+        <a href="#deg_to_rad"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#deg_to_rad');">
+            deg_to_rad
+        </a>
+        
+
+        
+        <a href="#rad_to_deg"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#rad_to_deg');">
+            rad_to_deg
+        </a>
+        
+
+        
+        <a href="#sqrt"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#sqrt');">
+            sqrt
+        </a>
+        
+
+        
+        <a href="#pow"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#pow');">
+            pow
         </a>
         
 

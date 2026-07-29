@@ -1,110 +1,222 @@
 ---
-title: "json"
+title: math
 ---
 
-The `lib:json` library module provides utility functions to encode kyro data structures into JSON strings and decode JSON strings back into native kyro objects (such as dictionaries, lists, strings, numbers, booleans, and `nil`).
+This module contains mathematical constants and trigonometric functions written in kyro.
 
-To use this module, load it using the `lib` prefix:
-
-```kyro
-var json: Any = use("lib:json");
-```
-
-### loads
+**Include using**
 
 ```kyro
-loads(json_str: String) -> Any
+var math = use("lib:math");
 ```
 
-Parses a JSON-encoded string and returns its representation as a native kyro value.
+### PI
+
+```kyro
+PI
+```
+
+The mathematical constant $\pi$ (pi), representing the ratio of the circumference of a circle to its diameter.
+
+* **Value:** `3.141592653589793`
+
+### TWO_PI
+
+```kyro
+TWO_PI
+```
+
+The mathematical constant $2\pi$ (tau), representing a full turn in radians.
+
+* **Value:** `6.283185307179586`
+
+### sum
+
+```kyro
+sum(args = [])
+```
+
+Calculates the sum of all numerical elements in a list.
 
 * **Parameters:**
-    * `json_str` *(String)*: The JSON data to parse.
-* **Returns:** *(Any)* A kyro dictionary, list, string, number, boolean, or `nil`.
+    * `args` *(List, optional)*: A list of numbers to be summed. Defaults to an empty list `[]`.
+* **Returns:** *(Number)* The total sum of the elements.
 
 ```kyro
-var json: Any = use("lib:json");
+var math = use("lib:math");
 
-var data: Any = json.loads("{\"name\": \"kyro\", \"version\": 1.0, \"active\": true}");
-print(data["name"]);     // "kyro"
-print(data["version"]);  // 1.0
-print(data["active"]);   // true
+var values = [1, 2, 3, 4, 5];
+echo math.sum(values); // 15
+
+// Calling sum with no arguments defaults to an empty list
+echo math.sum();       // 0
 ```
 
-### dumps
+### sin
 
 ```kyro
-dumps(value: Any, indent: Number | Nil = Nil) -> String
+sin(x = 0)
 ```
 
-Serializes a kyro value into a JSON-formatted string.
+Calculates the sine of an angle $x$ (expressed in radians) using a Taylor series approximation.
 
 * **Parameters:**
-    * `value` *(Any)*: The kyro value to serialize.
-    * `indent` *(Number | Nil, optional)*: The number of spaces to use for indentation. Defaults to `nil`, which outputs a compact single-line string.
-* **Returns:** *(String)* The serialized JSON string.
+    * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
+* **Returns:** *(Number)* The sine of $x$.
 
 ```kyro
-var json: Any = use("lib:json");
+var math = use("lib:math");
 
-var config: Dict = {
-    "port": 8080.0,
-    "tags": ["web", "production"]
-};
-
-// Compact serialization (omitting the optional indent parameter)
-var compact: String = json.dumps(config);
-print(compact); // {"port": 8080, "tags": ["web", "production"]}
-
-// Pretty-printed serialization with 4 spaces of indentation
-var pretty: String = json.dumps(config, indent = 4.0);
-print(pretty);
+echo math.sin(math.PI / 2.0); // 1
+echo math.sin();              // 0
 ```
 
-### load
+### cos
 
 ```kyro
-load(filepath: String) -> Any
+cos(x = 0)
 ```
 
-Reads a file from the local file system and parses its contents as JSON.
+Calculates the cosine of an angle $x$ (expressed in radians) using a Taylor series approximation.
 
 * **Parameters:**
-    * `filepath` *(String)*: The path to the JSON file.
-* **Returns:** *(Any)* The parsed kyro value representing the JSON file's contents.
+    * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
+* **Returns:** *(Number)* The cosine of $x$.
 
 ```kyro
-var json: Any = use("lib:json");
+var math = use("lib:math");
 
-var config: Any = json.load("config.json");
-print(config["port"]);
+echo math.cos(math.PI); // -1
+echo math.cos();        // 1
 ```
 
-### dump
+### tan
 
 ```kyro
-dump(value: Any, filepath: String, indent: Number | Nil = Nil) -> Nil
+tan(x = 0)
 ```
 
-Serializes a kyro value into a JSON string and writes it directly to a file at the specified path.
+Calculates the tangent of an angle $x$ (expressed in radians). Throws `ValueError` if $\cos(x) = 0$.
 
 * **Parameters:**
-    * `value` *(Any)*: The kyro value to serialize and write.
-    * `filepath` *(String)*: The path to the output destination file.
-    * `indent` *(Number | Nil, optional)*: The indentation level for formatting. Defaults to `nil` for compact single-line output.
-* **Returns:** *(Nil)*
+    * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
+* **Returns:** *(Number)* The tangent of $x$.
 
 ```kyro
-var json: Any = use("lib:json");
+var math = use("lib:math");
 
-var settings: Dict = {
-    "theme": "dark",
-    "fontSize": 14.0
-};
+echo math.tan(0.0); // 0
+echo math.tan();    // 0
+```
 
-// Writes the settings dictionary in compact format (omitting indent)
-json.dump(settings, "settings.json");
+### min
 
-// Writes the settings dictionary with 2-space indentation
-json.dump(settings, "settings_pretty.json", indent = 2.0);
+```kyro
+min(a, b)
+```
+
+Returns the smaller of two numbers.
+
+* **Parameters:**
+    * `a` *(Number)*: The first number.
+    * `b` *(Number)*: The second number.
+* **Returns:** *(Number)* The smaller value.
+
+```kyro
+var math = use("lib:math");
+
+echo math.min(10.0, 20.0); // 10
+```
+
+### max
+
+```kyro
+max(a, b)
+```
+
+Returns the larger of two numbers.
+
+* **Parameters:**
+    * `a` *(Number)*: The first number.
+    * `b` *(Number)*: The second number.
+* **Returns:** *(Number)* The larger value.
+
+```kyro
+var math = use("lib:math");
+
+echo math.max(10.0, 20.0); // 20
+```
+
+### deg_to_rad
+
+```kyro
+deg_to_rad(deg)
+```
+
+Converts an angle from degrees to radians.
+
+* **Parameters:**
+    * `deg` *(Number)*: The angle in degrees.
+* **Returns:** *(Number)* The angle in radians.
+
+```kyro
+var math = use("lib:math");
+
+echo math.deg_to_rad(180.0); // 3.141592653589793 (math.PI)
+```
+
+### rad_to_deg
+
+```kyro
+rad_to_deg(rad)
+```
+
+Converts an angle from radians to degrees.
+
+* **Parameters:**
+    * `rad` *(Number)*: The angle in radians.
+* **Returns:** *(Number)* The angle in degrees.
+
+```kyro
+var math = use("lib:math");
+
+echo math.rad_to_deg(math.PI); // 180
+```
+
+### sqrt
+
+```kyro
+sqrt(x)
+```
+
+Calculates the square root of a non-negative number. Throws `ValueError` if `x < 0`.
+
+* **Parameters:**
+    * `x` *(Number)*: The input number. Must be greater than or equal to `0`.
+* **Returns:** *(Number)* The calculated square root.
+
+```kyro
+var math = use("lib:math");
+
+echo math.sqrt(16.0); // 4
+```
+
+### pow
+
+```kyro
+pow(base, exp)
+```
+
+Calculates a base raised to an integer exponent power.
+
+* **Parameters:**
+    * `base` *(Number)*: The base value.
+    * `exp` *(Number)*: The integer exponent.
+* **Returns:** *(Number)* The result of $base^{exp}$.
+
+```kyro
+var math = use("lib:math");
+
+echo math.pow(2.0, 3.0);  // 8
+echo math.pow(5.0, -1.0); // 0.2
 ```

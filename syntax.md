@@ -1,85 +1,127 @@
-
-The language uses a C-style syntax with modern language features, including function declarations with `fn`, `class`-based OOP with inheritance using `<`, and structured exception handling with `try/catch/throw`.
+The language uses a dynamic, C-style syntax with modern features, including function declarations with `fn`, getter properties with `property`, pipeline decorators and data chaining with `|>`, `class`-based OOP with multiple inheritance using `<` (inheriting implicitly from `Object`), structured exception handling with `try/catch/throw`, compound assignments, ternary expressions, Python-like bracket slicing, and list comprehensions.
 
 ## Declarations
 
-### Variables
-Variables are declared with the `var` keyword and require strict type annotations. kyro also supports sequence destructuring for lists and dictionaries:
+### Variables & Multi-Assignment
+Variables are declared with the `var` keyword and are dynamically typed. Kyro supports sequence destructuring, multi-variable declarations, and atomic variable swapping (`a, b = b, a`):
 
 ```kyro
-var x: Number = 10.0;
-var uninitialized: String; // Defaults to nil implicitly
+var x = 10.0;
+var uninitialized; // Defaults to nil implicitly
 
-// List and Dictionary destructuring (with optional dynamic typing bypass)
-var [first, second]: Any = ["apple", "banana"];
-var { name, role }: Any = { "name": "bob", "role": "dev" };
+// Multi-variable assignment and atomic swapping
+var a, b = 1, 2;
+a, b = b, a; // Swaps values! a is 2, b is 1
+
+// List and Dictionary destructuring
+var [first, second] = ["apple", "banana"];
+var { name, role } = { "name": "bob", "role": "dev" };
 ```
 
-### Functions
-Functions are defined using the `fn` keyword, followed by a name, parameter list in parentheses, an optional return type arrow (`->`), and a body block. Parameters must declare explicit type signatures and can optionally define default fallback values.
+### Functions, Properties, and Pipeline Decorators
+Functions are defined using the `fn` keyword, followed by a name, parameter list in parentheses, and a body block. Parameters can optionally define default fallback values or be passed using keyword arguments.
 
 ```kyro
-fn multiply(x: Number, y: Number = 2.0) -> Number {
+fn multiply(x, y = 2.0) {
     return x * y;
 }
 
-// Call using purely positional arguments
+// Call using positional arguments
 multiply(2.0, 3.0); // 6 
 
-// Call relying on the default parameter value for y
-multiply(5.0);    // 10
+// Call relying on default parameter value for y
+multiply(5.0);      // 10
 
 // Call using keyword arguments out of order
 multiply(y = 4.0, x = 3.0); // 12
 ```
 
-Functions can also be declared anonymously as typed expressions (lambdas) and assigned to variables or passed as callbacks:
+Functions can also be declared anonymously as closures (lambdas):
 
 ```kyro
-var double: Callable = fn(x: Number) -> Number {
+var double = fn(x) {
     return x * 2.0;
 };
 
-print(double(5.0)); // 10
+echo double(5.0); // 10
 ```
 
-### Classes
-Classes are declared with the `class` keyword and can optionally inherit from a parent class using `<`. Methods inside the class require the `fn` prefix, and `self` must be passed as the explicit first parameter. Instances cannot have properties attached or modified unless declared as strict attributes inside the class body.
+#### Properties (Getters)
+Properties are defined using the `property` keyword. They behave like functions but auto-evaluate on access without parentheses:
+
 
 ```kyro
-var io: io = use("std:io");
-
-class Animal {
-    fn do_sound(self) {
-        io.println("generic animal sound");
-    }
+property version() {
+    return "1.0.0";
 }
 
-class Cat < Animal {
-    // Declarations for strict instance attribute verification
-    var name: String;
+echo version; // Auto-executes getter! Output: 1.0.0
+```
 
-    fn __init__(self, name: String) {
+#### Pipeline Decorators & Data Piping (`|>`)
+The pipeline operator `|>` passes the left-hand value as the first argument to the function on the right. It can be used for **function decorators** or **data pipelines**:
+
+```kyro
+fn logger(func) {
+    return fn(x) {
+        echo "Executing function: " + func.__name__;
+        return func(x);
+    };
+}
+
+fn square(n) {
+    return n * n;
+} |> logger;
+
+echo square(5); // Logs "Executing function: square", outputs 25
+
+// Data Pipeline Chaining
+var result = 5 |> fn(x) { return x + 10; } |> fn(x) { return x * 2; };
+echo result; // 30
+```
+
+### Classes & Multiple Inheritance
+Classes are declared with the `class` keyword and can inherit from one or multiple parent classes using `< Parent1, Parent2` (defaulting to `Object` if omitted). Instances can dynamically attach fields at runtime, be made callable using `__call__`, or overload standard operators using magic methods (`__add__`, `__getattribute__`, `__getitem__`, etc.).
+
+```kyro
+class Flyer {
+    fn fly(self) { return "flying high"; }
+}
+
+class Swimmer {
+    fn swim(self) { return "swimming fast"; }
+}
+
+// Multiple Inheritance
+class Duck < Flyer, Swimmer {
+    fn __init__(self, name) {
         self.name = name;
     }
-    
-    fn do_sound(self) {
-        io.println("${self.name} says meow");
+
+    property sound(self) {
+        return "${self.name} says quack!";
     }
 }
 
 fn main() {
-    var cat: Cat = Cat("bob");
-    cat.do_sound();
+    var d = Duck("donald");
+    echo d.sound;  // Accesses property without ()
+    echo d.fly();  // Inherited from Flyer
+    echo d.swim(); // Inherited from Swimmer
 }
 ```
 
-## Statements
+## Statements & Expressions
 
-### Control Flow
-kyro supports standard C-style control flow structures with conditions enclosed in parentheses, as well as strictly typed `for-in` iterator loops.
+### Control Flow & Ternary Operator
+Kyro supports standard control flow structures as well as inline ternary expressions (`cond ? a : b`):
 
 ```kyro
+// Ternary operator
+var age = 20;
+var status = age >= 18 ? "adult" : "minor";
+echo status; // "adult"
+
 // if/else
 if (x > 10.0) {
     echo "greater";
@@ -89,27 +131,66 @@ if (x > 10.0) {
 
 // while loop
 while (x > 0.0) {
-    x = x - 1.0;
+    x -= 1; // Compound subtraction
 }
 
-// standard for loop with strictly typed iterator variable
-for (var i: Number = 0; i < 5.0; i = i + 1.0) {
+// standard for loop
+for (var i = 0; i < 5.0; i += 1) {
     echo i;
 }
 
-// typed for-in loop (supports Lists, Dicts, and Custom Iterators)
-var fruits: List<String> = ["apple", "banana"];
-for (var fruit: String in fruits) {
+// for-in loop (supports Lists, Dicts, and Custom Iterators via __next__)
+var fruits = ["apple", "banana"];
+for (var fruit in fruits) {
     echo fruit;
 }
 ```
 
+### Compound Assignment Operators
+Kyro supports in-place arithmetic modifications (`+=`, `-=`, `*=`, `/=`, `%=`):
+
+```kyro
+var count = 10;
+count += 5; // 15
+count *= 2; // 30
+```
+
+### Bracket Slicing & List Comprehensions
+Kyro features Python-style list/string slicing (`[start:end:step]`) and list comprehensions:
+
+```kyro
+// Python-like Bracket Slicing
+var nums = [10, 20, 30, 40, 50];
+echo nums[1:4];   // [20, 30, 40]
+echo nums[::-1];  // [50, 40, 30, 20, 10] (Reversed!)
+
+var text = "Hello World";
+echo text[0:5];   // "Hello"
+
+// List Comprehensions with optional conditional guards
+var doubled_evens = [x * 2 for var x in range(0, 10) if x % 2 == 0];
+echo doubled_evens; // [0, 4, 8, 12, 16]
+```
+
+### Triple-Quote Multi-line Raw Strings
+Multi-line raw string literals are written using triple quotes (`""" ... """`):
+
+```kyro
+var query = """
+SELECT id, username, email
+FROM users
+WHERE status = 'active';
+""";
+
+echo query;
+```
+
 ### Exception Handling
-Exceptions are handled with `try`/`catch` blocks, and can be thrown with instantiated exception objects or strings.
+Exceptions are handled with `try`/`catch` blocks, and can be thrown with instantiated exception objects (`ValueError`, `TypeError`, `AttributeError`, `IndexError`) or strings:
 
 ```kyro
 try {
-    var value: Any = list[10.0];
+    var value = list[10.0];
 } catch (err) {
     echo "failed: " + err.message;
 }
@@ -117,54 +198,28 @@ try {
 throw ValueError("something went wrong");
 ```
 
-### Output
-The `echo` statement prints values followed by a newline.
-
-```kyro
-echo "hello world";
-```
-
-## Expressions
-
-### Literals and Collections
-kyro supports lists, dictionaries, and string interpolation with compile-time parsing.
-
-```kyro
-// lists
-var fruits: List<String> = ["apple", "banana"];
-
-// dictionaries
-var user: Dict<String, String> = { "name": "bob", "role": "dev" };
-
-// string interpolation
-var label: String = "progress";
-var percent: Number = 50.0;
-echo "${label}: ${percent}%"; // progress: 50%
-```
-
-### Operators
-The language uses standard C-style operators for arithmetic (including modulo `%`), comparison, logic, and bitwise operations (`&`, `|`, `^`, `~`, `<<`, `>>`).
-
 ---
 
-/// details | For a quick overview on the supported keywords here's the updated `TokenType` enum.
+/// details | For a quick overview of supported keywords, here is the updated `TokenType` enum.
 ```rust
 #[rustfmt::skip]
 #[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
     LeftParen, RightParen, LeftBrace, RightBrace,
-    LeftBracket, RightBracket, Colon,
+    LeftBracket, RightBracket, Colon, Question,
     Comma, Dot, Minus, Plus, Semicolon, Slash, Star, Percent,
     Bang, BangEqual, Equal, EqualEqual,
+    PlusEqual, MinusEqual, StarEqual, SlashEqual, PercentEqual,
     Greater, GreaterEqual, Less, LessEqual,
     Identifier, String, Number,
-    And, Class, Else, False, Fn, For, If, Nil, Or,
+    And, Class, Else, False, Fn, Property, For, If, Nil, Or,
     Echo, Return, Super, This, True, Var, While,
     Try, Catch, Throw, 
     Break, Continue,
     In,
-    Ampersand, Pipe, Caret, Tilde, LessLess, GreaterGreater,
+    Ampersand, Pipe, PipeGreater, Caret, Tilde, LessLess, GreaterGreater,
     Arrow,
     Eof,
 }
 ```
+///

@@ -1,11 +1,9 @@
-# kyro
-
 # Kyro
 
 <p align="center">
   <img src="assets/icon.svg" width="120" alt="kyro logo" style="vertical-align: middle; margin-right: 20px;">
   <span style="font-size: 22px; vertical-align: middle; font-weight: bold;">
-    A lightweight language written in Rust
+    A lightweight dynamic programming language written in Rust
   </span>
 </p>
 <div align="center" style="white-space: nowrap; display: block;">
@@ -20,6 +18,6 @@
   </a>
 </div><br><br>
 
-Kyro is a lightweight, toy programming language built in Rust, inspired by the [Lox language from Crafting Interpreters](https://craftinginterpreters.com/the-lox-language.html). It features a tree-walk interpreter architecture with modern enhancements such as a static resolution pass, compiled string interpolation, and a namespace-isolated standard library.
+Kyro is a dynamic, lightweight programming language built in Rust, originally inspired by the [Lox language from Crafting Interpreters](https://craftinginterpreters.com/the-lox-language.html). It features an interpreted tree-walk architecture with a static resolution pass, compiled string interpolation, and a namespace-isolated standard library.
 
-The language is designed for simplicity and extensibility, supporting object-oriented programming (OOP), structured exception handling, and first-class collection types like lists and dictionaries
+The language is designed for simplicity and extensibility, supporting object-oriented programming (OOP), structured exception handling, and first-class collection types like lists and dictionaries.

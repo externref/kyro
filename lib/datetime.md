@@ -7,13 +7,13 @@ This module contains high-level date and time manipulation utilities, extending 
 **Include using**
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 ```
 
 ### now
 
 ```kyro
-now() -> DateTime
+now()
 ```
 
 Returns a `DateTime` instance representing the current local date and time.
@@ -22,139 +22,143 @@ Returns a `DateTime` instance representing the current local date and time.
 * **Returns:** *(DateTime)* A `DateTime` object initialized with the current system time.
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 
-var current: Any = datetime.now();
-print(current); // e.g. "2023-10-27 14:30:00" (automatically invokes to_string / __str__)
+var current = datetime.now();
+echo current; // e.g. "2023-10-27 14:30:00"
 ```
 
 ### from_timestamp
 
 ```kyro
-from_timestamp(timestamp: Number) -> DateTime
+from_timestamp(timestamp)
 ```
 
-Constructs a `DateTime` object from a numeric Unix timestamp.
+Constructs a `DateTime` object from a numeric Unix timestamp. Throws a `ValueError` if the timestamp is negative.
 
 * **Parameters:**
     * `timestamp` *(Number)*: The numeric Unix epoch timestamp (seconds since 1970-01-01).
 * **Returns:** *(DateTime)* A new `DateTime` instance.
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 
-var dt: Any = datetime.from_timestamp(1698417000.0);
-print(dt.year); // 2023
+var dt = datetime.from_timestamp(1698417000.0);
+echo dt.year; // 2023
 ```
 
-### DateTime (Class)
+---
 
-The primary class representing a calendar date and time. Its initialization is driven internally by the class’s `__init__` constructor method.
+### TimeDelta (Class)
+
+Represents a duration or difference between two dates.
 
 #### Constructor
 
 ```kyro
-DateTime(year: Number, month: Number = 1, day: Number = 1, hour: Number = 0, minute: Number = 0, second: Number = 0)
+TimeDelta(days = 0, hours = 0, minutes = 0, seconds = 0)
 ```
 
-Constructs a new `DateTime` instance. Optional parameters default to their respective minimum bounds.
+Constructs a `TimeDelta` instance.
+
+```kyro
+var datetime = use("lib:datetime");
+
+var delta = datetime.TimeDelta(days = 7, hours = 2);
+echo delta.total_seconds(); // 612000
+```
+
+#### total_seconds
+
+```kyro
+total_seconds()
+```
+
+Returns the total duration converted into seconds.
+
+* **Returns:** *(Number)* Total duration in seconds.
+
+---
+
+### DateTime (Class)
+
+The primary class representing a calendar date and time. Throws `ValueError` if component values (month, day, hour, minute, second) are out of valid bounds.
+
+#### Constructor
+
+```kyro
+DateTime(year, month = 1, day = 1, hour = 0, minute = 0, second = 0)
+```
+
+Constructs a new `DateTime` instance.
 
 * **Parameters:**
     * `year` *(Number)*: The calendar year.
-    * `month` *(Number, optional)*: The month (1-12). Defaults to `1`.
-    * `day` *(Number, optional)*: The day of the month (1-31). Defaults to `1`.
-    * `hour` *(Number, optional)*: The hour (0-23). Defaults to `0`.
-    * `minute` *(Number, optional)*: The minute (0-59). Defaults to `0`.
-    * `second` *(Number, optional)*: The second (0-59). Defaults to `0`.
+    * `month` *(Number, optional)*: Month (1-12). Defaults to `1`.
+    * `day` *(Number, optional)*: Day of month (1-31). Defaults to `1`.
+    * `hour` *(Number, optional)*: Hour (0-23). Defaults to `0`.
+    * `minute` *(Number, optional)*: Minute (0-59). Defaults to `0`.
+    * `second` *(Number, optional)*: Second (0-59). Defaults to `0`.
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 
-// Using default parameters for month, day, hour, etc.
-var start_of_year: Any = datetime.DateTime(2024.0);
-print(start_of_year); // "2024-01-01 00:00:00"
+var start_of_year = datetime.DateTime(2024);
+echo start_of_year; // "2024-01-01 00:00:00"
 ```
 
-#### to_timestamp
+#### is_leap_year
 
 ```kyro
-to_timestamp() -> Number
+is_leap_year()
 ```
 
-Converts the `DateTime` instance into its numeric Unix timestamp representation.
+Checks if the `DateTime` instance falls within a leap year.
 
-* **Parameters:** None
-* **Returns:** *(Number)* The equivalent Unix epoch timestamp.
+* **Returns:** *(Bool)* `true` if a leap year, otherwise `false`.
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 
-var dt: Any = datetime.DateTime(2023.0, month = 10.0, day = 27.0);
-var ts: Number = dt.to_timestamp();
+var dt = datetime.DateTime(2024, 2, 29);
+echo dt.is_leap_year(); // true
 ```
 
-#### add_days
+#### __add__
 
 ```kyro
-add_days(days: Number) -> DateTime
+__add__(timedelta)
 ```
 
-Calculates a new `DateTime` adjusted by the specified number of days (can be positive or negative).
+Overloads the binary `+` operator to return a new `DateTime` instance shifted by a `TimeDelta` duration. Throws `TypeError` if operand is not a `TimeDelta`.
 
 * **Parameters:**
-    * `days` *(Number)*: The number of days to add.
-* **Returns:** *(DateTime)* A new `DateTime` instance representing the recalculated date.
+    * `timedelta` *(TimeDelta)*: A `TimeDelta` instance specifying the shift.
+* **Returns:** *(DateTime)* A recalculated `DateTime` instance.
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 
-var today: Any = datetime.now();
-var next_week: Any = today.add_days(7.0);
-print(next_week);
-```
+var now = datetime.now();
+var delta = datetime.TimeDelta(days = 7);
 
-#### format
-
-```kyro
-format(format_str: String = "%Y-%m-%d %H:%M:%S") -> String
-```
-
-Formats the `DateTime` values as a string based on the provided format specifiers.
-
-Supported format specifiers:
-* `%Y` - Four-digit year
-* `%m` - Two-digit month
-* `%d` - Two-digit day
-* `%H` - Two-digit hour
-* `%M` - Two-digit minute
-* `%S` - Two-digit second
-
-* **Parameters:**
-    * `format_str` *(String, optional)*: The formatting template. Defaults to `"%Y-%m-%d %H:%M:%S"`.
-* **Returns:** *(String)* The formatted date-time string.
-
-```kyro
-var datetime: Any = use("lib:datetime");
-
-var today: Any = datetime.now();
-var date_only: String = today.format("%d/%m/%Y");
-print(date_only); // e.g. "27/10/2023"
+var next_week = now + delta; // Overloaded + operator
+echo next_week;
 ```
 
 #### __str__
 
 ```kyro
-__str__() -> String
+__str__()
 ```
 
-Returns the standard string representation of the `DateTime` instance formatted as `"%Y-%m-%d %H:%M:%S"`. This method is called automatically by global output functions like `print` and `println`.
+Returns the standard string representation formatted as `"%Y-%m-%d %H:%M:%S"`.
 
-* **Parameters:** None
 * **Returns:** *(String)* The formatted string.
 
 ```kyro
-var datetime: Any = use("lib:datetime");
+var datetime = use("lib:datetime");
 
-var dt: Any = datetime.DateTime(2024.0, month = 5.0, day = 15.0, hour = 9.0);
-print(dt); // "2024-05-15 09:00:00"
+var dt = datetime.DateTime(2024, month = 5, day = 15, hour = 9);
+echo dt; // "2024-05-15 09:00:00"
 ```

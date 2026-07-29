@@ -4,25 +4,27 @@ title: lib modules
 
 ## library modules
 
-The `lib` module group consists of library files written in kyro itself, located inside the `$KYRO_HOME/lib` directory. 
+The `lib` module group consists of library files written in Kyro itself, located inside the `$KYRO_HOME/lib` directory. 
 
 These can be imported into your scripts using the `use` function with a `lib:<module name>` prefix and stored in a namespace.
 
 **Example**
-```javascript
-var math: Any = use("lib:math");
+```kyro
+var math = use("lib:math");
 ```
 
 !!! info "Quick Note:"
-    You can view a module's public functions and variables at runtime using the `dir` function.
+    You can view a module's public functions and variables at runtime using the `dir` function:
 
-        :::javascript
-        var json: Any = use("lib:json");
-
-        print(dir(json)); 
+        :::kyro
+        var json = use("lib:json");
+    
+        echo dir(json); 
+      
 
 ## index of `lib` modules
 
-* [lib:datetime](./datetime.md): extension for the [`std:time`](../std/time.md) module.
-* [lib:json](./json.md): module for encoding and decoding JSON data structures.
-* [lib:math](./math.md): mathematical constants and utility functions written in kyro.
+* [lib:datetime](./datetime.md): high-level object-oriented date and time utilities.
+* [lib:json](./json.md): encoder and decoder for JSON strings and files.
+* [lib:math](./math.md): mathematical constants and trigonometric functions.
+* [lib:path](./path.md): object-oriented path manipulation and filesystem utilities.
