@@ -1,14 +1,14 @@
 {
   "name": "kyro",
   "displayName": "kyro",
-  "description": "syntax highlighting for the kyro language",
+  "description": "syntax highlighting and validation for the kyro language",
   "version": "0.1.0",
   "publisher": "externref",
   "repository": {
     "url": "https://github.com/externref/kyro",
     "directory": "editors/vscode"
   },
-  "icon": "icon.png",
+  "icon": "assets/icon.png",
   "engines": {
     "vscode": "^1.60.0"
   },
@@ -20,8 +20,12 @@
       {
         "id": "kyro",
         "aliases": ["Kyro", "kyro"],
-        "extensions": [".kyro"],
-        "configuration": "./language.conf.json"
+        "extensions": [".kyro", ".ky"],
+        "configuration": "./language.conf.json",
+        "icon": {
+          "light": "./assets/icon-light.svg",
+          "dark": "./assets/icon-dark.svg"
+        }
       }
     ],
     "grammars": [

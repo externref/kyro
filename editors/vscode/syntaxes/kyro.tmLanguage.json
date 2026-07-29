@@ -36,6 +36,11 @@
     "strings": {
       "patterns": [
         {
+          "name": "string.quoted.triple.kyro",
+          "begin": "\"\"\"",
+          "end": "\"\"\""
+        },
+        {
           "name": "string.quoted.double.kyro",
           "begin": "\"",
           "end": "\"",
@@ -77,7 +82,7 @@
         },
         {
           "name": "storage.type.kyro",
-          "match": "\\b(fn|class|var)\\b"
+          "match": "\\b(fn|property|class|var)\\b"
         },
         {
           "name": "variable.language.kyro",
@@ -89,7 +94,7 @@
       "patterns": [
         {
           "name": "support.type.kyro",
-          "match": "\\b(Exception|ValueError|AttributeError|TypeError|IndexError|List|Dict|Number|String|Bool|Nil|Callable|Class|Any)\\b"
+          "match": "\\b(Object|Exception|ValueError|AttributeError|TypeError|IndexError|List|Dict|Number|String|Bool|Nil|Callable|Class)\\b"
         }
       ]
     },
@@ -113,7 +118,7 @@
       "patterns": [
         {
           "name": "keyword.operator.kyro",
-          "match": "->|[-+*/%=<>!&|^~]+"
+          "match": "\\|>|->|\\?|\\+=|-=|\\*=|/=|%=|[-+*/%=<>!&|^~]+"
         }
       ]
     }
