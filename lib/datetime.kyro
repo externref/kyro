@@ -1,92 +1,111 @@
 "High-level date and time utilities for Kyro.";
 
-fn date_to_epoch(year: Number, month: Number, day: Number, hour: Number, minute: Number, second: Number) {
-    var y: Number = year;
-    var m: Number = month;
-    if(m <= 2) {
-        y = y - 1;
-        m = m + 12;
+fn date_to_epoch(year, month, day, hour, minute, second) {
+    if (month < 1 or month > 12) {
+        throw ValueError("Invalid month '${month}': must be between 1 and 12.");
     }
-    var era: Number =(y / 400).floor();
-    if(y < 0) {
-        era =((y - 399) / 400).floor();
+    if (day < 1 or day > 31) {
+        throw ValueError("Invalid day '${day}': must be between 1 and 31.");
     }
-    var yoe: Number = y - era * 400;
-    var doy: Number =((153 *(m - 3) + 2) / 5).floor() + day - 1;
-    var doe: Number = yoe * 365 +(yoe / 4).floor() -(yoe / 100).floor() + doy;
-    var days: Number = era * 146097 + doe - 719468;
+    if (hour < 0 or hour > 23) {
+        throw ValueError("Invalid hour '${hour}': must be between 0 and 23.");
+    }
+    if (minute < 0 or minute > 59) {
+        throw ValueError("Invalid minute '${minute}': must be between 0 and 59.");
+    }
+    if (second < 0 or second > 59) {
+        throw ValueError("Invalid second '${second}': must be between 0 and 59.");
+    }
+
+    var y = year;
+    var m = month;
+    if (m <= 2) {
+        y -= 1;
+        m += 12;
+    }
+    var era = (y / 400).floor();
+    if (y < 0) {
+        era = ((y - 399) / 400).floor();
+    }
+    var yoe = y - era * 400;
+    var doy = ((153 * (m - 3) + 2) / 5).floor() + day - 1;
+    var doe = yoe * 365 + (yoe / 4).floor() - (yoe / 100).floor() + doy;
+    var days = era * 146097 + doe - 719468;
     return days * 86400 + hour * 3600 + minute * 60 + second;
 }
 
-fn epoch_to_date(timestamp: Number) {
-    var remaining_seconds: Number = timestamp % 86400;
-    var hour: Number =(remaining_seconds / 3600).floor();
-    var minute: Number =((remaining_seconds % 3600) / 60).floor();
-    var second: Number =(remaining_seconds % 60).floor();
-    var days: Number =(timestamp / 86400).floor() + 719468;
-    
-    var temp_days: Number = days;
+fn epoch_to_date(timestamp) {
+    if (timestamp < 0) {
+        throw ValueError("Timestamp cannot be negative.");
+    }
+
+    var remaining_seconds = timestamp % 86400;
+    var hour = (remaining_seconds / 3600).floor();
+    var minute = ((remaining_seconds % 3600) / 60).floor();
+    var second = (remaining_seconds % 60).floor();
+    var days = (timestamp / 86400).floor() + 719468;
+
+    var temp_days = days;
     if (days < 0) {
         temp_days = days - 146096;
     }
-    var era: Number = (temp_days / 146097).floor();
+    var era = (temp_days / 146097).floor();
 
-    var doe: Number =(days - era * 146097);
-    var yoe: Number =((doe -(doe / 1460).floor() +(doe / 36524).floor() -(doe /
-        146097).floor()) / 365).floor();
-    var y: Number = yoe + era * 400;
-    var doy: Number = doe -(365 * yoe +(yoe / 4).floor() -(yoe / 100).floor());
-    var mp: Number =((5 * doy + 2) / 153).floor();
-    var d: Number = doy -((153 * mp + 2) / 5).floor() + 1;
-    var m: Number = mp + 3;
-    if(mp >= 10) {
+    var doe = days - era * 146097;
+    var yoe = ((doe - (doe / 1460).floor() + (doe / 36524).floor() - (doe / 146097).floor()) / 365).floor();
+    var y = yoe + era * 400;
+    var doy = doe - (365 * yoe + (yoe / 4).floor() - (yoe / 100).floor());
+    var mp = ((5 * doy + 2) / 153).floor();
+    var d = doy - ((153 * mp + 2) / 5).floor() + 1;
+    var m = mp + 3;
+    if (mp >= 10) {
         m = mp - 9;
     }
-    var year: Number = y;
-    if(m <= 2) {
+    var year = y;
+    if (m <= 2) {
         year = y + 1;
     }
     return {
-        "year": year, 
-        "month": m, 
-        "day": d, 
-        "hour": hour, 
-        "minute": minute, 
+        "year": year,
+        "month": m,
+        "day": d,
+        "hour": hour,
+        "minute": minute,
         "second": second
-    }
-    ;
+    };
 }
 
 class TimeDelta {
-    // Declarations for strict instance attribute verification
-    var days: Number;
-    var hours: Number;
-    var minutes: Number;
-    var seconds: Number;
-
-    fn __init__(self, days: Number = 0, hours: Number = 0, minutes: Number = 0, seconds: Number = 0) {
+    fn __init__(self, days = 0, hours = 0, minutes = 0, seconds = 0) {
         self.days = days;
         self.hours = hours;
         self.minutes = minutes;
         self.seconds = seconds;
     }
-    
+
     fn total_seconds(self) {
-        return self.days * 86400 + self.hours * 3600 + self.minutes * 60 +
-            self.seconds;
+        return self.days * 86400 + self.hours * 3600 + self.minutes * 60 + self.seconds;
     }
 }
 
 class DateTime {
-    // Declarations for strict instance attribute verification
-    var year: Number;
-    var month: Number;
-    var day: Number;
-    var hour: Number;
-    var minute: Number;
-    var second: Number;
+    fn __init__(self, year, month = 1, day = 1, hour = 0, minute = 0, second = 0) {
+        if (month < 1 or month > 12) {
+            throw ValueError("Invalid month '${month}': must be between 1 and 12.");
+        }
+        if (day < 1 or day > 31) {
+            throw ValueError("Invalid day '${day}': must be between 1 and 31.");
+        }
+        if (hour < 0 or hour > 23) {
+            throw ValueError("Invalid hour '${hour}': must be between 0 and 23.");
+        }
+        if (minute < 0 or minute > 59) {
+            throw ValueError("Invalid minute '${minute}': must be between 0 and 59.");
+        }
+        if (second < 0 or second > 59) {
+            throw ValueError("Invalid second '${second}': must be between 0 and 59.");
+        }
 
-    fn __init__(self, year: Number, month: Number, day: Number, hour: Number = 0, minute: Number = 0, second: Number = 0) {
         self.year = year;
         self.month = month;
         self.day = day;
@@ -94,42 +113,54 @@ class DateTime {
         self.minute = minute;
         self.second = second;
     }
-    
+
     fn is_leap_year(self) {
-        var y: Number = self.year;
-        return(y % 4 == 0 and y % 100 != 0) or(y % 400 == 0);
+        var y = self.year;
+        return (y % 4 == 0 and y % 100 != 0) or (y % 400 == 0);
     }
-    
-    fn to_string(self) {
-        var pad: Callable = fn(val: Number) {
-            var s: String = val.to_string();
-            if(s.split("").len() < 2) {
+
+    fn __str__(self) {
+        var pad = fn(val) {
+            var s = "${val}";
+            if (s.len() < 2) {
                 return "0" + s;
             }
             return s;
-        }
-        ;
-        return self.year.to_string() + "-" + 
-        pad(self.month) + "-" + 
-        pad(self.day) + " " + 
-        pad(self.hour) + ":" + 
-        pad(self.minute) + ":" + 
-        pad(self.second);
+        };
+        return "${self.year}-${pad(self.month)}-${pad(self.day)} ${pad(self.hour)}:${pad(self.minute)}:${pad(self.second)}";
     }
-    
-    fn add(self, timedelta: TimeDelta) {
-        var current_epoch: Number = date_to_epoch(self.year, self.month, self.day,
-            self.hour, self.minute, self.second);
-        var new_epoch: Number = current_epoch + timedelta.total_seconds();
-        var dt: Dict = epoch_to_date(new_epoch);
-        return DateTime(dt["year"], dt["month"], dt["day"], dt["hour"],
-            dt["minute"], dt["second"]);
+
+    fn __add__(self, timedelta) {
+        if (!is_instance(timedelta, TimeDelta)) {
+            throw TypeError("Right-hand operand for '+' must be an instance of TimeDelta.");
+        }
+
+        var current_epoch = date_to_epoch(
+            self.year, self.month, self.day,
+            self.hour, self.minute, self.second
+        );
+        var new_epoch = current_epoch + timedelta.total_seconds();
+        var dt = epoch_to_date(new_epoch);
+        return DateTime(
+            dt["year"], dt["month"], dt["day"],
+            dt["hour"], dt["minute"], dt["second"]
+        );
     }
 }
 
 fn now() {
-    var t: time = use("std:time");
-    var n: Dict = t.now();
-    return DateTime(n["year"], n["month"], n["day"], n["hour"], n["minute"],
-        n["second"]);
+    var t = use("std:time");
+    var n = t.now();
+    return DateTime(
+        n["year"], n["month"], n["day"],
+        n["hour"], n["minute"], n["second"]
+    );
+}
+
+fn from_timestamp(ts) {
+    var dt = epoch_to_date(ts);
+    return DateTime(
+        dt["year"], dt["month"], dt["day"],
+        dt["hour"], dt["minute"], dt["second"]
+    );
 }

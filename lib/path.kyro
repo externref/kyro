@@ -1,0 +1,171 @@
+var fs = use("std:fs");
+
+class Path {
+    fn __init__(self, raw_path = ".") {
+        self.raw = is_instance(raw_path, Path) ? raw_path.raw : raw_path;
+        self.raw = self._normalize(self.raw);
+    }
+
+    fn _normalize(self, p) {
+        if (p == "" or p == nil) {
+            return ".";
+        }
+        var clean = p.replace("\\", "/");
+        while (clean.len() > 1 and clean.ends_with("/")) {
+            clean = clean[0:clean.len() - 1];
+        }
+        return clean;
+    }
+
+    fn __div__(self, other) {
+        var sub = is_instance(other, Path) ? other.raw : other;
+        if (self.raw == "." or self.raw == "") {
+            return Path(sub);
+        }
+        return Path(self.raw + "/" + sub);
+    }
+
+    fn __str__(self) {
+        return self.raw;
+    }
+
+    fn __eq__(self, other) {
+        if (is_instance(other, Path)) {
+            return self.raw == other.raw;
+        }
+        return self.raw == other;
+    }
+
+    property name(self) {
+        return fs.filename(self.raw);
+    }
+
+    property stem(self) {
+        var filename = self.name;
+        var idx = filename.index_of(".");
+        if (idx <= 0) {
+            return filename;
+        }
+        return filename[0:idx];
+    }
+
+    property extension(self) {
+        return fs.extension(self.raw);
+    }
+
+    property parent(self) {
+        return Path(fs.parent_dir(self.raw));
+    }
+
+    property size(self) {
+        return fs.file_size(self.raw);
+    }
+
+    property metadata(self) {
+        return fs.metadata(self.raw);
+    }
+
+    property modified_time(self) {
+        return fs.modified_time(self.raw);
+    }
+
+    fn exists(self) {
+        return fs.exists(self.raw);
+    }
+
+    fn is_file(self) {
+        return fs.is_file(self.raw);
+    }
+
+    fn is_dir(self) {
+        return fs.is_dir(self.raw);
+    }
+
+    fn is_absolute(self) {
+        return fs.is_absolute(self.raw);
+    }
+
+    fn absolute(self) {
+        return Path(fs.canonicalize(self.raw));
+    }
+
+    fn read_text(self) {
+        return fs.read_file(self.raw);
+    }
+
+    fn write_text(self, content = "") {
+        fs.write_file(self.raw, content);
+        return self;
+    }
+
+    fn append_text(self, content) {
+        fs.append_file(self.raw, content);
+        return self;
+    }
+
+    fn read_bytes(self) {
+        return fs.read_bytes(self.raw);
+    }
+
+    fn write_bytes(self, bytes_list) {
+        fs.write_bytes(self.raw, bytes_list);
+        return self;
+    }
+
+    fn copy_to(self, dest) {
+        var target = is_instance(dest, Path) ? dest.raw : dest;
+        fs.copy(self.raw, target);
+        return Path(target);
+    }
+
+    fn rename_to(self, new_path) {
+        var target = is_instance(new_path, Path) ? new_path.raw : new_path;
+        fs.rename(self.raw, target);
+        self.raw = self._normalize(target);
+        return self;
+    }
+
+    fn remove(self) {
+        fs.remove_file(self.raw);
+    }
+
+    fn create_dir(self, recursive = true) {
+        fs.create_dir(self.raw, recursive = recursive);
+        return self;
+    }
+
+    fn remove_dir(self, recursive = false) {
+        fs.remove_dir(self.raw, recursive = recursive);
+    }
+
+    fn read_dir(self) {
+        var entries = fs.read_dir(self.raw);
+        return [self / entry for var entry in entries];
+    }
+
+    fn glob(self, pattern) {
+        var entries = fs.read_dir(self.raw);
+        var matches = [];
+
+        if (pattern.starts_with("*.")) {
+            var ext = pattern[1:];
+            for (var entry in entries) {
+                if (entry.ends_with(ext)) {
+                    matches.push(self / entry);
+                }
+            }
+        } else if (pattern == "*") {
+            for (var entry in entries) {
+                matches.push(self / entry);
+            }
+        } else {
+            for (var entry in entries) {
+                if (entry.contains(pattern)) {
+                    matches.push(self / entry);
+                }
+            }
+        }
+
+        return matches;
+    }
+}
