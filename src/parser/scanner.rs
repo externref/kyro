@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::parser::tokens::{Literal, Token, TokenType};
 
 pub struct Scanner {
@@ -63,22 +41,53 @@ impl Scanner {
             '[' => self.add_token(TokenType::LeftBracket),
             ']' => self.add_token(TokenType::RightBracket),
             ':' => self.add_token(TokenType::Colon),
+            '?' => self.add_token(TokenType::Question),
             ',' => self.add_token(TokenType::Comma),
             '.' => self.add_token(TokenType::Dot),
             '-' => {
                 let t = if self.matches('>') {
                     TokenType::Arrow
+                } else if self.matches('=') {
+                    TokenType::MinusEqual
                 } else {
                     TokenType::Minus
                 };
                 self.add_token(t);
             }
-            '+' => self.add_token(TokenType::Plus),
+            '+' => {
+                let t = if self.matches('=') {
+                    TokenType::PlusEqual
+                } else {
+                    TokenType::Plus
+                };
+                self.add_token(t);
+            }
             ';' => self.add_token(TokenType::Semicolon),
-            '*' => self.add_token(TokenType::Star),
-            '%' => self.add_token(TokenType::Percent),
+            '*' => {
+                let t = if self.matches('=') {
+                    TokenType::StarEqual
+                } else {
+                    TokenType::Star
+                };
+                self.add_token(t);
+            }
+            '%' => {
+                let t = if self.matches('=') {
+                    TokenType::PercentEqual
+                } else {
+                    TokenType::Percent
+                };
+                self.add_token(t);
+            }
             '&' => self.add_token(TokenType::Ampersand),
-            '|' => self.add_token(TokenType::Pipe),
+            '|' => {
+                let t = if self.matches('>') {
+                    TokenType::PipeGreater
+                } else {
+                    TokenType::Pipe
+                };
+                self.add_token(t);
+            }
             '^' => self.add_token(TokenType::Caret),
             '~' => self.add_token(TokenType::Tilde),
 
@@ -127,6 +136,8 @@ impl Scanner {
                     while self.peek() != '\n' && !self.is_at_end() {
                         self.advance();
                     }
+                } else if self.matches('=') {
+                    self.add_token(TokenType::SlashEqual);
                 } else {
                     self.add_token(TokenType::Slash);
                 }
@@ -138,7 +149,15 @@ impl Scanner {
                 self.line += 1;
             }
 
-            '"' => self.string(),
+            '"' => {
+                if self.peek() == '"' && self.peek_next() == '"' {
+                    self.advance();
+                    self.advance();
+                    self.raw_string();
+                } else {
+                    self.string();
+                }
+            }
 
             _ => {
                 if Self::is_digit(c) {
@@ -153,6 +172,40 @@ impl Scanner {
         }
     }
 
+    fn peek_third(&self) -> char {
+        if self.current + 2 >= self.source.len() {
+            '\0'
+        } else {
+            self.source[self.current + 2]
+        }
+    }
+
+    fn raw_string(&mut self) {
+        let mut value = String::new();
+
+        while !(self.peek() == '"' && self.peek_next() == '"' && self.peek_third() == '"')
+            && !self.is_at_end()
+        {
+            let c = self.advance();
+            if c == '\n' {
+                self.line += 1;
+            }
+            value.push(c);
+        }
+
+        if self.is_at_end() {
+            self.error(self.line, "Unterminated multi-line raw string.", "\"\"\"");
+            return;
+        }
+
+        self.advance();
+        self.advance();
+        self.advance();
+
+        let text: String = self.source[self.start..self.current].iter().collect();
+        self.add_token_with_text(TokenType::String, text, Some(Literal::String(value)));
+    }
+
     fn identifier(&mut self) {
         while Self::is_alpha_numeric(self.peek()) {
             self.advance();
@@ -163,6 +216,17 @@ impl Scanner {
     }
 
     fn number(&mut self) {
+        if self.source[self.start] == '0' && (self.peek() == 'x' || self.peek() == 'X') {
+            self.advance(); // Consume 'x' or 'X'
+            while self.peek().is_ascii_hexdigit() {
+                self.advance();
+            }
+            let text: String = self.source[self.start..self.current].iter().collect();
+            let value = u32::from_str_radix(&text[2..], 16).unwrap_or(0) as f64;
+            self.add_token_with_text(TokenType::Number, text, Some(Literal::Number(value)));
+            return;
+        }
+
         while Self::is_digit(self.peek()) {
             self.advance();
         }
@@ -277,6 +341,7 @@ impl Scanner {
             "false" => Some(TokenType::False),
             "for" => Some(TokenType::For),
             "fn" => Some(TokenType::Fn),
+            "property" => Some(TokenType::Property),
             "if" => Some(TokenType::If),
             "in" => Some(TokenType::In),
             "nil" => Some(TokenType::Nil),

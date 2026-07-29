@@ -1,27 +1,5 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::parser::{
-    stmt::{Parameter, Stmt, TypeSign},
+    stmt::{Parameter, Stmt},
     tokens::{Literal, Token},
 };
 
@@ -38,6 +16,11 @@ pub enum Expr {
         value: Box<Expr>,
         id: usize,
     },
+    MultiAssign {
+        targets: Vec<Expr>,
+        values: Vec<Expr>,
+        id: usize,
+    },
     Binary {
         left: Box<Expr>,
         operator: Token,
@@ -51,6 +34,12 @@ pub enum Expr {
         left: Box<Expr>,
         operator: Token,
         right: Box<Expr>,
+    },
+    Ternary {
+        condition: Box<Expr>,
+        then_branch: Box<Expr>,
+        else_branch: Box<Expr>,
+        id: usize,
     },
     Call {
         callee: Box<Expr>,
@@ -85,6 +74,13 @@ pub enum Expr {
         elements: Vec<Expr>,
         id: usize,
     },
+    ListComprehension {
+        element: Box<Expr>,
+        var_name: Token,
+        collection: Box<Expr>,
+        guard: Option<Box<Expr>>,
+        id: usize,
+    },
     Dict {
         entries: Vec<(Expr, Expr)>,
         id: usize,
@@ -102,13 +98,18 @@ pub enum Expr {
         paren: Token,
         id: usize,
     },
+    Slice {
+        start: Option<Box<Expr>>,
+        end: Option<Box<Expr>>,
+        step: Option<Box<Expr>>,
+        id: usize,
+    },
     Interpolate {
         parts: Vec<Expr>,
         id: usize,
     },
     Lambda {
         params: Vec<Parameter>,
-        r#type: Option<TypeSign>,
         body: Vec<Stmt>,
         id: usize,
     },
@@ -121,13 +122,29 @@ pub trait ExprVisitor<T> {
     fn visit_unary(&mut self, operator: &Token, right: &Expr) -> T;
     fn visit_variable(&mut self, name: &Token, id: usize) -> T;
     fn visit_assign(&mut self, name: &Token, value: &Expr, id: usize) -> T;
+    fn visit_multi_assign(&mut self, targets: &[Expr], values: &[Expr], id: usize) -> T;
     fn visit_logical(&mut self, left: &Expr, operator: &Token, right: &Expr) -> T;
+    fn visit_ternary(
+        &mut self,
+        condition: &Expr,
+        then_branch: &Expr,
+        else_branch: &Expr,
+        id: usize,
+    ) -> T;
     fn visit_call(&mut self, callee: &Expr, paren: &Token, arguments: &[Argument]) -> T;
     fn visit_get(&mut self, object: &Expr, name: &Token) -> T;
     fn visit_set(&mut self, object: &Expr, name: &Token, value: &Expr) -> T;
     fn visit_this(&mut self, keyword: &Token, id: usize) -> T;
     fn visit_super(&mut self, keyword: &Token, method: &Token, id: usize) -> T;
     fn visit_list(&mut self, elements: &[Expr], id: usize) -> T;
+    fn visit_list_comprehension(
+        &mut self,
+        element: &Expr,
+        var_name: &Token,
+        collection: &Expr,
+        guard: &Option<Box<Expr>>,
+        id: usize,
+    ) -> T;
     fn visit_dict(&mut self, entries: &[(Expr, Expr)], id: usize) -> T;
     fn visit_subscript(&mut self, object: &Expr, index: &Expr, paren: &Token, id: usize) -> T;
     fn visit_subscript_assign(
@@ -138,14 +155,15 @@ pub trait ExprVisitor<T> {
         paren: &Token,
         id: usize,
     ) -> T;
-    fn visit_interpolate(&mut self, parts: &[Expr], id: usize) -> T;
-    fn visit_lambda(
+    fn visit_slice(
         &mut self,
-        params: &[Parameter],
-        return_type: &Option<TypeSign>,
-        body: &[Stmt],
+        start: &Option<Box<Expr>>,
+        end: &Option<Box<Expr>>,
+        step: &Option<Box<Expr>>,
         id: usize,
     ) -> T;
+    fn visit_interpolate(&mut self, parts: &[Expr], id: usize) -> T;
+    fn visit_lambda(&mut self, params: &[Parameter], body: &[Stmt], id: usize) -> T;
 }
 
 impl Expr {
@@ -159,19 +177,27 @@ impl Expr {
                 operator,
                 right,
             } => visitor.visit_binary(left, operator, right),
-
             Expr::Grouping(expr) => visitor.visit_grouping(expr),
-
             Expr::Literal(value) => visitor.visit_literal(value),
-
             Expr::Unary { operator, right } => visitor.visit_unary(operator, right),
             Expr::Variable { name, id } => visitor.visit_variable(name, *id),
             Expr::Assign { name, value, id } => visitor.visit_assign(name, value, *id),
+            Expr::MultiAssign {
+                targets,
+                values,
+                id,
+            } => visitor.visit_multi_assign(targets, values, *id),
             Expr::Logical {
                 left,
                 operator,
                 right,
             } => visitor.visit_logical(left, operator, right),
+            Expr::Ternary {
+                condition,
+                then_branch,
+                else_branch,
+                id,
+            } => visitor.visit_ternary(condition, then_branch, else_branch, *id),
             Expr::Call {
                 callee,
                 paren,
@@ -190,6 +216,13 @@ impl Expr {
                 id,
             } => visitor.visit_super(keyword, method, *id),
             Expr::List { elements, id } => visitor.visit_list(elements, *id),
+            Expr::ListComprehension {
+                element,
+                var_name,
+                collection,
+                guard,
+                id,
+            } => visitor.visit_list_comprehension(element, var_name, collection, guard, *id),
             Expr::Dict { entries, id } => visitor.visit_dict(entries, *id),
             Expr::Subscript {
                 object,
@@ -204,13 +237,14 @@ impl Expr {
                 paren,
                 id,
             } => visitor.visit_subscript_assign(object, index, value, paren, *id),
-            Expr::Interpolate { parts, id } => visitor.visit_interpolate(parts, *id),
-            Expr::Lambda {
-                params,
-                r#type,
-                body,
+            Expr::Slice {
+                start,
+                end,
+                step,
                 id,
-            } => visitor.visit_lambda(params, r#type, body, *id),
+            } => visitor.visit_slice(start, end, step, *id),
+            Expr::Interpolate { parts, id } => visitor.visit_interpolate(parts, *id),
+            Expr::Lambda { params, body, id } => visitor.visit_lambda(params, body, *id),
         }
     }
 }

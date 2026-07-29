@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::{
     interpreter::interpreter::Interpreter,
     parser::{
@@ -80,11 +58,7 @@ impl<'a> Resolver<'a> {
                 self.resolve_block(statements);
                 self.end_scope();
             }
-            Stmt::Var {
-                name,
-                r#type: _,
-                initializer,
-            } => {
+            Stmt::Var { name, initializer } => {
                 self.declare(name);
                 if let Some(init) = initializer {
                     self.resolve_expr(init);
@@ -105,10 +79,14 @@ impl<'a> Resolver<'a> {
             Stmt::Function {
                 name,
                 params,
-                return_type: _,
                 body,
                 doc: _,
+                is_property: _,
+                decorators,
             } => {
+                for dec in decorators {
+                    self.resolve_expr(dec);
+                }
                 self.declare(name);
                 self.define(name);
                 self.resolve_function(params, body, FunctionType::Function);
@@ -174,7 +152,6 @@ impl<'a> Resolver<'a> {
             }
             Stmt::ForIn {
                 var_name,
-                r#type: _,
                 collection,
                 body,
             } => {
@@ -203,7 +180,7 @@ impl<'a> Resolver<'a> {
             }
             Stmt::Class {
                 name,
-                super_class,
+                super_classes,
                 methods,
                 class_variables,
                 doc: _,
@@ -214,23 +191,26 @@ impl<'a> Resolver<'a> {
                 self.declare(name);
                 self.define(name);
 
-                if let Some(super_expr) = super_class {
-                    if let Expr::Variable {
-                        name: super_name, ..
-                    } = super_expr
-                    {
-                        if name.lexeme == super_name.lexeme {
-                            self.error(super_name, "A class can't inherit from itself.");
-                        }
-                    }
-
+                if !super_classes.is_empty() {
                     self.current_class = ClassType::Subclass;
-                    self.resolve_expr(super_expr);
-
-                    self.begin_scope();
-                    if let Some(scope) = self.scopes.last_mut() {
-                        scope.insert("super".to_string(), true);
+                    for super_expr in super_classes {
+                        if let Expr::Variable {
+                            name: super_name, ..
+                        } = super_expr
+                        {
+                            if name.lexeme == super_name.lexeme {
+                                self.error(super_name, "A class can't inherit from itself.");
+                            }
+                        }
+                        self.resolve_expr(super_expr);
                     }
+                } else if name.lexeme != "Object" {
+                    self.current_class = ClassType::Subclass;
+                }
+
+                self.begin_scope();
+                if let Some(scope) = self.scopes.last_mut() {
+                    scope.insert("super".to_string(), true);
                 }
 
                 self.begin_scope();
@@ -240,9 +220,8 @@ impl<'a> Resolver<'a> {
 
                 for var_stmt in class_variables {
                     if let Stmt::Var {
-                        name: _,
-                        r#type: _,
                         initializer: Some(init),
+                        ..
                     } = var_stmt
                     {
                         self.resolve_expr(init);
@@ -254,10 +233,14 @@ impl<'a> Resolver<'a> {
                         name: mname,
                         params,
                         body,
-                        return_type: None,
                         doc: _,
+                        is_property: _,
+                        decorators,
                     } = method
                     {
+                        for dec in decorators {
+                            self.resolve_expr(dec);
+                        }
                         let declaration_type = if mname.lexeme == "__init__" {
                             FunctionType::Initializer
                         } else {
@@ -268,10 +251,7 @@ impl<'a> Resolver<'a> {
                 }
 
                 self.end_scope();
-
-                if super_class.is_some() {
-                    self.end_scope();
-                }
+                self.end_scope();
 
                 self.current_class = enclosing_class;
             }
@@ -288,8 +268,6 @@ impl<'a> Resolver<'a> {
                 self.resolve_stmt(catch_branch);
                 self.end_scope();
             }
-            #[allow(unreachable_patterns)]
-            Stmt::TryCatch { .. } => unreachable!(),
             Stmt::Throw { keyword: _, value } => {
                 self.resolve_expr(value);
             }
@@ -382,6 +360,15 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
         self.resolve_local(name, id);
     }
 
+    fn visit_multi_assign(&mut self, targets: &[Expr], values: &[Expr], _id: usize) {
+        for val in values {
+            self.resolve_expr(val);
+        }
+        for target in targets {
+            self.resolve_expr(target);
+        }
+    }
+
     fn visit_binary(&mut self, left: &Expr, _operator: &Token, right: &Expr) {
         self.resolve_expr(left);
         self.resolve_expr(right);
@@ -408,6 +395,18 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
         self.resolve_expr(right);
     }
 
+    fn visit_ternary(
+        &mut self,
+        condition: &Expr,
+        then_branch: &Expr,
+        else_branch: &Expr,
+        _id: usize,
+    ) {
+        self.resolve_expr(condition);
+        self.resolve_expr(then_branch);
+        self.resolve_expr(else_branch);
+    }
+
     fn visit_unary(&mut self, _operator: &Token, right: &Expr) {
         self.resolve_expr(right);
     }
@@ -432,8 +431,7 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
     fn visit_super(&mut self, keyword: &Token, _method: &Token, id: usize) {
         if self.current_class == ClassType::None {
             self.error(keyword, "Can't use 'super' outside of a class.");
-        } else if self.current_class != ClassType::Subclass {
-            self.error(keyword, "Can't use 'super' in a class with no superclass.");
+            return;
         }
         self.resolve_local(keyword, id);
     }
@@ -442,6 +440,25 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
         for element in elements {
             self.resolve_expr(element);
         }
+    }
+
+    fn visit_list_comprehension(
+        &mut self,
+        element: &Expr,
+        var_name: &Token,
+        collection: &Expr,
+        guard: &Option<Box<Expr>>,
+        _id: usize,
+    ) {
+        self.resolve_expr(collection);
+        self.begin_scope();
+        self.declare(var_name);
+        self.define(var_name);
+        if let Some(g) = guard {
+            self.resolve_expr(g);
+        }
+        self.resolve_expr(element);
+        self.end_scope();
     }
 
     fn visit_dict(&mut self, entries: &[(Expr, Expr)], _id: usize) {
@@ -463,10 +480,28 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
         value: &Expr,
         _paren: &Token,
         _id: usize,
-    ) {
+    ) -> () {
         self.resolve_expr(object);
         self.resolve_expr(index);
         self.resolve_expr(value);
+    }
+
+    fn visit_slice(
+        &mut self,
+        start: &Option<Box<Expr>>,
+        end: &Option<Box<Expr>>,
+        step: &Option<Box<Expr>>,
+        _id: usize,
+    ) {
+        if let Some(s) = start {
+            self.resolve_expr(s);
+        }
+        if let Some(e) = end {
+            self.resolve_expr(e);
+        }
+        if let Some(st) = step {
+            self.resolve_expr(st);
+        }
     }
 
     fn visit_interpolate(&mut self, parts: &[Expr], _id: usize) {
@@ -475,13 +510,7 @@ impl<'a> ExprVisitor<()> for Resolver<'a> {
         }
     }
 
-    fn visit_lambda(
-        &mut self,
-        params: &[Parameter],
-        _return_type: &Option<crate::parser::stmt::TypeSign>,
-        body: &[Stmt],
-        _id: usize,
-    ) {
+    fn visit_lambda(&mut self, params: &[Parameter], body: &[Stmt], _id: usize) {
         self.resolve_function(params, body, FunctionType::Function);
     }
 }
