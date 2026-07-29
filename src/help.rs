@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::kyro::Kyro;
 use std::fmt::Write as _;
 
@@ -54,13 +32,11 @@ pub fn print_help() {
     println!(
         "  \x1b[1minit\x1b[0m    creates a standard directory layout with a default 'main.kyro'"
     );
-    println!(
-        "  \x1b[1mfmt\x1b[0m     formats the current directory's kyro source files (not implemented)."
-    );
+    println!("  \x1b[1mfmt\x1b[0m     formats the current directory's kyro source files.");
 }
 
 pub fn init_project() -> std::io::Result<()> {
-    let default_main = r#"var io: Any = use("std:io");
+    let default_main = r#"var io = use("std:io");
 
 fn main() {
     io.println("hello, world!");
@@ -107,7 +83,7 @@ pub fn format_code(specific_file: Option<&str>) -> std::io::Result<()> {
 
     let mut script = String::new();
     script.push_str(FORMATTER_SRC);
-    script.push_str("\n\nvar io: Any = use(\"std:io\");\n");
+    script.push_str("\n\nvar io = use(\"std:io\");\n");
 
     for file in &files {
         let _ = writeln!(script, "io.println(\"formatting {file}...\");");
