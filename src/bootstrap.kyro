@@ -1,0 +1,29 @@
+class Object {
+    fn __str__(self) {
+        return "<instance " + self.__class__.__name__ + ">";
+    }
+}
+
+class Exception < Object {
+    fn __init__(self, message = "") {
+        self.message = message;
+    }
+
+    fn __str__(self) {
+        return self.__class__.__name__ + ": " + self.message;
+    }
+}
+
+class ValueError < Exception {}
+class AttributeError < Exception {}
+class TypeError < Exception {}
+class IndexError < Exception {}
+
+class List < Object {}
+class Dict < Object {}
+class Number < Object {}
+class String < Object {}
+class Bool < Object {}
+class Nil < Object {}
+class Callable < Object {}
+class Class < Object {}
