@@ -2,18 +2,20 @@
 title: time
 ---
 
-This module contains functions for working with time and date values.
+This module contains functions for working with time, benchmarks, and date values.
 
 **Include using**
 
 ```kyro
-var time: time = use("std:time");
+var time = use("std:time");
 ```
+
+---
 
 ### clock
 
 ```kyro
-clock() -> Number
+clock()
 ```
 
 Returns the current Unix timestamp as a number representing the number of seconds elapsed since January 1, 1970 (UTC).
@@ -22,49 +24,65 @@ Returns the current Unix timestamp as a number representing the number of second
 * **Returns:** *(Number)* The current Unix timestamp in seconds.
 
 ```kyro
-var time: time = use("std:time");
+var time = use("std:time");
 
-var ts: Number = time.clock();
-print(ts);
+var ts = time.clock();
+echo ts;
 ```
+
+---
+
+### clock_ms
+
+```kyro
+clock_ms()
+```
+
+Returns the current Unix timestamp in high-precision milliseconds.
+
+* **Parameters:** None
+* **Returns:** *(Number)* The current Unix timestamp in milliseconds.
+
+```kyro
+var time = use("std:time");
+
+var ms = time.clock_ms();
+echo ms; // e.g. 1698421500123
+```
+
+---
 
 ### now
 
 ```kyro
-now() -> Dict
+now()
 ```
 
-Returns the current date and time as a dictionary containing the fields `year`, `month`, `day`, `hour`, `minute`, and `second`.
+Returns the current date and time as a dictionary containing `year`, `month`, `day`, `hour`, `minute`, and `second`.
 
 * **Parameters:** None
-* **Returns:** *(Dict)* A dictionary containing calendar and time components:
-    * `year`: The current year as a number.
-    * `month`: The current month (1-12) as a number.
-    * `day`: The current day of the month (1-31) as a number.
-    * `hour`: The current hour (0-23) as a number.
-    * `minute`: The current minute (0-59) as a number.
-    * `second`: The current second (0-59) as a number.
+* **Returns:** *(Dict)* A dictionary containing calendar components.
 
 ```kyro
-var time: time = use("std:time");
+var time = use("std:time");
 
-var now: Dict = time.now();
-
-print(now["year"]);
-print(now["month"]);
-print(now["day"]);
+var current_time = time.now();
+echo current_time["year"];
+echo current_time["month"];
+echo current_time["day"];
 ```
+
+---
 
 ### format
 
 ```kyro
-format(timestamp: Number = clock(), format: String = "%Y-%m-%d %H:%M:%S") -> String
+format(timestamp = clock(), format = "%Y-%m-%d %H:%M:%S")
 ```
 
-Formats a Unix timestamp using a format string.
+Formats a Unix timestamp using a template format string. Throws `TypeError` if parameters are invalid.
 
 Supported format specifiers:
-
 * `%Y` - four-digit year
 * `%m` - two-digit month
 * `%d` - two-digit day
@@ -72,40 +90,77 @@ Supported format specifiers:
 * `%M` - two-digit minute
 * `%S` - two-digit second
 
-* **Parameters:**
-    * `timestamp` *(Number, optional)*: The Unix timestamp (in seconds) to format. Defaults to the current system timestamp returned by `clock()`.
-    * `format` *(String, optional)*: The template string containing the format specifiers. Defaults to `"%Y-%m-%d %H:%M:%S"`.
-* **Returns:** *(String)* The formatted date and time string.
+```kyro
+var time = use("std:time");
+
+echo time.format(); // "2023-10-27 15:45:00"
+echo time.format(1698421500.0, format = "%d/%m/%Y"); // "27/10/2023"
+```
+
+---
+
+### is_leap_year
 
 ```kyro
-var time: time = use("std:time");
-
-// Formats the current time using default formatting (omitting both parameters)
-var current_formatted: String = time.format();
-print(current_formatted); // e.g. "2023-10-27 15:45:00"
-
-// Formats a custom timestamp with a custom format
-var custom_date: String = time.format(1698421500.0, format = "%d/%m/%Y");
-print(custom_date); // "27/10/2023"
+is_leap_year(year)
 ```
+
+Checks if a given calendar year is a leap year. Throws `TypeError` if `year` is not a number.
+
+* **Parameters:**
+    * `year` *(Number)*: The four-digit year to check.
+* **Returns:** *(Bool)* `true` if a leap year, otherwise `false`.
+
+```kyro
+var time = use("std:time");
+
+echo time.is_leap_year(2024); // true
+echo time.is_leap_year(2023); // false
+```
+
+---
+
+### time_execution
+
+```kyro
+time_execution(func)
+```
+
+Measures the execution time of a callback function and returns the duration in milliseconds. Throws `TypeError` if `func` is not callable.
+
+* **Parameters:**
+    * `func` *(Callable)*: The function to benchmark.
+* **Returns:** *(Number)* Execution duration in milliseconds.
+
+```kyro
+var time = use("std:time");
+
+fn heavy_task() {
+    for (var i = 0; i < 100000; i += 1) {}
+}
+
+var duration_ms = time.time_execution(heavy_task);
+echo "Elapsed: ${duration_ms} ms";
+```
+
+---
 
 ### sleep
 
 ```kyro
-sleep(ms: Number) -> Nil
+sleep(ms)
 ```
 
-Pauses execution of the current thread for the specified duration of milliseconds.
+Pauses execution of the current thread for the specified duration in milliseconds. Throws `ValueError` if `ms` is negative.
 
 * **Parameters:**
-    * `ms` *(Number)*: The number of milliseconds to sleep. Must be a positive value.
+    * `ms` *(Number)*: Milliseconds to sleep.
 * **Returns:** *(Nil)*
 
 ```kyro
-var time: time = use("std:time");
+var time = use("std:time");
 
-print("waiting...");
-// Pause execution for 1.5 seconds (1500 milliseconds)
-time.sleep(1500.0);
-print("done!");
+echo "waiting...";
+time.sleep(1500); // Sleep for 1.5 seconds
+echo "done!";
 ```

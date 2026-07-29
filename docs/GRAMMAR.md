@@ -9,93 +9,94 @@ This document defines the formal syntactic grammar of the Kyro language using a 
 Kyro keywords are reserved and cannot be used as identifiers.
 
 ```text
-keyword     -> "and" | "class" | "else" | "false" | "fn" | "for" 
-             | "if" | "in" | "nil" | "or" | "echo" | "return" 
+keyword     -> "and" | "class" | "else" | "false" | "fn" | "property" 
+             | "for" | "if" | "in" | "nil" | "or" | "echo" | "return" 
              | "super" | "self" | "true" | "var" | "while" 
              | "try" | "catch" | "throw" | "break" | "continue"
 
-symbol      -> "(" | ")" | "{" | "}" | "[" | "]" | ":" | "," 
+symbol      -> "(" | ")" | "{" | "}" | "[" | "]" | ":" | "?" | "," 
              | "." | "-" | "+" | ";" | "/" | "*" | "%" | "!" 
-             | "!=" | "=" | "==" | "<" | "<=" | ">" | ">=" | "&" 
-             | "|" | "^" | "~" | "<<" | ">>" | "->"
-```
-
----
-
-## Type Signatures
-
-Type signatures are strictly annotated for variables, parameters, and return bounds.
-
-```text
-typesign    -> single_type ( "|" single_type )*
-single_type -> identifier ( "<" typesign ( "," typesign )* ">" )?
+             | "!=" | "=" | "==" | "+=" | "-=" | "*=" | "/=" | "%="
+             | "<" | "<=" | ">" | ">=" | "&" | "|" | "^" | "~" | "<<" | ">>"
 ```
 
 ---
 
 ## Program and Declarations
 
-A Kyro program is a sequence of declarations executed from top to bottom.
+A Kyro program is a sequence of declarations executed dynamically from top to bottom.
 
 ```text
 program     -> declaration* eof
-declaration -> classdecl | fundecl | vardecl | statement
+declaration -> classdecl | propdecl | fundecl | vardecl | statement
 ```
 
 ### Class Declaration
-Defines a class. Class bodies strictly support static class variables and methods prefixed with `fn`. Subclassing is represented using `<`.
+Defines a class. Class bodies support class variables, methods (`fn`), and property getters (`property`). Multiple inheritance is supported by separating parent classes with commas (`< Parent1, Parent2`). If no superclass is specified, classes implicitly inherit from `Object`.
+
 ```text
-classdecl   -> "class" identifier ( "<" identifier )? "{" ( vardecl | "fn" fundecl )* "}"
+classdecl   -> "class" identifier ( "<" identifier ( "," identifier )* )? "{" ( vardecl | methoddecl )* "}"
+methoddecl  -> ( "fn" | "property" ) fundecl
 ```
 ```kyro
-class Pastry {
-  // Strict attribute declarations required for instance fields
-  var flavour: String;
-
-  fn __init__(self, flavour: String) {
-    self.flavour = flavour;
-  }
+class Flyer {
+  fn fly(self) { return "flying"; }
 }
 
-class Doughnut < Pastry {}
+class Swimmer {
+  fn swim(self) { return "swimming"; }
+}
+
+// Multiple Inheritance
+class Duck < Flyer, Swimmer {}
 ```
 
-### Function Declaration
-Defines a named block of code that can accept typed parameters and optionally declare return data types using the arrow (`->`) operator.
+### Function and Property Declarations
+Defines a named callable block (`fn`) or a getter property (`property`) that auto-evaluates on access without parentheses.
+
 ```text
-fundecl     -> identifier "(" parameters? ")" ( "->" typesign )? block
+fundecl     -> identifier "(" parameters? ")" block
+propdecl    -> "property" fundecl
 parameters  -> parameter ( "," parameter )*
-parameter   -> ( identifier | "self" ) ( ":" typesign )? ( "=" expression )?
+parameter   -> ( identifier | "self" ) ( "=" expression )?
 ```
 ```kyro
-fn multiply(x: Number, y: Number = 2.0) -> Number {
+fn multiply(x, y = 2.0) {
   return x * y;
 }
+
+property is_ready() {
+  return true;
+}
+
+echo is_ready; // Auto-executes getter
 ```
 
 ### Variable Declaration
-Declares a strictly typed variable (with mandatory `: Type` signature) or binds values using sequence destructuring.
+Declares variables dynamically, supports multi-variable declarations, and binds values using list/dictionary destructuring.
+
 ```text
-vardecl     -> "var" identifier ":" typesign ( "=" expression )? ";"
+vardecl     -> "var" identifier ( "," identifier )* ( "=" expression ( "," expression )* )? ";"
              | "var" "[" identifier ( "," identifier )* "]" "=" expression ";"
              | "var" "{" identifier ( "," identifier )* "}" "=" expression ";"
 ```
 ```kyro
-var x: Number = 10.0;
-var [first, second]: Any = ["apple", "banana"];
-var { name, role }: Any = { "name": "bob", "role": "dev" };
+var x = 10.0;
+var a, b = 1, 2;
+var [first, second] = ["apple", "banana"];
+var { name, role } = { "name": "bob", "role": "dev" };
 ```
 
 ---
 
 ## Statements
 
-Statements represent actions that do not produce values.
+Statements represent execution units that do not evaluate to values.
 
 ```text
 statement   -> exprstmt | echostmt | block | ifstmt | whilestmt 
              | forstmt | forinstmt | returnstmt | trycatchstmt 
-             | throwstmt
+             | throwstmt | breakstmt | continuestmt
 ```
 
 ### Expression Statement
@@ -104,7 +105,7 @@ Evaluates an expression and discards the result.
 exprstmt    -> expression ";"
 ```
 ```kyro
-math.square(5.0);
+list.push(5.0);
 ```
 
 ### Echo Statement
@@ -123,13 +124,13 @@ block       -> "{" declaration* "}"
 ```
 ```kyro
 {
-  var local: String = "nested";
+  var local = "nested";
   echo local;
 }
 ```
 
 ### If Statement
-Conditional execution.
+Conditional branching execution.
 ```text
 ifstmt      -> "if" "(" expression ")" statement ( "else" statement )?
 ```
@@ -153,27 +154,27 @@ while (x > 0.0) {
 ```
 
 ### For Statement
-A loop construct containing a strictly typed initializer, condition, and increment expression.
+A loop construct containing an initializer, condition, and increment expression.
 ```text
 forstmt     -> "for" "(" ( vardecl | exprstmt | ";" )
                          expression? ";"
                          expression? ")" statement
 ```
 ```kyro
-for (var i: Number = 0; i < 5.0; i = i + 1.0) {
+for (var i = 0; i < 5.0; i += 1) {
   echo i;
 }
 ```
 
 ### For-In Statement
-Loops over elements of lists, keys of dictionaries, or custom iterators. The iteration variable requires a type annotation.
+Loops over elements of lists, keys of dictionaries, or custom iterators implementing `__next__`.
 ```text
-forinstmt   -> "for" "(" "var" identifier ":" typesign "in" expression ")" statement
+forinstmt   -> "for" "(" "var" identifier "in" expression ")" statement
 ```
 ```kyro
-var list: List<String> = ["a", "b", "c"];
-for (var val: String in list) {
-  print(val);
+var list = ["a", "b", "c"];
+for (var val in list) {
+  echo val;
 }
 ```
 
@@ -193,7 +194,7 @@ trycatchstmt -> "try" block "catch" "(" identifier ")" block
 ```
 ```kyro
 try {
-  var value: Any = list[10.0];
+  var value = list[10.0];
 } catch (err) {
   echo "failed: " + err.message;
 }
@@ -218,17 +219,31 @@ Expressions evaluate to a single runtime value.
 expression  -> assignment
 ```
 
-### Assignment
-Assigns a value to a strictly declared variable, a defined instance property, or a subscript collection index.
+### Assignment & Swapping
+Assigns single or multiple values to variables, instance properties (invoking `__setattribute__`), or subscript indices (invoking `__setitem__`). Supports atomic variable swapping and compound assignment operators (`+=`, `-=`, `*=`, `/=`, `%=`).
+
 ```text
-assignment  -> ( call "." )? identifier "=" assignment
-             | call "[" expression "]" "=" assignment
-             | logic_or
+assignment  -> target ( "," target )* "=" expression ( "," expression )*
+             | target ( "+=" | "-=" | "*=" | "/=" | "%=" ) assignment
+             | ternary
+
+target      -> identifier | call "." identifier | call "[" expression "]"
 ```
 ```kyro
 name = "bob";
-instance.field = 42.0;
-list[2.0] = "mutated";
+a, b = b, a; // Atomic variable swap!
+x += 5;      // Compound addition
+list[2] = "mutated";
+```
+
+### Ternary Operator
+Inline conditional expression evaluating to the `then` branch if truthy, otherwise the `else` branch.
+
+```text
+ternary     -> logic_or ( "?" expression ":" expression )?
+```
+```kyro
+var status = age >= 18 ? "adult" : "minor";
 ```
 
 ### Logic OR
@@ -250,34 +265,34 @@ is_valid and x > 0.0;
 ```
 
 ### Bitwise OR
-Computes bitwise OR on numerical operands.
+Computes bitwise OR on numerical operands (invokes `__or__` on instances).
 ```text
 bitwise_or  -> bitwise_xor ( "|" bitwise_xor )*
 ```
 ```kyro
-var flags: Number = status | 4.0;
+var flags = status | 4.0;
 ```
 
 ### Bitwise XOR
-Computes bitwise XOR on numerical operands.
+Computes bitwise XOR on numerical operands (invokes `__xor__` on instances).
 ```text
 bitwise_xor -> bitwise_and ( "^" bitwise_and )*
 ```
 ```kyro
-var difference: Number = mask1 ^ mask2;
+var difference = mask1 ^ mask2;
 ```
 
 ### Bitwise AND
-Computes bitwise AND on numerical operands.
+Computes bitwise AND on numerical operands (invokes `__and__` on instances).
 ```text
 bitwise_and -> equality ( "&" equality )*
 ```
 ```kyro
-var is_active: Number = status & 1.0;
+var is_active = status & 1.0;
 ```
 
 ### Equality
-Comparisons for absolute equivalence or difference.
+Comparisons for absolute equivalence or difference (invokes `__eq__` or `__ne__` on instances).
 ```text
 equality    -> comparison ( ( "!=" | "==" ) comparison )*
 ```
@@ -287,7 +302,7 @@ x == y;
 ```
 
 ### Comparison
-Relational comparison operations.
+Relational comparison operations (invokes `__lt__`, `__le__`, `__gt__`, or `__ge__` on instances).
 ```text
 comparison  -> bitwise_shift ( ( ">" | ">=" | "<" | "<=" ) bitwise_shift )*
 ```
@@ -296,35 +311,35 @@ x < 100.0;
 ```
 
 ### Bitwise Shift
-Computes arithmetic left and right bitwise shifts.
+Computes bitwise left and right shifts (invokes `__lshift__` or `__rshift__` on instances).
 ```text
 bitwise_shift -> term ( ( "<<" | ">>" ) term )*
 ```
 ```kyro
-var shifted: Number = value << 2.0;
+var shifted = value << 2.0;
 ```
 
 ### Term
-Addition and subtraction.
+Addition and subtraction (invokes `__add__` or `__sub__` on instances).
 ```text
 term        -> factor ( ( "-" | "+" ) factor )*
 ```
 ```kyro
-var sum: Number = x + y;
+var sum = x + y;
 ```
 
 ### Factor
-Multiplication, division, and modulo calculations.
+Multiplication, division, and modulo calculations (invokes `__mul__`, `__div__`, or `__mod__` on instances).
 ```text
 factor      -> unary ( ( "/" | "*" | "%" ) unary )*
 ```
 ```kyro
-var product: Number = x * y;
-var rem: Number = x % y;
+var product = x * y;
+var rem = x % y;
 ```
 
 ### Unary
-Logical negation, arithmetic inversion, and bitwise tilde negation.
+Logical negation, arithmetic negation (`__neg__`), and bitwise invert (`__invert__`).
 ```text
 unary       -> ( "!" | "-" | "~" ) unary | call
 ```
@@ -334,75 +349,70 @@ unary       -> ( "!" | "-" | "~" ) unary | call
 ~mask;
 ```
 
-### Call
-Function calls, class instantiations, property gets, and subscript indexing accesses.
+### Call & Subscript Slicing
+Function calls, class instantiations, property gets (`__getattribute__`), subscript indexing (`__getitem__`), and bracket slicing (`[start:end:step]`).
+
 ```text
-call        -> primary ( "(" arguments? ")" | "." identifier | "[" expression "]" )*
-arguments   -> argument ( "," argument )*
-argument    -> expression | identifier "=" expression
+call            -> primary ( "(" arguments? ")" | "." identifier | "[" subscript_index "]" )*
+subscript_index -> expression | slice
+slice           -> expression? ":" expression? ( ":" expression? )?
+arguments       -> argument ( "," argument )*
+argument        -> expression | identifier "=" expression
 ```
 ```kyro
 math.square(x);
-json.dumps(config, indent = 4.0);
-list[0.0];
+list[1:4:2]; // Slicing
+str[::-1];   // Reverse string
 ```
 
 ### Primary
-Base literals, parenthesized groupings, namespaces, structured collections, and anonymous lambdas.
+Literals, groupings, identifiers, self/super accesses, collection literals, list comprehensions, and anonymous functions.
+
 ```text
-primary     -> NUMBER | STRING | "true" | "false" | "nil" | "self" | identifier
+primary     -> NUMBER | STRING | RAW_STRING | "true" | "false" | "nil" | "self" | identifier
              | "super" "." identifier
              | "(" expression ")"
              | listliteral | dictliteral
              | lambda
 ```
-```kyro
-true;
-self.field;
-super.method();
-(x + y);
-```
 
-### Anonymous Function (Lambda)
-Declares an inline typed closure expression.
-```text
-lambda      -> "fn" "(" parameters? ")" ( "->" typesign )? block
-```
-```kyro
-var double: Callable = fn(x: Number) -> Number { return x * 2.0; };
-```
+### List Literal & List Comprehension
+Constructs a list object or evaluates a list comprehension with optional conditional guards.
 
-### List Literal
-Constructs a list object with optional initial elements.
 ```text
-listliteral -> "[" ( expression ( "," expression )* )? "]"
+listliteral -> "[" expression "for" "var" identifier "in" expression ( "if" expression )? "]"
+             | "[" ( expression ( "," expression )* )? "]"
 ```
 ```kyro
-var fruits: List<String> = ["apple", "banana"];
+var fruits = ["apple", "banana"];
+var evens = [x * 2 for var x in range(0, 10) if x % 2 == 0];
 ```
 
 ### Dictionary Literal
-Constructs a key-value dictionary object with optional initial key-value mappings.
+Constructs a key-value dictionary object.
 ```text
 dictliteral -> "{" ( expression ":" expression ( "," expression ":" expression )* )? "}"
 ```
 ```kyro
-var user: Dict<String, String> = { "name": "bob", "role": "dev" };
+var user = { "name": "bob", "role": "dev" };
 ```
 
 ---
 
-## String Interpolation Syntax
+## String Literals & Interpolation
 
-Kyro evaluates dynamic format strings at compile-time by parsing nested braces.
+Kyro evaluates dynamic format strings at scan-time via inline `${expr}` interpolation. Multi-line raw strings are created using triple-quotes `""" ... """`.
 
 ```text
-string      -> '"' ( char* | "${" expression "}" )* '"'
+string      -> '"""' char* '"""'
+             | '"' ( char* | "${" expression "}" )* '"'
 ```
 ```kyro
-var label: String = "progress";
-var percent: Number = 50.0;
+var label = "progress";
+var percent = 50.0;
+echo "${label}: ${percent}%";
 
-// compiled at parse-time as a single format tree
-echo "${label}: ${percent}%"; // progress: 50%
+var query = """
+SELECT * FROM users;
+""";
 ```

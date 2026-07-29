@@ -2,26 +2,29 @@
 title: std modules
 ---
 
-## built-in modules
+## Built-in Modules
 
-The `std` module group consists of built-in modules for the language that are written and constructed natively in rust.
+The `std` module group consists of built-in modules for the language that are written and constructed natively in Rust.
 
-These can be imported into your scripts using the `use` function with a `std:<module name>` prefix and stored in a namespace. 
+These can be imported into your scripts using the `use` function with a `std:<module_name>` prefix and stored in a namespace. 
 
 **Example**
-```javascript
-var io: io = use("std:io");
+```kyro
+var io = use("std:io");
 ```
 
 !!! info "Quick Note:"
-    You can view module content using the `dir` function for undocumented components of the module.
+    You can view a module's functions and properties at runtime using the `dir` function:
 
-        :::javascript
-        var io: io = use("std:io");
+        :::kyro
+        var io = use("std:io");
+    
+        echo dir(io); 
+        
 
-        echo dir(io); // [__name__, input, print, println]
+---
 
-## index of `std` modules
+## Index of `std` Modules & Functions
 
 * [std:ffi](./ffi.md): implementation of foreign function interfaces to call C functions.
 * [std:fs](./fs.md): file system operation related functions and variables.

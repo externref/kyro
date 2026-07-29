@@ -7,26 +7,26 @@ This module contains functions for interacting with Foreign Function Interfaces 
 **Include using**
 
 ```kyro
-var ffi: ffi = use("std:ffi");
+var ffi = use("std:ffi");
 ```
 
 ### load
 
 ```kyro
-load(path: String) -> FfiLibrary
+load(path)
 ```
 
-Loads a compiled C shared library (`.so`, `.dll`, or `.dylib` file) dynamically at runtime.
+Loads a compiled C shared library (`.so`, `.dll`, or `.dylib` file) dynamically at runtime. Throws a `ValueError` if the library file cannot be found or loaded.
 
 * **Parameters:**
     * `path` *(String)*: The file path to the compiled shared library.
 * **Returns:** *(FfiLibrary)* An object instance representing the loaded library, which exposes binding methods.
 
 ```kyro
-var ffi: ffi = use("std:ffi");
+var ffi = use("std:ffi");
 
 // Loads a local shared library
-var my_lib: Any = ffi.load("./libtest.so");
+var my_lib = ffi.load("./libtest.so");
 ```
 
 ---
@@ -38,10 +38,10 @@ The object representing a loaded shared library.
 #### bind
 
 ```kyro
-bind(name: String, return_type: String, param_types: List) -> Callable
+bind(name, return_type, param_types)
 ```
 
-Binds a compiled symbol from the shared library to a callable kyro function by specifying its signature.
+Binds a compiled symbol from the shared library to a callable kyro function by specifying its C signature. Throws a `ValueError` if the symbol name is not found in the shared library.
 
 Supported FFI data types:
 * `"int"`: Maps to a 32-bit signed integer.
@@ -53,17 +53,17 @@ Supported FFI data types:
     * `name` *(String)*: The exact compiled symbol/function name inside the library.
     * `return_type` *(String)*: The FFI return type of the function.
     * `param_types` *(List)*: A list of strings representing the expected parameter FFI types.
-* **Returns:** *(Callable)* A callable kyro function that routes arguments to the C function.
+* **Returns:** *(Callable)* A callable function that routes arguments to the C function. Throws `TypeError` if invoked with an incorrect argument count or unsupported parameter type.
 
 ```kyro
-var ffi: ffi = use("std:ffi");
-var my_lib: Any = ffi.load("./libtest.so");
+var ffi = use("std:ffi");
+var my_lib = ffi.load("./libtest.so");
 
 // Bind a C function: int add(int x, int y)
-var add: Callable = my_lib.bind("add", "int", ["int", "int"]);
-print(add(10.0, 20.0)); // 30
+var add = my_lib.bind("add", "int", ["int", "int"]);
+echo add(10, 20); // Output: 30
 
 // Bind a C function: const char* greet(const char* name)
-var greet: Callable = my_lib.bind("greet", "string", ["string"]);
-print(greet("kyro")); // "Hello, kyro!"
+var greet = my_lib.bind("greet", "string", ["string"]);
+echo greet("kyro"); // Output: "Hello, kyro!"
 ```

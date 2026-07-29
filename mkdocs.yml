@@ -9,7 +9,7 @@ theme:
   show_title: true
   show_stargazers: true
   pygments_style:
-    light: nord
+    light: shadcn-light
     dark: nord
   topbar_sections: false
   katex_options:
@@ -17,21 +17,22 @@ theme:
       "\\RR": "\\mathbb{R}"
       "\\dx": "\\mathrm{d}x"
 
-extra_css:
-  - css/pygments/nord.css
-
 markdown_extensions:
+  - codehilite
   - admonition
   - pymdownx.blocks.tab
   - pymdownx.blocks.details
-  - pymdownx.superfences
   - pymdownx.highlight:
-      css_class: codehilite
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
 
 nav:
   - Home: index.md
   - Installation: installation.md
+  - API Reference: reference.md
   - Syntax: syntax.md
+  - OOP in kyro: OOP.md
   - Grammar: GRAMMAR.md
   - Documentation:
       - core.md
@@ -47,4 +48,11 @@ nav:
           - lib/index.md
           - lib/datetime.md
           - lib/json.md
+          - lib/path.md
           - lib/math.md
+
+hooks:
+  - docs/hooks.py
+
+extra_css:
+  - override.css
