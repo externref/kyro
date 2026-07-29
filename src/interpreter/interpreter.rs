@@ -1,25 +1,3 @@
-// MIT License
-
-// Copyright (c) 2026 sarthak
-
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-
 use crate::{
     interpreter::{
         callable::KyroCallable, class::KyroClass, environment::EnvRef, environment::Environment,
@@ -27,7 +5,7 @@ use crate::{
     },
     parser::{
         expr::{Argument, Expr, ExprVisitor},
-        stmt::{Parameter, Stmt, TypeSign},
+        stmt::{Parameter, Stmt},
         tokens::{Literal, Token, TokenType},
     },
     primitives,
@@ -39,9 +17,67 @@ pub struct Interpreter {
     pub locals: HashMap<usize, usize>,
     pub next_id: usize,
     pub modules: HashMap<String, Value>,
+    pub current_token: Token,
 }
 
 static VERSION: &str = include_str!("../.version");
+
+// __getattribute__ similar to python's getattr to get values of properties from classes,
+// can be overrided in a class to override behaviour, this functions as the getter by default
+pub struct RawGetAttributeFn {
+    pub instance: Rc<RefCell<KyroInstance>>,
+}
+
+impl KyroCallable for RawGetAttributeFn {
+    fn arity(&self) -> usize {
+        1
+    }
+
+    fn call(
+        &self,
+        interpreter: &mut Interpreter,
+        arguments: Vec<Value>,
+    ) -> Result<Value, RuntimeError> {
+        let name = match arguments.into_iter().next().unwrap() {
+            Value::String(s) => s,
+            val => val.to_string(),
+        };
+        interpreter.get_raw_attribute(self.instance.clone(), &name)
+    }
+
+    fn name(&self) -> &str {
+        "__getattribute__"
+    }
+}
+
+// similar to above, overrides updates/sets of a class
+pub struct RawSetAttributeFn {
+    pub instance: Rc<RefCell<KyroInstance>>,
+}
+
+impl KyroCallable for RawSetAttributeFn {
+    fn arity(&self) -> usize {
+        2
+    }
+
+    fn call(
+        &self,
+        interpreter: &mut Interpreter,
+        arguments: Vec<Value>,
+    ) -> Result<Value, RuntimeError> {
+        let mut iter = arguments.into_iter();
+        let name = match iter.next().unwrap() {
+            Value::String(s) => s,
+            val => val.to_string(),
+        };
+        let val = iter.next().unwrap();
+        interpreter.set_raw_attribute(self.instance.clone(), &name, val)
+    }
+
+    fn name(&self) -> &str {
+        "__setattribute__"
+    }
+}
 
 impl Interpreter {
     pub fn new() -> Self {
@@ -71,198 +107,134 @@ impl Interpreter {
             "is_instance".to_string(),
             Value::Callable(Rc::new(crate::stdlib::IsInstanceFn)),
         );
+        env.define(
+            "type_of".to_string(),
+            Value::Callable(Rc::new(crate::stdlib::TypeOfFn)),
+        );
+        env.define(
+            "range".to_string(),
+            Value::Callable(Rc::new(crate::stdlib::RangeFn)),
+        );
 
         Self {
             environment: Rc::new(RefCell::new(env)),
             locals: HashMap::new(),
             next_id: 0,
             modules: HashMap::new(),
+            current_token: Token::new(TokenType::Eof, "".to_string(), None, 1),
         }
     }
 
-    pub fn is_valid_type(&self, type_sig: &TypeSign) -> bool {
-        match type_sig {
-            TypeSign::Simple(token) => {
-                let type_name = token.lexeme.as_str();
-                if type_name == "Any" {
-                    return true;
-                }
-                match type_name {
-                    "Number" | "String" | "Bool" | "Nil" | "List" | "Dict" | "Callable"
-                    | "Class" => true,
-                    _ => {
-                        // Check if the identifier is a defined custom class in the environment
-                        match self.environment.borrow().get(type_name) {
-                            Some(Value::Class(_)) => true,
-                            _ => false,
-                        }
-                    }
-                }
-            }
-            TypeSign::Generic { base, generics } => {
-                let base_name = base.lexeme.as_str();
-                if base_name == "Any" {
-                    return true;
-                }
-                let base_valid = match base_name {
-                    "List" | "Dict" => true,
-                    _ => match self.environment.borrow().get(base_name) {
-                        Some(Value::Class(_)) => true,
-                        _ => false,
-                    },
-                };
-                if !base_valid {
-                    return false;
-                }
-                // Verify all nested generics recursively
-                for r#gen in generics {
-                    if !self.is_valid_type(r#gen) {
-                        return false;
-                    }
-                }
-                true
-            }
-            TypeSign::Union(types) => {
-                // Verify every option in the union type is valid
-                for ty in types {
-                    if !self.is_valid_type(ty) {
-                        return false;
-                    }
-                }
-                true
+    pub fn try_call_binary_op(
+        &mut self,
+        left: &Value,
+        method_name: &str, // dunder methods like __add__, __mul__, __div__ etc are between two classes, method is called on left, right is the "other"
+        right: &Value,
+    ) -> Option<Result<Value, RuntimeError>> {
+        if let Value::Instance(instance) = left {
+            let method_opt = instance.borrow().class.find_method(method_name);
+            if let Some(method) = method_opt {
+                let bound = method.bind(instance.clone());
+                return Some(bound.call(self, vec![right.clone()]));
             }
         }
+        None
     }
 
-    pub fn check_type_signature(&self, value: &Value, type_sig: &TypeSign) -> bool {
-        // 1. Force check that the annotated type signature itself is valid and exists!
-        if !self.is_valid_type(type_sig) {
-            return false;
+    pub fn get_raw_attribute(
+        &mut self,
+        instance: Rc<RefCell<KyroInstance>>,
+        name: &str,
+    ) -> Result<Value, RuntimeError> {
+        if name == "__class__" {
+            let cls = instance.borrow().class.clone();
+            return Ok(Value::Class(cls));
         }
 
-        // 2. Nil matches any valid declared type signature
-        if let Value::Nil = value {
-            return true;
+        if name == "__doc__" {
+            let doc_val = instance
+                .borrow()
+                .class
+                .doc
+                .as_ref()
+                .map_or(Value::Nil, |doc_str| Value::String(doc_str.clone()));
+            return Ok(doc_val);
         }
 
-        match type_sig {
-            TypeSign::Simple(token) => {
-                let type_name = token.lexeme.as_str();
-
-                if type_name == "Any" {
-                    return true;
-                }
-
-                match type_name {
-                    "Number" => matches!(value, Value::Number(_)),
-                    "String" => matches!(value, Value::String(_)),
-                    "Bool" => matches!(value, Value::Bool(_)),
-                    "Nil" => matches!(value, Value::Nil),
-                    "List" => matches!(value, Value::List(_)),
-                    "Dict" => matches!(value, Value::Dict(_)),
-                    "Callable" => matches!(value, Value::Callable(_)),
-                    "Class" => matches!(value, Value::Class(_)),
-                    _ => {
-                        if let Value::Instance(inst) = value {
-                            let mut current_class = Some(inst.borrow().class.clone());
-                            while let Some(cls) = current_class {
-                                if cls.name == type_name {
-                                    return true;
-                                }
-                                current_class = cls.superclass.clone();
-                            }
-                        }
-                        false
-                    }
+        let field_val = instance.borrow().fields.get(name).cloned();
+        if let Some(value) = field_val {
+            if let Value::Callable(ref func) = value {
+                if func.is_property() {
+                    return func.call(self, Vec::new());
                 }
             }
-            TypeSign::Generic { base, generics } => {
-                let base_name = base.lexeme.as_str();
-
-                if base_name == "Any" {
-                    return true;
-                }
-
-                match base_name {
-                    "List" => {
-                        if let Value::List(list_ref) = value {
-                            if generics.is_empty() {
-                                return true;
-                            }
-                            let target_type = &generics[0];
-                            let list = list_ref.borrow();
-                            for elem in list.iter() {
-                                if !self.check_type_signature(elem, target_type) {
-                                    return false;
-                                }
-                            }
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    "Dict" => {
-                        if let Value::Dict(dict_ref) = value {
-                            if generics.len() < 2 {
-                                return true;
-                            }
-                            let key_type = &generics[0];
-                            let val_type = &generics[1];
-                            let dict = dict_ref.borrow();
-                            for (k, v) in dict.iter() {
-                                if !self.check_type_signature(&Value::String(k.clone()), key_type) {
-                                    return false;
-                                }
-                                if !self.check_type_signature(v, val_type) {
-                                    return false;
-                                }
-                            }
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    _ => {
-                        if let Value::Instance(inst) = value {
-                            let mut current_class = Some(inst.borrow().class.clone());
-                            while let Some(cls) = current_class {
-                                if cls.name == base_name {
-                                    return true;
-                                }
-                                current_class = cls.superclass.clone();
-                            }
-                        }
-                        false
-                    }
-                }
-            }
-            TypeSign::Union(types) => {
-                for ty in types {
-                    if self.check_type_signature(value, ty) {
-                        return true;
-                    }
-                }
-                false
-            }
+            return Ok(value);
         }
+
+        let method_opt = instance.borrow().class.find_method(name);
+        if let Some(method) = method_opt {
+            let bound_method = method.bind(instance.clone());
+            if bound_method.is_property() {
+                return bound_method.call(self, Vec::new());
+            }
+            return Ok(Value::Callable(Rc::new(bound_method)));
+        }
+
+        let class_var_opt = instance
+            .borrow()
+            .class
+            .class_variables
+            .borrow()
+            .get(name)
+            .cloned();
+        if let Some(val) = class_var_opt {
+            return Ok(val);
+        }
+
+        Err(self.raise_error(
+            "AttributeError",
+            &format!("Undefined property '{}'.", name),
+            Token::new(
+                TokenType::Identifier,
+                name.to_string(),
+                None,
+                self.current_token.line,
+            ),
+        ))
+    }
+
+    pub fn set_raw_attribute(
+        &mut self,
+        instance: Rc<RefCell<KyroInstance>>,
+        name: &str,
+        value: Value,
+    ) -> Result<Value, RuntimeError> {
+        instance
+            .borrow_mut()
+            .fields
+            .insert(name.to_string(), value.clone());
+        Ok(value)
     }
 
     pub fn stringify(&mut self, value: &Value) -> String {
         match value {
             Value::Instance(instance) => {
-                if let Some(method) = instance.borrow().class.find_method("__str__") {
+                let class_name = instance.borrow().class.name.clone();
+                let msg_opt = instance.borrow().fields.get("message").cloned();
+
+                let method_opt = instance.borrow().class.find_method("__str__");
+                if let Some(method) = method_opt {
                     let bound = method.bind(instance.clone());
                     if let Ok(res) = bound.call(self, Vec::new()) {
                         return res.to_string();
                     }
                 }
-                if let Some(method) = instance.borrow().class.find_method("to_string") {
-                    let bound = method.bind(instance.clone());
-                    if let Ok(res) = bound.call(self, Vec::new()) {
-                        return res.to_string();
-                    }
+
+                if let Some(Value::String(msg)) = msg_opt {
+                    return format!("{class_name}: {msg}");
                 }
-                format!("<instance {}>", instance.borrow().class.name)
+
+                format!("<instance {}>", class_name)
             }
             Value::Class(class) => {
                 format!("<class {}>", class.name)
@@ -308,38 +280,16 @@ impl Interpreter {
                 let str_val = self.stringify(&value);
                 println!("{}", str_val);
             }
-
-            Stmt::Var {
-                name,
-                r#type,
-                initializer,
-            } => {
+            Stmt::Var { name, initializer } => {
+                self.current_token = name.clone();
                 let value = match initializer {
                     Some(expr) => self.interpret(expr)?,
                     None => Value::Nil,
                 };
 
-                if let Some(type_sig) = r#type {
-                    if !self.check_type_signature(&value, type_sig) {
-                        return Err(self.raise_error(
-                            "TypeError",
-                            &format!(
-                                "Variable '{}' value does not match its defined type signature.",
-                                name.lexeme
-                            ),
-                            name.clone(),
-                        ));
-                    }
-                    self.environment.borrow_mut().define_typed(
-                        name.lexeme.clone(),
-                        value,
-                        type_sig.clone(),
-                    );
-                } else {
-                    self.environment
-                        .borrow_mut()
-                        .define(name.lexeme.clone(), value);
-                }
+                self.environment
+                    .borrow_mut()
+                    .define(name.lexeme.clone(), value);
             }
 
             Stmt::VarDestructure {
@@ -465,7 +415,6 @@ impl Interpreter {
             }
             Stmt::ForIn {
                 var_name,
-                r#type: var_type,
                 collection,
                 body,
             } => {
@@ -474,14 +423,6 @@ impl Interpreter {
                     Value::List(list) => {
                         let elements = list.borrow().clone();
                         for elem in elements {
-                            if !self.check_type_signature(&elem, var_type) {
-                                return Err(self.raise_error(
-                                    "TypeError",
-                                    &format!("Value inside iteration does not match loop variable type signature for '{}'.", var_name.lexeme),
-                                    var_name.clone(),
-                                ));
-                            }
-
                             let loop_env = Rc::new(RefCell::new(Environment::from_enclosing(
                                 self.environment.clone(),
                             )));
@@ -503,14 +444,6 @@ impl Interpreter {
                         let keys: Vec<String> = dict.borrow().keys().cloned().collect();
                         for key in keys {
                             let elem = Value::String(key);
-                            if !self.check_type_signature(&elem, var_type) {
-                                return Err(self.raise_error(
-                                    "TypeError",
-                                    &format!("Value inside iteration does not match loop variable type signature for '{}'.", var_name.lexeme),
-                                    var_name.clone(),
-                                ));
-                            }
-
                             let loop_env = Rc::new(RefCell::new(Environment::from_enclosing(
                                 self.environment.clone(),
                             )));
@@ -529,22 +462,14 @@ impl Interpreter {
                         }
                     }
                     Value::Instance(instance) => {
-                        let next_method = instance.borrow().class.find_method("__next__");
+                        let next_method_opt = instance.borrow().class.find_method("__next__");
 
-                        if let Some(next_method) = next_method {
+                        if let Some(next_method) = next_method_opt {
                             loop {
                                 let bound = next_method.bind(instance.clone());
                                 let elem = bound.call(self, Vec::new())?;
                                 if let Value::Nil = elem {
                                     break;
-                                }
-
-                                if !self.check_type_signature(&elem, var_type) {
-                                    return Err(self.raise_error(
-                                        "TypeError",
-                                        &format!("Value inside iteration does not match loop variable type signature for '{}'.", var_name.lexeme),
-                                        var_name.clone(),
-                                    ));
                                 }
 
                                 let loop_env = Rc::new(RefCell::new(Environment::from_enclosing(
@@ -587,13 +512,26 @@ impl Interpreter {
             Stmt::Continue { keyword: _ } => {
                 return Err(RuntimeError::Continue);
             }
-            Stmt::Function { name, doc, .. } => {
-                let function =
+            Stmt::Function {
+                name,
+                doc,
+                decorators,
+                ..
+            } => {
+                let base_func =
                     KyroFunction::new(stmt.clone(), self.environment.clone(), false, doc.clone());
+                let mut current_callable: Value = Value::Callable(Rc::new(base_func));
+
+                for dec_expr in decorators {
+                    let dec_val = self.interpret(dec_expr)?;
+                    if let Value::Callable(dec_func) = dec_val {
+                        current_callable = dec_func.call(self, vec![current_callable])?;
+                    }
+                }
 
                 self.environment
                     .borrow_mut()
-                    .define(name.lexeme.clone(), Value::Callable(Rc::new(function)));
+                    .define(name.lexeme.clone(), current_callable);
             }
             Stmt::Return { value, .. } => {
                 let val = if let Some(expr) = value {
@@ -606,15 +544,16 @@ impl Interpreter {
             }
             Stmt::Class {
                 name,
-                super_class,
+                super_classes,
                 methods,
                 class_variables,
                 doc,
             } => {
-                let superclass_val = if let Some(super_expr) = super_class {
+                let mut superclasses_val = Vec::new();
+                for super_expr in super_classes {
                     let val = self.interpret(super_expr)?;
                     if let Value::Class(cls) = val {
-                        Some(cls)
+                        superclasses_val.push(cls);
                     } else {
                         return Err(self.raise_error(
                             "TypeError",
@@ -625,27 +564,32 @@ impl Interpreter {
                             },
                         ));
                     }
-                } else {
-                    None
-                };
+                }
+
+                if superclasses_val.is_empty() && name.lexeme != "Object" {
+                    if let Some(Value::Class(obj_cls)) = self.environment.borrow().get("Object") {
+                        superclasses_val.push(obj_cls);
+                    }
+                }
 
                 self.environment
                     .borrow_mut()
                     .define(name.lexeme.clone(), Value::Nil);
 
                 let previous_env = self.environment.clone();
-                if let Some(ref supercls) = superclass_val {
+                if !superclasses_val.is_empty() {
                     let mut super_env = Environment::from_enclosing(self.environment.clone());
-                    super_env.define("super".to_string(), Value::Class(supercls.clone()));
+                    super_env.define(
+                        "super".to_string(),
+                        Value::Class(superclasses_val[0].clone()),
+                    );
                     self.environment = Rc::new(RefCell::new(super_env));
                 }
 
                 let mut class_vars = HashMap::new();
-                let mut class_var_types = HashMap::new();
                 for var_stmt in class_variables {
                     if let Stmt::Var {
                         name: v_name,
-                        r#type,
                         initializer,
                     } = var_stmt
                     {
@@ -654,46 +598,63 @@ impl Interpreter {
                             None => Value::Nil,
                         };
                         class_vars.insert(v_name.lexeme.clone(), val);
-
-                        if let Some(type_sig) = r#type {
-                            class_var_types.insert(v_name.lexeme.clone(), type_sig.clone());
-                        }
                     }
                 }
 
                 let mut method_map = std::collections::HashMap::new();
 
-                for method in methods {
+                for method_stmt in methods {
                     if let Stmt::Function {
                         name: mname,
                         doc: mdoc,
+                        decorators,
                         ..
-                    } = method
+                    } = &method_stmt
                     {
                         let is_initializer = mname.lexeme == "__init__";
-                        let function = KyroFunction::new(
-                            method.clone(),
+                        let mut base_func = KyroFunction::new(
+                            method_stmt.clone(),
                             self.environment.clone(),
                             is_initializer,
                             mdoc.clone(),
                         );
 
-                        method_map.insert(mname.lexeme.clone(), function);
+                        if decorators.is_empty() {
+                            method_map.insert(mname.lexeme.clone(), base_func);
+                        } else {
+                            let mut current_callable: Rc<dyn KyroCallable> =
+                                Rc::new(base_func.clone());
+
+                            for dec_expr in decorators {
+                                let dec_val = self.interpret(dec_expr)?;
+                                if let Value::Callable(dec_func) = dec_val {
+                                    let result = dec_func.call(
+                                        self,
+                                        vec![Value::Callable(current_callable.clone())],
+                                    )?;
+                                    if let Value::Callable(res_callable) = result {
+                                        current_callable = res_callable;
+                                    }
+                                }
+                            }
+
+                            base_func.decorated_delegate = Some(current_callable);
+                            method_map.insert(mname.lexeme.clone(), base_func);
+                        }
                     }
                 }
 
                 let class = KyroClass {
                     name: name.lexeme.clone(),
-                    superclass: superclass_val.clone(),
+                    superclasses: superclasses_val.clone(),
                     methods: method_map,
                     class_variables: RefCell::new(class_vars),
-                    class_variable_types: class_var_types,
                     doc: doc.clone(),
                 };
 
                 let class_val = Value::Class(Rc::new(class));
 
-                if super_class.is_some() {
+                if !superclasses_val.is_empty() {
                     self.environment = previous_env;
                 }
 
@@ -928,6 +889,39 @@ fn is_equal(left: &Value, right: &Value) -> bool {
         (Value::Bool(a), Value::Bool(b)) => a == b,
         (Value::Number(a), Value::Number(b)) => a == b,
         (Value::String(a), Value::String(b)) => a == b,
+        (Value::Class(a), Value::Class(b)) => Rc::ptr_eq(a, b) || a.name == b.name,
+        (Value::Callable(a), Value::Callable(b)) => Rc::ptr_eq(a, b),
+        (Value::Instance(a), Value::Instance(b)) => Rc::ptr_eq(a, b),
+        (Value::List(a), Value::List(b)) => {
+            let a_borrow = a.borrow();
+            let b_borrow = b.borrow();
+            if a_borrow.len() != b_borrow.len() {
+                return false;
+            }
+            for i in 0..a_borrow.len() {
+                if !is_equal(&a_borrow[i], &b_borrow[i]) {
+                    return false;
+                }
+            }
+            true
+        }
+        (Value::Dict(a), Value::Dict(b)) => {
+            let a_borrow = a.borrow();
+            let b_borrow = b.borrow();
+            if a_borrow.len() != b_borrow.len() {
+                return false;
+            }
+            for (k, v) in a_borrow.iter() {
+                if let Some(b_v) = b_borrow.get(k) {
+                    if !is_equal(v, b_v) {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+            true
+        }
         _ => false,
     }
 }
@@ -947,25 +941,44 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
     }
 
     fn visit_unary(&mut self, operator: &Token, right: &Expr) -> Result<Value, RuntimeError> {
+        self.current_token = operator.clone();
         let right = right.accept(self)?;
         match operator.r#type {
-            TokenType::Minus => match right {
-                Value::Number(n) => Ok(Value::Number(-n)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operand must be a number.",
-                    operator.clone(),
-                )),
-            },
+            TokenType::Minus => {
+                if let Value::Instance(instance) = &right {
+                    let method_opt = instance.borrow().class.find_method("__neg__");
+                    if let Some(method) = method_opt {
+                        let bound = method.bind(instance.clone());
+                        return bound.call(self, Vec::new());
+                    }
+                }
+                match right {
+                    Value::Number(n) => Ok(Value::Number(-n)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operand must be a number.",
+                        operator.clone(),
+                    )),
+                }
+            }
             TokenType::Bang => Ok(Value::Bool(!is_truthy(&right))),
-            TokenType::Tilde => match right {
-                Value::Number(n) => Ok(Value::Number((!(n as i64)) as f64)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operand must be a number.",
-                    operator.clone(),
-                )),
-            },
+            TokenType::Tilde => {
+                if let Value::Instance(instance) = &right {
+                    let method_opt = instance.borrow().class.find_method("__invert__");
+                    if let Some(method) = method_opt {
+                        let bound = method.bind(instance.clone());
+                        return bound.call(self, Vec::new());
+                    }
+                }
+                match right {
+                    Value::Number(n) => Ok(Value::Number((!(n as i64)) as f64)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operand must be a number.",
+                        operator.clone(),
+                    )),
+                }
+            }
             _ => unreachable!(),
         }
     }
@@ -976,149 +989,245 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         operator: &Token,
         right: &Expr,
     ) -> Result<Value, RuntimeError> {
+        self.current_token = operator.clone();
         let left = left.accept(self)?;
         let right = right.accept(self)?;
         match operator.r#type {
-            TokenType::Plus => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a + b)),
-                (Value::String(a), Value::String(b)) => Ok(Value::String(a + &b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be two numbers or two strings.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Minus => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a - b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Star => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a * b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Slash => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a / b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Percent => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => {
-                    if b == 0.0 {
-                        return Err(self.raise_error(
-                            "ValueError",
-                            "Modulo division by zero.",
-                            operator.clone(),
-                        ));
+            TokenType::Plus => {
+                if let Some(res) = self.try_call_binary_op(&left, "__add__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a + b)),
+                    (Value::String(a), Value::String(b)) => Ok(Value::String(a + &b)),
+                    (Value::List(a), Value::List(b)) => {
+                        let mut new_list = a.borrow().clone();
+                        new_list.extend(b.borrow().clone());
+                        Ok(Value::List(Rc::new(RefCell::new(new_list))))
                     }
-                    Ok(Value::Number(a % b))
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be two numbers, two strings, or two lists.",
+                        operator.clone(),
+                    )),
                 }
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Ampersand => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => {
-                    Ok(Value::Number(((a as i64) & (b as i64)) as f64))
+            }
+            TokenType::Minus => {
+                if let Some(res) = self.try_call_binary_op(&left, "__sub__", &right) {
+                    return res;
                 }
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Pipe => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => {
-                    Ok(Value::Number(((a as i64) | (b as i64)) as f64))
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a - b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
                 }
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Caret => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => {
-                    Ok(Value::Number(((a as i64) ^ (b as i64)) as f64))
+            }
+            TokenType::Star => {
+                if let Some(res) = self.try_call_binary_op(&left, "__mul__", &right) {
+                    return res;
                 }
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::LessLess => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => {
-                    Ok(Value::Number(((a as i64) << (b as i64)) as f64))
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a * b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
                 }
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::GreaterGreater => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => {
-                    Ok(Value::Number(((a as i64) >> (b as i64)) as f64))
+            }
+            TokenType::Slash => {
+                if let Some(res) = self.try_call_binary_op(&left, "__div__", &right) {
+                    return res;
                 }
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Greater => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a > b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::GreaterEqual => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a >= b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::Less => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a < b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::LessEqual => match (left, right) {
-                (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a <= b)),
-                _ => Err(self.raise_error(
-                    "TypeError",
-                    "Operands must be numbers.",
-                    operator.clone(),
-                )),
-            },
-            TokenType::EqualEqual => Ok(Value::Bool(is_equal(&left, &right))),
-            TokenType::BangEqual => Ok(Value::Bool(!is_equal(&left, &right))),
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a / b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::Percent => {
+                if let Some(res) = self.try_call_binary_op(&left, "__mod__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => {
+                        if b == 0.0 {
+                            return Err(self.raise_error(
+                                "ValueError",
+                                "Modulo division by zero.",
+                                operator.clone(),
+                            ));
+                        }
+                        Ok(Value::Number(a % b))
+                    }
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::Ampersand => {
+                if let Some(res) = self.try_call_binary_op(&left, "__and__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => {
+                        Ok(Value::Number(((a as i64) & (b as i64)) as f64))
+                    }
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::Pipe => {
+                if let Some(res) = self.try_call_binary_op(&left, "__or__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => {
+                        Ok(Value::Number(((a as i64) | (b as i64)) as f64))
+                    }
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::Caret => {
+                if let Some(res) = self.try_call_binary_op(&left, "__xor__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => {
+                        Ok(Value::Number(((a as i64) ^ (b as i64)) as f64))
+                    }
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::LessLess => {
+                if let Some(res) = self.try_call_binary_op(&left, "__lshift__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => {
+                        Ok(Value::Number(((a as i64) << (b as i64)) as f64))
+                    }
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::GreaterGreater => {
+                if let Some(res) = self.try_call_binary_op(&left, "__rshift__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => {
+                        Ok(Value::Number(((a as i64) >> (b as i64)) as f64))
+                    }
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::Greater => {
+                if let Some(res) = self.try_call_binary_op(&left, "__gt__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a > b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::GreaterEqual => {
+                if let Some(res) = self.try_call_binary_op(&left, "__ge__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a >= b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::Less => {
+                if let Some(res) = self.try_call_binary_op(&left, "__lt__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a < b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::LessEqual => {
+                if let Some(res) = self.try_call_binary_op(&left, "__le__", &right) {
+                    return res;
+                }
+                match (left, right) {
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Bool(a <= b)),
+                    _ => Err(self.raise_error(
+                        "TypeError",
+                        "Operands must be numbers.",
+                        operator.clone(),
+                    )),
+                }
+            }
+            TokenType::EqualEqual => {
+                if let Some(res) = self.try_call_binary_op(&left, "__eq__", &right) {
+                    return res;
+                }
+                Ok(Value::Bool(is_equal(&left, &right)))
+            }
+            TokenType::BangEqual => {
+                if let Some(res) = self.try_call_binary_op(&left, "__ne__", &right) {
+                    return res;
+                }
+                if let Some(res) = self.try_call_binary_op(&left, "__eq__", &right) {
+                    let eq_val = res?;
+                    return Ok(Value::Bool(!is_truthy(&eq_val)));
+                }
+                Ok(Value::Bool(!is_equal(&left, &right)))
+            }
             _ => unreachable!(),
         }
     }
 
     fn visit_variable(&mut self, name: &Token, id: usize) -> Result<Value, RuntimeError> {
-        self.look_up_variable(name, id)
+        let val = self.look_up_variable(name, id)?;
+        if let Value::Callable(ref func) = val {
+            if func.is_property() {
+                return func.call(self, Vec::new());
+            }
+        }
+        Ok(val)
     }
 
     fn visit_assign(
@@ -1127,24 +1236,10 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         value_expr: &Expr,
         id: usize,
     ) -> Result<Value, RuntimeError> {
+        self.current_token = name.clone();
         let value = value_expr.accept(self)?;
 
         if let Some(distance) = self.locals.get(&id) {
-            if let Some(type_sig) =
-                Environment::get_type_at(self.environment.clone(), *distance, &name.lexeme)
-            {
-                if !self.check_type_signature(&value, &type_sig) {
-                    return Err(self.raise_error(
-                        "TypeError",
-                        &format!(
-                            "Cannot assign value of type to variable '{}'. Expected matching type signature.",
-                                name.lexeme
-                        ),
-                        name.clone(),
-                    ));
-                }
-            }
-
             Environment::assign_at(
                 self.environment.clone(),
                 *distance,
@@ -1152,39 +1247,103 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
                 value.clone(),
             );
             Ok(value)
+        } else if self
+            .environment
+            .borrow_mut()
+            .assign(&name.lexeme, value.clone())
+        {
+            Ok(value)
         } else {
-            let mut type_sig = None;
-            if let Some(sig) = self.environment.borrow().get_type(&name.lexeme) {
-                type_sig = Some(sig);
-            }
+            Err(self.raise_error(
+                "ValueError",
+                &format!("Undefined variable '{}'.", name.lexeme),
+                name.clone(),
+            ))
+        }
+    }
 
-            if let Some(sig) = type_sig {
-                if !self.check_type_signature(&value, &sig) {
-                    return Err(self.raise_error(
-                        "TypeError",
-                        &format!(
-                            "Cannot assign value of type to variable '{}'. Expected matching type signature.",
-                                name.lexeme
-                        ),
-                        name.clone(),
-                    ));
-                }
-            }
+    fn visit_multi_assign(
+        &mut self,
+        targets: &[Expr],
+        values: &[Expr],
+        _id: usize,
+    ) -> Result<Value, RuntimeError> {
+        let mut evaluated_values = Vec::new();
+        for val_expr in values {
+            evaluated_values.push(val_expr.accept(self)?);
+        }
 
-            if self
-                .environment
-                .borrow_mut()
-                .assign(&name.lexeme, value.clone())
-            {
-                Ok(value)
+        let unpacked_values = if evaluated_values.len() == 1 && targets.len() > 1 {
+            if let Value::List(ref list_ref) = evaluated_values[0] {
+                list_ref.borrow().clone()
             } else {
-                Err(self.raise_error(
-                    "ValueError",
-                    &format!("Undefined variable '{}'.", name.lexeme),
-                    name.clone(),
-                ))
+                evaluated_values
+            }
+        } else {
+            evaluated_values
+        };
+
+        if targets.len() > unpacked_values.len() {
+            return Err(self.raise_error(
+                "ValueError",
+                &format!(
+                    "Not enough values to unpack (expected {}, got {}).",
+                    targets.len(),
+                    unpacked_values.len()
+                ),
+                Token::new(
+                    TokenType::Identifier,
+                    "assignment".to_string(),
+                    None,
+                    self.current_token.line,
+                ),
+            ));
+        }
+
+        for (i, target) in targets.iter().enumerate() {
+            let val = unpacked_values[i].clone();
+
+            match target {
+                Expr::Variable { name, id } => {
+                    if let Some(distance) = self.locals.get(id) {
+                        Environment::assign_at(
+                            self.environment.clone(),
+                            *distance,
+                            &name.lexeme,
+                            val,
+                        );
+                    } else if !self
+                        .environment
+                        .borrow_mut()
+                        .assign(&name.lexeme, val.clone())
+                    {
+                        self.environment
+                            .borrow_mut()
+                            .define(name.lexeme.clone(), val);
+                    }
+                }
+                Expr::Get { object, name } => {
+                    let obj = object.accept(self)?;
+                    if let Value::Instance(instance) = obj {
+                        self.set_raw_attribute(instance, &name.lexeme, val)?;
+                    }
+                }
+                Expr::Subscript { object, index, .. } => {
+                    let obj = object.accept(self)?;
+                    let idx = index.accept(self)?;
+                    if let Value::List(list) = obj {
+                        if let Value::Number(num) = idx {
+                            list.borrow_mut()[num as usize] = val;
+                        }
+                    } else if let Value::Dict(dict) = obj {
+                        dict.borrow_mut().insert(idx.to_string(), val);
+                    }
+                }
+                _ => {}
             }
         }
+
+        Ok(Value::List(Rc::new(RefCell::new(unpacked_values))))
     }
 
     fn visit_logical(
@@ -1212,12 +1371,28 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         right.accept(self)
     }
 
+    fn visit_ternary(
+        &mut self,
+        condition: &Expr,
+        then_branch: &Expr,
+        else_branch: &Expr,
+        _id: usize,
+    ) -> Result<Value, RuntimeError> {
+        let cond_val = condition.accept(self)?;
+        if is_truthy(&cond_val) {
+            then_branch.accept(self)
+        } else {
+            else_branch.accept(self)
+        }
+    }
+
     fn visit_call(
         &mut self,
         callee: &Expr,
         paren: &Token,
         arguments: &[Argument],
     ) -> Result<Value, RuntimeError> {
+        self.current_token = paren.clone();
         let callee = callee.accept(self)?;
 
         match callee {
@@ -1256,57 +1431,50 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
                 Ok(Value::Instance(instance))
             }
 
+            Value::Instance(instance) => {
+                let call_opt = instance.borrow().class.find_method("__call__");
+                let class_name = instance.borrow().class.name.clone();
+
+                if let Some(call_method) = call_opt {
+                    let bound = call_method.bind(instance.clone());
+                    let bound_callable: Rc<dyn KyroCallable> = Rc::new(bound);
+                    let args =
+                        self.resolve_callable_arguments(&bound_callable, paren, arguments)?;
+                    bound_callable.call(self, args)
+                } else {
+                    Err(self.raise_error(
+                        "TypeError",
+                        &format!("Instance of '{}' is not callable.", class_name),
+                        paren.clone(),
+                    ))
+                }
+            }
+
             _ => Err(self.raise_error(
                 "TypeError",
-                "Can only call functions and classes.",
+                "Can only call functions, classes, and callable instances.",
                 paren.clone(),
             )),
         }
     }
 
     fn visit_get(&mut self, object: &Expr, name: &Token) -> Result<Value, RuntimeError> {
+        self.current_token = name.clone();
         let obj = object.accept(self)?;
 
         match obj {
             Value::Instance(instance) => {
-                if name.lexeme == "__class__" {
-                    return Ok(Value::Class(instance.borrow().class.clone()));
-                }
+                let getattr_opt = if name.lexeme != "__getattribute__" {
+                    instance.borrow().class.find_method("__getattribute__")
+                } else {
+                    None
+                };
 
-                if name.lexeme == "__doc__" {
-                    let class_borrow = instance.borrow();
-                    let doc_val = class_borrow
-                        .class
-                        .doc
-                        .as_ref()
-                        .map_or(Value::Nil, |doc_str| Value::String(doc_str.clone()));
-                    return Ok(doc_val);
+                if let Some(getattr_method) = getattr_opt {
+                    let bound = getattr_method.bind(instance.clone());
+                    return bound.call(self, vec![Value::String(name.lexeme.clone())]);
                 }
-
-                if let Some(value) = instance.borrow().fields.get(&name.lexeme) {
-                    return Ok(value.clone());
-                }
-
-                if let Some(method) = instance.borrow().class.find_method(&name.lexeme) {
-                    let bound_method = method.bind(instance.clone());
-                    return Ok(Value::Callable(Rc::new(bound_method)));
-                }
-
-                if let Some(val) = instance
-                    .borrow()
-                    .class
-                    .class_variables
-                    .borrow()
-                    .get(&name.lexeme)
-                {
-                    return Ok(val.clone());
-                }
-
-                Err(self.raise_error(
-                    "AttributeError",
-                    &format!("Undefined property '{}'.", name.lexeme),
-                    name.clone(),
-                ))
+                self.get_raw_attribute(instance, &name.lexeme)
             }
             Value::List(list) => primitives::get_list_method(list.clone(), name),
             Value::Dict(dict) => primitives::get_dict_method(dict.clone(), name),
@@ -1340,6 +1508,9 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
                 } else if let Some(val) = class.class_variables.borrow().get(&name.lexeme) {
                     Ok(val.clone())
                 } else if let Some(method) = class.find_method(&name.lexeme) {
+                    if method.is_property() {
+                        return method.call(self, Vec::new());
+                    }
                     Ok(Value::Callable(Rc::new(method)))
                 } else {
                     Err(self.raise_error(
@@ -1363,59 +1534,30 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         name: &Token,
         value: &Expr,
     ) -> Result<Value, RuntimeError> {
+        self.current_token = name.clone();
         let obj = object.accept(self)?;
         let val = value.accept(self)?;
 
         match obj {
             Value::Instance(instance) => {
-                let class = instance.borrow().class.clone();
+                let setattr_opt = if name.lexeme != "__setattribute__" {
+                    instance.borrow().class.find_method("__setattribute__")
+                } else {
+                    None
+                };
 
-                let mut declared_type = None;
-                let mut current_class = Some(class);
-                while let Some(cls) = current_class {
-                    if let Some(type_sig) = cls.class_variable_types.get(&name.lexeme) {
-                        declared_type = Some(type_sig.clone());
-                        break;
-                    }
-                    current_class = cls.superclass.clone();
+                if let Some(setattr_method) = setattr_opt {
+                    let bound = setattr_method.bind(instance.clone());
+                    bound.call(self, vec![Value::String(name.lexeme.clone()), val.clone()])?;
+                    return Ok(val);
                 }
 
-                match declared_type {
-                    Some(type_sig) => {
-                        if !self.check_type_signature(&val, &type_sig) {
-                            return Err(self.raise_error(
-                                "TypeError",
-                                &format!(
-                                    "Cannot assign value of type to attribute '{}'. Expected matching type signature.",
-                                    name.lexeme
-                                ),
-                                name.clone(),
-                            ));
-                        }
-
-                        instance
-                            .borrow_mut()
-                            .fields
-                            .insert(name.lexeme.clone(), val.clone());
-
-                        Ok(val)
-                    }
-                    None => {
-                        Err(self.raise_error(
-                            "AttributeError",
-                            &format!(
-                                "Cannot attach field '{}'. Attributes must be defined in the class body.",
-                                    name.lexeme
-                            ),
-                            name.clone(),
-                        ))
-                    }
-                }
+                self.set_raw_attribute(instance, &name.lexeme, val)
             }
-
             _ => Err(self.raise_error("TypeError", "Only instances have fields.", name.clone())),
         }
     }
+
     fn visit_this(&mut self, keyword: &Token, id: usize) -> Result<Value, RuntimeError> {
         self.look_up_variable(keyword, id)
     }
@@ -1426,40 +1568,55 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         method: &Token,
         id: usize,
     ) -> Result<Value, RuntimeError> {
-        let distance = self.locals.get(&id).ok_or_else(|| {
-            self.raise_error(
-                "ValueError",
-                "Internal error: unresolved superclass expression.",
-                keyword.clone(),
-            )
-        })?;
+        let distance = self.locals.get(&id).cloned().unwrap_or(0);
 
-        let superclass_val = Environment::get_at(self.environment.clone(), *distance, "super")
-            .ok_or_else(|| {
-                self.raise_error(
-                    "ValueError",
-                    "Internal error: superclass not found in environment.",
-                    keyword.clone(),
-                )
-            })?;
+        let superclass_val = Environment::get_at(self.environment.clone(), distance, "super");
 
-        let superclass = match superclass_val {
-            Value::Class(cls) => cls,
-            _ => unreachable!(),
-        };
-
-        let instance_val = Environment::get_at(self.environment.clone(), *distance - 1, "this")
-            .ok_or_else(|| {
-                self.raise_error(
-                    "ValueError",
-                    "Internal error: instance 'this' not found in environment.",
-                    keyword.clone(),
-                )
-            })?;
+        let instance_val =
+            Environment::get_at(self.environment.clone(), distance.saturating_sub(1), "self")
+                .or_else(|| self.environment.borrow().get("self"))
+                .ok_or_else(|| {
+                    self.raise_error(
+                        "ValueError",
+                        "Internal error: instance 'self' not found in environment.",
+                        keyword.clone(),
+                    )
+                })?;
 
         let instance = match instance_val {
             Value::Instance(inst) => inst,
             _ => unreachable!(),
+        };
+
+        if method.lexeme == "__getattribute__" {
+            if let Some(Value::Class(superclass)) = superclass_val {
+                if let Some(superclass_method) = superclass.find_method("__getattribute__") {
+                    let bound_method = superclass_method.bind(instance.clone());
+                    return Ok(Value::Callable(Rc::new(bound_method)));
+                }
+            }
+            return Ok(Value::Callable(Rc::new(RawGetAttributeFn { instance })));
+        }
+
+        if method.lexeme == "__setattribute__" {
+            if let Some(Value::Class(superclass)) = superclass_val {
+                if let Some(superclass_method) = superclass.find_method("__setattribute__") {
+                    let bound_method = superclass_method.bind(instance.clone());
+                    return Ok(Value::Callable(Rc::new(bound_method)));
+                }
+            }
+            return Ok(Value::Callable(Rc::new(RawSetAttributeFn { instance })));
+        }
+
+        let superclass = match superclass_val {
+            Some(Value::Class(cls)) => cls,
+            _ => {
+                return Err(self.raise_error(
+                    "AttributeError",
+                    "No superclass available.",
+                    keyword.clone(),
+                ));
+            }
         };
 
         if let Some(superclass_method) = superclass.find_method(&method.lexeme) {
@@ -1478,6 +1635,79 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         let vals: Result<Vec<Value>, RuntimeError> =
             elements.iter().map(|elem| elem.accept(self)).collect();
         Ok(Value::List(Rc::new(RefCell::new(vals?))))
+    }
+
+    fn visit_list_comprehension(
+        &mut self,
+        element: &Expr,
+        var_name: &Token,
+        collection: &Expr,
+        guard: &Option<Box<Expr>>,
+        _id: usize,
+    ) -> Result<Value, RuntimeError> {
+        let col_val = collection.accept(self)?;
+        let mut result = Vec::new();
+
+        let elements: Vec<Value> = match col_val {
+            Value::List(list) => list.borrow().clone(),
+            Value::Dict(dict) => dict
+                .borrow()
+                .keys()
+                .map(|k| Value::String(k.clone()))
+                .collect(),
+            Value::Instance(instance) => {
+                let mut items = Vec::new();
+                let next_method_opt = instance.borrow().class.find_method("__next__");
+                if let Some(next_method) = next_method_opt {
+                    loop {
+                        let bound = next_method.bind(instance.clone());
+                        let item = bound.call(self, Vec::new())?;
+                        if let Value::Nil = item {
+                            break;
+                        }
+                        items.push(item);
+                    }
+                } else {
+                    return Err(self.raise_error(
+                        "TypeError",
+                        "Object is not iterable in list comprehension.",
+                        var_name.clone(),
+                    ));
+                }
+                items
+            }
+            _ => {
+                return Err(self.raise_error(
+                    "TypeError",
+                    "Only lists, dicts, and iterators are iterable in list comprehensions.",
+                    var_name.clone(),
+                ));
+            }
+        };
+
+        let comp_env = Rc::new(RefCell::new(Environment::from_enclosing(
+            self.environment.clone(),
+        )));
+        let previous_env = std::mem::replace(&mut self.environment, comp_env.clone());
+
+        for item in elements {
+            comp_env.borrow_mut().define(var_name.lexeme.clone(), item);
+
+            let include = if let Some(g) = guard {
+                is_truthy(&g.accept(self)?)
+            } else {
+                true
+            };
+
+            if include {
+                let elem_val = element.accept(self)?;
+                result.push(elem_val);
+            }
+        }
+
+        self.environment = previous_env;
+
+        Ok(Value::List(Rc::new(RefCell::new(result))))
     }
 
     fn visit_dict(&mut self, entries: &[(Expr, Expr)], _id: usize) -> Result<Value, RuntimeError> {
@@ -1501,32 +1731,114 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         paren: &Token,
         _id: usize,
     ) -> Result<Value, RuntimeError> {
+        self.current_token = paren.clone();
         let obj = object.accept(self)?;
         let idx = index.accept(self)?;
 
         match obj {
+            Value::Instance(instance) => {
+                let getitem_opt = instance.borrow().class.find_method("__getitem__");
+                if let Some(getitem_method) = getitem_opt {
+                    let bound = getitem_method.bind(instance.clone());
+                    return bound.call(self, vec![idx]);
+                }
+                Err(self.raise_error(
+                    "TypeError",
+                    "Instance does not support subscript indexing.",
+                    paren.clone(),
+                ))
+            }
             Value::List(list) => {
                 let borrowed = list.borrow();
-                let num = match idx {
-                    Value::Number(n) => n,
-                    _ => {
-                        return Err(self.raise_error(
-                            "TypeError",
-                            "List index must be a number.",
-                            paren.clone(),
-                        ));
+                match idx {
+                    Value::Number(num) => {
+                        let i = num as usize;
+                        if num < 0.0 || i >= borrowed.len() {
+                            return Err(self.raise_error(
+                                "IndexError",
+                                "List index out of bounds.",
+                                paren.clone(),
+                            ));
+                        }
+                        Ok(borrowed[i].clone())
                     }
-                };
+                    Value::Slice { start, end, step } => {
+                        let len = borrowed.len() as i64;
+                        let step_val = step.unwrap_or(1.0) as i64;
+                        if step_val == 0 {
+                            return Err(self.raise_error("ValueError", "Slice step cannot be zero.", paren.clone()));
+                        }
 
-                let i = num as usize;
-                if num < 0.0 || i >= borrowed.len() {
-                    return Err(self.raise_error(
-                        "IndexError",
-                        "List index out of bounds.",
-                        paren.clone(),
-                    ));
+                        let mut start_idx = match start {
+                            Some(s) => if s < 0.0 { (len + s as i64).max(0) } else { (s as i64).min(len) },
+                            None => if step_val > 0 { 0 } else { len - 1 },
+                        };
+
+                        let end_idx = match end {
+                            Some(e) => if e < 0.0 { (len + e as i64).max(0) } else { (e as i64).min(len) },
+                            None => if step_val > 0 { len } else { -1 },
+                        };
+
+                        let mut result = Vec::new();
+                        if step_val > 0 {
+                            while start_idx < end_idx && start_idx < len {
+                                result.push(borrowed[start_idx as usize].clone());
+                                start_idx += step_val;
+                            }
+                        } else {
+                            while start_idx > end_idx && start_idx >= 0 {
+                                result.push(borrowed[start_idx as usize].clone());
+                                start_idx += step_val;
+                            }
+                        }
+                        Ok(Value::List(Rc::new(RefCell::new(result))))
+                    }
+                    _ => Err(self.raise_error("TypeError", "List index must be a number or slice.", paren.clone())),
                 }
-                Ok(borrowed[i].clone())
+            }
+            Value::String(s) => {
+                let chars: Vec<char> = s.chars().collect();
+                match idx {
+                    Value::Number(num) => {
+                        let i = num as usize;
+                        if num < 0.0 || i >= chars.len() {
+                            return Err(self.raise_error("IndexError", "String index out of bounds.", paren.clone()));
+                        }
+                        Ok(Value::String(chars[i].to_string()))
+                    }
+                    Value::Slice { start, end, step } => {
+                        let len = chars.len() as i64;
+                        let step_val = step.unwrap_or(1.0) as i64;
+                        if step_val == 0 {
+                            return Err(self.raise_error("ValueError", "Slice step cannot be zero.", paren.clone()));
+                        }
+
+                        let mut start_idx = match start {
+                            Some(s) => if s < 0.0 { (len + s as i64).max(0) } else { (s as i64).min(len) },
+                            None => if step_val > 0 { 0 } else { len - 1 },
+                        };
+
+                        let end_idx = match end {
+                            Some(e) => if e < 0.0 { (len + e as i64).max(0) } else { (e as i64).min(len) },
+                            None => if step_val > 0 { len } else { -1 },
+                        };
+
+                        let mut result = String::new();
+                        if step_val > 0 {
+                            while start_idx < end_idx && start_idx < len {
+                                result.push(chars[start_idx as usize]);
+                                start_idx += step_val;
+                            }
+                        } else {
+                            while start_idx > end_idx && start_idx >= 0 {
+                                result.push(chars[start_idx as usize]);
+                                start_idx += step_val;
+                            }
+                        }
+                        Ok(Value::String(result))
+                    }
+                    _ => primitives::get_string_method(s, paren),
+                }
             }
             Value::Dict(dict) => {
                 let borrowed = dict.borrow();
@@ -1542,7 +1854,7 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
             }
             _ => Err(self.raise_error(
                 "TypeError",
-                "Only lists and dictionaries support subscript indexing.",
+                "Only lists, dictionaries, strings, and custom instances support subscript indexing.",
                 paren.clone(),
             )),
         }
@@ -1556,11 +1868,25 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
         paren: &Token,
         _id: usize,
     ) -> Result<Value, RuntimeError> {
+        self.current_token = paren.clone();
         let obj = object.accept(self)?;
         let idx = index.accept(self)?;
         let val = value.accept(self)?;
 
         match obj {
+            Value::Instance(instance) => {
+                let setitem_opt = instance.borrow().class.find_method("__setitem__");
+                if let Some(setitem_method) = setitem_opt {
+                    let bound = setitem_method.bind(instance.clone());
+                    bound.call(self, vec![idx, val.clone()])?;
+                    return Ok(val);
+                }
+                Err(self.raise_error(
+                    "TypeError",
+                    "Instance does not support subscript assignment.",
+                    paren.clone(),
+                ))
+            }
             Value::List(list) => {
                 let mut borrowed = list.borrow_mut();
                 let num = match idx {
@@ -1596,10 +1922,63 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
             }
             _ => Err(self.raise_error(
                 "TypeError",
-                "Only lists and dictionaries support subscript assignment.",
+                "Only lists, dictionaries, and custom instances support subscript assignment.",
                 paren.clone(),
             )),
         }
+    }
+
+    fn visit_slice(
+        &mut self,
+        start: &Option<Box<Expr>>,
+        end: &Option<Box<Expr>>,
+        step: &Option<Box<Expr>>,
+        _id: usize,
+    ) -> Result<Value, RuntimeError> {
+        let s = match start {
+            Some(e) => Some(match e.accept(self)? {
+                Value::Number(n) => n,
+                _ => {
+                    return Err(self.raise_error(
+                        "TypeError",
+                        "Slice start must be a number.",
+                        self.current_token.clone(),
+                    ));
+                }
+            }),
+            None => None,
+        };
+        let e = match end {
+            Some(e) => Some(match e.accept(self)? {
+                Value::Number(n) => n,
+                _ => {
+                    return Err(self.raise_error(
+                        "TypeError",
+                        "Slice end must be a number.",
+                        self.current_token.clone(),
+                    ));
+                }
+            }),
+            None => None,
+        };
+        let st = match step {
+            Some(e) => Some(match e.accept(self)? {
+                Value::Number(n) => n,
+                _ => {
+                    return Err(self.raise_error(
+                        "TypeError",
+                        "Slice step must be a number.",
+                        self.current_token.clone(),
+                    ));
+                }
+            }),
+            None => None,
+        };
+        Ok(Value::Slice {
+            start: s,
+            end: e,
+            step: st,
+        })
     }
 
     fn visit_interpolate(&mut self, parts: &[Expr], _id: usize) -> Result<Value, RuntimeError> {
@@ -1614,16 +1993,16 @@ impl ExprVisitor<Result<Value, RuntimeError>> for Interpreter {
     fn visit_lambda(
         &mut self,
         params: &[Parameter],
-        return_type: &Option<TypeSign>,
         body: &[Stmt],
         _id: usize,
     ) -> Result<Value, RuntimeError> {
         let stmt = Stmt::Function {
             name: Token::new(TokenType::Identifier, "anonymous".to_string(), None, 0),
             params: params.to_vec(),
-            return_type: return_type.clone(),
             body: body.to_vec(),
             doc: None,
+            is_property: false,
+            decorators: Vec::new(),
         };
         let function = KyroFunction::new(stmt, self.environment.clone(), false, None);
         Ok(Value::Callable(Rc::new(function)))
