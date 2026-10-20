@@ -24,7 +24,7 @@ Documentation & Reference: **[kyro.externref.dev](https://externref.github.io/ky
 
 ### Hello, world!
 ```kyro
-var io: io = use("std:io");
+var io = use("std:io");
 
 fn main(){
   io.println("hello, world!");
