@@ -3,8 +3,43 @@ name = "kyro"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = ["canvas"]
+canvas = ["dep:fontdue", "dep:image", "dep:minifb", "dep:rodio", "dep:tiny-skia"]
+
 [dependencies]
+argon2 = "0.6"
+base64 = "0.23"
+bytes = "1"
+chacha20poly1305 = "0.11"
+encoding_rs = "0.8"
+fontdue = { version = "0.9", optional = true }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"], optional = true }
+indexmap = "2"
 libffi = "5.1.1"
 libloading = "0.9.0"
+minifb = { version = "0.29", optional = true }
+percent-encoding = "2"
+reqwest = { version = "0.13", default-features = false, features = ["cookies", "gzip", "http2", "multipart", "rustls-no-provider", "stream", "system-proxy"] }
+ring = "0.17"
+rodio = { version = "0.23", default-features = false, features = ["flac", "mp3", "playback", "vorbis", "wav"], optional = true }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rustyline = "18.0.1"
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+tiny-skia = { version = "0.12", default-features = false, features = ["simd", "std"], optional = true }
 tokio = { version = "1.52.3", features = ["full"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
+
+[profile.dev.package]
+argon2 = { opt-level = 3 }
+blake2 = { opt-level = 3 }
+fontdue = { opt-level = 3 }
+image = { opt-level = 3 }
+minifb = { opt-level = 3 }
+tiny-skia = { opt-level = 3 }
+tiny-skia-path = { opt-level = 3 }

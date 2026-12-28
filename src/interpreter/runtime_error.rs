@@ -1,8 +1,18 @@
-use crate::{interpreter::value::Value, parser::tokens::Token};
+use crate::{diagnostics::Trace, interpreter::value::Value, parser::tokens::Token};
 
-pub enum RuntimeError {
-    Error { token: Token, value: Value },
-    Return(Value),
-    Break,
-    Continue,
+#[derive(Clone)]
+pub struct RuntimeError {
+    pub token: Token,
+    pub value: Value,
+    pub trace: Box<Trace>,
+}
+
+impl RuntimeError {
+    pub fn new(token: Token, value: Value) -> Self {
+        Self {
+            token,
+            value,
+            trace: Box::default(),
+        }
+    }
 }
