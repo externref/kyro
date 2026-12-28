@@ -1,34 +1,95 @@
-use crate::parser::tokens::{Literal, Token, TokenType};
+use crate::parser::tokens::{Literal, Position, Source, Token, TokenType};
+use std::rc::Rc;
 
 pub struct Scanner {
-    source: Vec<char>,
+    source: Rc<Source>,
+    chars: Vec<char>,
+    positions: Vec<Position>,
     tokens: Vec<Token>,
     start: usize,
     current: usize,
-    line: usize,
-    pub errors: Vec<(usize, String, String)>,
+    errors: Vec<(Token, String)>,
 }
 
 impl Scanner {
-    pub fn new(source: String, start_line: usize) -> Self {
+    pub fn new(name: &str, text: &str) -> Self {
+        let mut position = Position { line: 1, column: 0 };
+        let mut positions = Vec::new();
+        for c in text.chars() {
+            positions.push(position);
+            if c == '\n' {
+                position.line += 1;
+                position.column = 0;
+            } else {
+                position.column += 1;
+            }
+        }
+        let source = Rc::new(Source {
+            name: name.to_string(),
+            text: text.to_string(),
+        });
+        Self::for_part(source, text.chars().collect(), positions)
+    }
+
+    pub fn for_part(source: Rc<Source>, chars: Vec<char>, positions: Vec<Position>) -> Self {
         Self {
-            source: source.chars().collect(),
+            source,
+            chars,
+            positions,
             tokens: Vec::new(),
             start: 0,
             current: 0,
-            line: start_line,
             errors: Vec::new(),
         }
     }
 
-    pub fn scan_tokens(mut self) -> (Vec<Token>, Vec<(usize, String, String)>) {
+    pub fn scan_tokens(mut self) -> (Vec<Token>, Vec<(Token, String)>) {
+        let mut end = 0;
         while !self.is_at_end() {
             self.start = self.current;
+            let count = self.tokens.len();
             self.scan_token();
+            if self.tokens.len() > count {
+                end = self.current;
+            }
         }
-        self.tokens
-            .push(Token::new(TokenType::Eof, String::new(), None, self.line));
+
+        let mut position = Position { line: 1, column: 0 };
+        if let Some(last) = self.positions.get(end.saturating_sub(1)) {
+            position = *last;
+            position.column += u32::from(end > 0);
+        }
+        let mut eof = self.token(TokenType::Eof, "", None);
+        eof.position = position;
+        self.tokens.push(eof);
         (self.tokens, self.errors)
+    }
+
+    fn token(&self, r#type: TokenType, lexeme: &str, literal: Option<Literal>) -> Token {
+        Token {
+            r#type,
+            lexeme: lexeme.to_string(),
+            literal,
+            position: self.positions.get(self.start).copied().unwrap_or_default(),
+            source: self.source.clone(),
+            value_positions: None,
+        }
+    }
+
+    fn add_string(&mut self, value: String, indexes: Vec<usize>) {
+        let positions = value.contains("${").then(|| {
+            let positions = indexes.iter().map(|&index| self.positions[index]);
+            Rc::new(positions.collect())
+        });
+        let text = self.text();
+        self.add_token_with_text(TokenType::String, text, Some(Literal::String(value)));
+        if let Some(token) = self.tokens.last_mut() {
+            token.value_positions = positions;
+        }
+    }
+
+    fn text(&self) -> String {
+        self.chars[self.start..self.current].iter().collect()
     }
 
     fn scan_token(&mut self) {
@@ -143,11 +204,7 @@ impl Scanner {
                 }
             }
 
-            ' ' | '\r' | '\t' => {}
-
-            '\n' => {
-                self.line += 1;
-            }
+            ' ' | '\r' | '\t' | '\n' => {}
 
             '"' => {
                 if self.peek() == '"' && self.peek_next() == '"' {
@@ -166,62 +223,58 @@ impl Scanner {
                     self.identifier();
                 } else {
                     let err_char = c.to_string();
-                    self.error(self.line, "Unexpected character.", &err_char);
+                    self.error("Unexpected character.", &err_char);
                 }
             }
         }
     }
 
     fn peek_third(&self) -> char {
-        if self.current + 2 >= self.source.len() {
+        if self.current + 2 >= self.chars.len() {
             '\0'
         } else {
-            self.source[self.current + 2]
+            self.chars[self.current + 2]
         }
     }
 
     fn raw_string(&mut self) {
         let mut value = String::new();
+        let mut indexes = Vec::new();
 
         while !(self.peek() == '"' && self.peek_next() == '"' && self.peek_third() == '"')
             && !self.is_at_end()
         {
-            let c = self.advance();
-            if c == '\n' {
-                self.line += 1;
-            }
-            value.push(c);
+            indexes.push(self.current);
+            value.push(self.advance());
         }
 
         if self.is_at_end() {
-            self.error(self.line, "Unterminated multi-line raw string.", "\"\"\"");
+            self.error("Unterminated multi-line raw string.", "\"\"\"");
             return;
         }
 
         self.advance();
         self.advance();
         self.advance();
-
-        let text: String = self.source[self.start..self.current].iter().collect();
-        self.add_token_with_text(TokenType::String, text, Some(Literal::String(value)));
+        self.add_string(value, indexes);
     }
 
     fn identifier(&mut self) {
         while Self::is_alpha_numeric(self.peek()) {
             self.advance();
         }
-        let text: String = self.source[self.start..self.current].iter().collect();
+        let text: String = self.text();
         let token_type = Self::keyword(&text).unwrap_or(TokenType::Identifier);
         self.add_token_with_text(token_type, text, None);
     }
 
     fn number(&mut self) {
-        if self.source[self.start] == '0' && (self.peek() == 'x' || self.peek() == 'X') {
+        if self.chars[self.start] == '0' && (self.peek() == 'x' || self.peek() == 'X') {
             self.advance(); // Consume 'x' or 'X'
             while self.peek().is_ascii_hexdigit() {
                 self.advance();
             }
-            let text: String = self.source[self.start..self.current].iter().collect();
+            let text: String = self.text();
             let value = u32::from_str_radix(&text[2..], 16).unwrap_or(0) as f64;
             self.add_token_with_text(TokenType::Number, text, Some(Literal::Number(value)));
             return;
@@ -236,56 +289,50 @@ impl Scanner {
                 self.advance();
             }
         }
-        let text: String = self.source[self.start..self.current].iter().collect();
+        let text: String = self.text();
         let value: f64 = text.parse().unwrap();
         self.add_token_with_text(TokenType::Number, text, Some(Literal::Number(value)));
     }
 
     fn string(&mut self) {
         let mut value = String::new();
+        let mut indexes = Vec::new();
 
         while self.peek() != '"' && !self.is_at_end() {
+            indexes.push(self.current);
             let c = self.advance();
-            if c == '\n' {
-                self.line += 1;
+            if c != '\\' || self.is_at_end() {
                 value.push(c);
-            } else if c == '\\' {
-                if !self.is_at_end() {
-                    let next_c = self.advance();
-                    match next_c {
-                        'n' => value.push('\n'),
-                        't' => value.push('\t'),
-                        'r' => value.push('\r'),
-                        '\\' => value.push('\\'),
-                        '"' => value.push('"'),
-                        _ => {
-                            value.push('\\');
-                            value.push(next_c);
-                        }
-                    }
-                } else {
+                continue;
+            }
+            match self.advance() {
+                'n' => value.push('\n'),
+                't' => value.push('\t'),
+                'r' => value.push('\r'),
+                '\\' => value.push('\\'),
+                '"' => value.push('"'),
+                other => {
+                    indexes.push(self.current - 1);
                     value.push('\\');
+                    value.push(other);
                 }
-            } else {
-                value.push(c);
             }
         }
 
         if self.is_at_end() {
-            self.error(self.line, "Unterminated string.", "\"");
+            self.error("Unterminated string.", "\"");
             return;
         }
 
         self.advance();
-        let text: String = self.source[self.start..self.current].iter().collect();
-        self.add_token_with_text(TokenType::String, text, Some(Literal::String(value)));
+        self.add_string(value, indexes);
     }
 
     fn matches(&mut self, expected: char) -> bool {
         if self.is_at_end() {
             return false;
         }
-        if self.source[self.current] != expected {
+        if self.chars[self.current] != expected {
             return false;
         }
         self.current += 1;
@@ -296,30 +343,30 @@ impl Scanner {
         if self.is_at_end() {
             '\0'
         } else {
-            self.source[self.current]
+            self.chars[self.current]
         }
     }
 
     fn peek_next(&self) -> char {
-        if self.current + 1 >= self.source.len() {
+        if self.current + 1 >= self.chars.len() {
             '\0'
         } else {
-            self.source[self.current + 1]
+            self.chars[self.current + 1]
         }
     }
 
     fn is_at_end(&self) -> bool {
-        self.current >= self.source.len()
+        self.current >= self.chars.len()
     }
 
     fn advance(&mut self) -> char {
-        let c = self.source[self.current];
+        let c = self.chars[self.current];
         self.current += 1;
         c
     }
 
     fn add_token(&mut self, token_type: TokenType) {
-        let text: String = self.source[self.start..self.current].iter().collect();
+        let text: String = self.text();
         self.add_token_with_text(token_type, text, None);
     }
 
@@ -329,11 +376,11 @@ impl Scanner {
         text: String,
         literal: Option<Literal>,
     ) {
-        self.tokens
-            .push(Token::new(token_type, text, literal, self.line));
+        let token = self.token(token_type, &text, literal);
+        self.tokens.push(token);
     }
 
-    fn keyword(text: &str) -> Option<TokenType> {
+    pub fn keyword(text: &str) -> Option<TokenType> {
         match text {
             "and" => Some(TokenType::And),
             "class" => Some(TokenType::Class),
@@ -358,6 +405,8 @@ impl Scanner {
             "throw" => Some(TokenType::Throw),
             "break" => Some(TokenType::Break),
             "continue" => Some(TokenType::Continue),
+            "async" => Some(TokenType::Async),
+            "await" => Some(TokenType::Await),
             _ => None,
         }
     }
@@ -374,8 +423,8 @@ impl Scanner {
         Self::is_alpha(c) || Self::is_digit(c)
     }
 
-    fn error(&mut self, line: usize, message: &str, lexeme: &str) {
-        self.errors
-            .push((line, message.to_string(), lexeme.to_string()));
+    fn error(&mut self, message: &str, lexeme: &str) {
+        let token = self.token(TokenType::Eof, lexeme, None);
+        self.errors.push((token, message.to_string()));
     }
 }

@@ -11,9 +11,22 @@ pub struct ParseError;
 pub struct Parser {
     tokens: Vec<Token>,
     current: usize,
-    next_id: usize,
+    open_blocks: usize,
     pub errors: Vec<(Token, String)>,
     pub module_doc: Option<String>,
+}
+
+fn clean_doc(text: &str) -> String {
+    let mut lines = text.trim().lines();
+    let first = lines.next().unwrap_or_default().trim_end().to_string();
+    let rest: Vec<_> = lines.map(str::trim_end).collect();
+    let indent = (rest.iter().filter(|line| !line.is_empty()))
+        .map(|line| line.len() - line.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    rest.iter().fold(first, |doc, line| {
+        doc + "\n" + line.get(indent..).unwrap_or_default()
+    })
 }
 
 fn is_assignable(expr: &Expr) -> bool {
@@ -24,24 +37,14 @@ fn is_assignable(expr: &Expr) -> bool {
 }
 
 impl Parser {
-    pub fn new(tokens: Vec<Token>, start_id: usize) -> Self {
+    pub fn new(tokens: Vec<Token>) -> Self {
         Self {
             tokens,
             current: 0,
-            next_id: start_id,
+            open_blocks: 0,
             errors: Vec::new(),
             module_doc: None,
         }
-    }
-
-    pub fn get_next_id_counter(&self) -> usize {
-        self.next_id
-    }
-
-    fn get_next_id(&mut self) -> usize {
-        let id = self.next_id;
-        self.next_id += 1;
-        id
     }
 
     pub fn parse(&mut self) -> Vec<Stmt> {
@@ -54,7 +57,7 @@ impl Parser {
         }
 
         if let Some(Stmt::Expression(Expr::Literal(Literal::String(s)))) = statements.first() {
-            self.module_doc = Some(s.clone());
+            self.module_doc = Some(clean_doc(s));
             statements.remove(0);
         }
 
@@ -62,14 +65,20 @@ impl Parser {
     }
 
     fn declaration(&mut self) -> Option<Stmt> {
+        let start = self.current;
         let result = match self.peek().r#type {
             TokenType::Fn => {
                 self.advance();
-                self.function("function", false)
+                self.function("function", false, false)
+            }
+            TokenType::Async if self.tokens[self.current + 1].r#type == TokenType::Fn => {
+                self.advance();
+                self.advance();
+                self.function("function", false, true)
             }
             TokenType::Property => {
                 self.advance();
-                self.function("property", true)
+                self.function("property", true, false)
             }
             TokenType::Var => {
                 self.advance();
@@ -85,7 +94,7 @@ impl Parser {
         match result {
             Ok(stmt) => Some(stmt),
             Err(_) => {
-                self.synchronize();
+                self.synchronize(start, false);
                 None
             }
         }
@@ -98,11 +107,17 @@ impl Parser {
         if self.match_token(&[TokenType::Less]) {
             loop {
                 self.consume(TokenType::Identifier, "Expect superclass name.")?;
-                let id = self.get_next_id();
-                super_classes.push(Expr::Variable {
+                let mut parent = Expr::Variable {
                     name: self.previous().clone(),
-                    id,
-                });
+                };
+                while self.match_token(&[TokenType::Dot]) {
+                    parent = Expr::Get {
+                        object: Box::new(parent),
+                        name: self
+                            .consume(TokenType::Identifier, "Expect superclass name after '.'.")?,
+                    };
+                }
+                super_classes.push(parent);
                 if !self.match_token(&[TokenType::Comma]) {
                     break;
                 }
@@ -114,7 +129,7 @@ impl Parser {
         if self.check(&TokenType::String) {
             let token = self.advance().clone();
             if let Some(Literal::String(s)) = &token.literal {
-                doc = Some(s.clone());
+                doc = Some(clean_doc(s));
                 self.consume(TokenType::Semicolon, "Expect ';' after class docstring.")?;
             }
         }
@@ -122,20 +137,16 @@ impl Parser {
         let mut methods = Vec::new();
         let mut class_variables = Vec::new();
 
+        self.open_blocks += 1;
         while !self.check(&TokenType::RightBrace) && !self.is_at_end() {
-            if self.match_token(&[TokenType::Var]) {
-                let var_stmt = self.var_declaration()?;
-                class_variables.push(var_stmt);
-            } else if self.match_token(&[TokenType::Property]) {
-                methods.push(self.function("property", true)?);
-            } else {
-                self.consume(
-                    TokenType::Fn,
-                    "Expect 'fn' or 'property' before method declaration.",
-                )?;
-                methods.push(self.function("method", false)?);
+            let start = self.current;
+            match self.class_member() {
+                Ok(method @ Stmt::Function { .. }) => methods.push(method),
+                Ok(variable) => class_variables.push(variable),
+                Err(_) => self.synchronize(start, true),
             }
         }
+        self.open_blocks -= 1;
         self.consume(TokenType::RightBrace, "Expect '}' after class body.")?;
 
         Ok(Stmt::Class {
@@ -147,7 +158,29 @@ impl Parser {
         })
     }
 
-    fn function(&mut self, kind: &str, is_property: bool) -> Result<Stmt, ParseError> {
+    fn class_member(&mut self) -> Result<Stmt, ParseError> {
+        if self.match_token(&[TokenType::Var]) {
+            return self.var_declaration();
+        }
+        if self.match_token(&[TokenType::Property]) {
+            return self.function("property", true, false);
+        }
+        let is_async = self.match_token(&[TokenType::Async]);
+        let message = if is_async {
+            "Expect 'fn' after 'async'."
+        } else {
+            "Expect 'fn' or 'property' before method declaration."
+        };
+        self.consume(TokenType::Fn, message)?;
+        self.function("method", false, is_async)
+    }
+
+    fn function(
+        &mut self,
+        kind: &str,
+        is_property: bool,
+        is_async: bool,
+    ) -> Result<Stmt, ParseError> {
         let name = self.consume(TokenType::Identifier, &format!("Expect {} name.", kind))?;
 
         self.consume(
@@ -168,7 +201,7 @@ impl Parser {
 
                 let mut default_value = None;
                 if self.match_token(&[TokenType::Equal]) {
-                    default_value = Some(self.expression()?);
+                    default_value = Some(self.item_expression()?);
                 }
 
                 params.push(Parameter {
@@ -191,7 +224,7 @@ impl Parser {
         let mut body = self.block()?;
         let mut doc = None;
         if let Some(Stmt::Expression(Expr::Literal(Literal::String(s)))) = body.first() {
-            doc = Some(s.clone());
+            doc = Some(clean_doc(s));
             body.remove(0);
         }
 
@@ -209,6 +242,7 @@ impl Parser {
             body,
             doc,
             is_property,
+            is_async,
             decorators,
         })
     }
@@ -271,13 +305,11 @@ impl Parser {
                 "Expect ';' after variable declaration.",
             )?;
 
-            let id = self.get_next_id();
             let initializer_expr = if initializers.len() == 1 {
                 initializers.remove(0)
             } else {
                 Expr::List {
                     elements: initializers,
-                    id,
                 }
             };
 
@@ -525,11 +557,13 @@ impl Parser {
     fn block(&mut self) -> Result<Vec<Stmt>, ParseError> {
         let mut statements = Vec::new();
 
+        self.open_blocks += 1;
         while !self.check(&TokenType::RightBrace) && !self.is_at_end() {
             if let Some(stmt) = self.declaration() {
                 statements.push(stmt);
             }
         }
+        self.open_blocks -= 1;
 
         self.consume(TokenType::RightBrace, "Expect '}' after block.")?;
 
@@ -552,14 +586,18 @@ impl Parser {
         Ok(Stmt::Expression(expr))
     }
 
-    fn expression(&mut self) -> Result<Expr, ParseError> {
-        self.assignment()
+    pub fn expression(&mut self) -> Result<Expr, ParseError> {
+        self.assignment(true)
     }
 
-    fn assignment(&mut self) -> Result<Expr, ParseError> {
+    fn item_expression(&mut self) -> Result<Expr, ParseError> {
+        self.assignment(false)
+    }
+
+    fn assignment(&mut self, allow_multiple: bool) -> Result<Expr, ParseError> {
         let first = self.pipeline()?;
 
-        if is_assignable(&first) && self.check(&TokenType::Comma) {
+        if allow_multiple && is_assignable(&first) && self.check(&TokenType::Comma) {
             let mut targets = vec![first];
             while self.match_token(&[TokenType::Comma]) {
                 let target = self.pipeline()?;
@@ -582,12 +620,7 @@ impl Parser {
                 values.push(self.pipeline()?);
             }
 
-            let id = self.get_next_id();
-            return Ok(Expr::MultiAssign {
-                targets,
-                values,
-                id,
-            });
+            return Ok(Expr::MultiAssign { targets, values });
         }
 
         if self.match_token(&[
@@ -599,7 +632,7 @@ impl Parser {
             TokenType::PercentEqual,
         ]) {
             let equals_token = self.previous().clone();
-            let mut value = self.assignment()?;
+            let mut value = self.assignment(allow_multiple)?;
 
             if equals_token.r#type != TokenType::Equal {
                 let binary_type = match equals_token.r#type {
@@ -618,8 +651,7 @@ impl Parser {
                     TokenType::PercentEqual => "%",
                     _ => unreachable!(),
                 };
-                let binary_op_token =
-                    Token::new(binary_type, op_lexeme.to_string(), None, equals_token.line);
+                let binary_op_token = equals_token.replaced(binary_type, op_lexeme);
                 value = Expr::Binary {
                     left: Box::new(first.clone()),
                     operator: binary_op_token,
@@ -639,11 +671,9 @@ impl Parser {
                 name: name_token, ..
             } = first
             {
-                let id = self.get_next_id();
                 return Ok(Expr::Assign {
                     name: name_token,
                     value: Box::new(value),
-                    id,
                 });
             }
 
@@ -654,13 +684,11 @@ impl Parser {
                 ..
             } = first
             {
-                let id = self.get_next_id();
                 return Ok(Expr::SubscriptAssign {
                     object,
                     index,
                     value: Box::new(value),
                     paren,
-                    id,
                 });
             }
 
@@ -674,18 +702,16 @@ impl Parser {
         let expr = self.or()?;
 
         if self.match_token(&[TokenType::Question]) {
-            let then_branch = self.expression()?;
+            let then_branch = self.item_expression()?;
             self.consume(
                 TokenType::Colon,
                 "Expect ':' after then branch in ternary expression.",
             )?;
-            let else_branch = self.expression()?;
-            let id = self.get_next_id();
+            let else_branch = self.item_expression()?;
             return Ok(Expr::Ternary {
                 condition: Box::new(expr),
                 then_branch: Box::new(then_branch),
                 else_branch: Box::new(else_branch),
-                id,
             });
         }
 
@@ -893,12 +919,10 @@ impl Parser {
                     }
                 };
                 let paren = self.consume(TokenType::RightBracket, "Expect ']' after index.")?;
-                let id = self.get_next_id();
                 expr = Expr::Subscript {
                     object: Box::new(expr),
                     index: Box::new(index),
                     paren,
-                    id,
                 };
             } else {
                 break;
@@ -927,12 +951,10 @@ impl Parser {
             None
         };
 
-        let id = self.get_next_id();
         Ok(Expr::Slice {
             start: start_box,
             end: end_box,
             step: step_box,
-            id,
         })
     }
 
@@ -972,6 +994,11 @@ impl Parser {
     }
 
     fn unary(&mut self) -> Result<Expr, ParseError> {
+        if self.match_token(&[TokenType::Await]) {
+            let keyword = self.previous().clone();
+            let value = Box::new(self.unary()?);
+            return Ok(Expr::Await { keyword, value });
+        }
         if self.match_token(&[TokenType::Bang, TokenType::Minus, TokenType::Tilde]) {
             let operator = self.previous().clone();
 
@@ -1015,8 +1042,11 @@ impl Parser {
             return Ok(Expr::Literal(Literal::Nil));
         }
 
-        if self.match_token(&[TokenType::Fn]) {
-            let id = self.get_next_id();
+        let is_async = self.match_token(&[TokenType::Async]);
+        if is_async {
+            self.consume(TokenType::Fn, "Expect 'fn' after 'async'.")?;
+        }
+        if is_async || self.match_token(&[TokenType::Fn]) {
             self.consume(TokenType::LeftParen, "Expect '(' after 'fn'.")?;
             let mut params = Vec::new();
             if !self.check(&TokenType::RightParen) {
@@ -1030,7 +1060,7 @@ impl Parser {
 
                     let mut default_value = None;
                     if self.match_token(&[TokenType::Equal]) {
-                        default_value = Some(self.expression()?);
+                        default_value = Some(self.item_expression()?);
                     }
                     params.push(Parameter {
                         name: param_name,
@@ -1048,7 +1078,11 @@ impl Parser {
                 "Expect '{' before anonymous function body.",
             )?;
             let body = self.block()?;
-            return Ok(Expr::Lambda { params, body, id });
+            return Ok(Expr::Lambda {
+                params,
+                body,
+                is_async,
+            });
         }
 
         if self.match_token(&[TokenType::Number, TokenType::String]) {
@@ -1073,37 +1107,26 @@ impl Parser {
             let keyword = self.previous().clone();
             self.consume(TokenType::Dot, "Expect '.' after 'super'.")?;
             let method = self.consume(TokenType::Identifier, "Expect superclass method name.")?;
-            let id = self.get_next_id();
-            return Ok(Expr::Super {
-                keyword,
-                method,
-                id,
-            });
+            return Ok(Expr::Super { keyword, method });
         }
 
         if self.match_token(&[TokenType::This]) {
-            let id = self.get_next_id();
             return Ok(Expr::This {
                 keyword: self.previous().clone(),
-                id,
             });
         }
 
         if self.match_token(&[TokenType::Identifier]) {
-            let id = self.get_next_id();
             return Ok(Expr::Variable {
                 name: self.previous().clone(),
-                id,
             });
         }
 
         if self.match_token(&[TokenType::LeftBracket]) {
             if self.check(&TokenType::RightBracket) {
                 self.advance();
-                let id = self.get_next_id();
                 return Ok(Expr::List {
                     elements: Vec::new(),
-                    id,
                 });
             }
 
@@ -1128,13 +1151,11 @@ impl Parser {
                     TokenType::RightBracket,
                     "Expect ']' after list comprehension.",
                 )?;
-                let id = self.get_next_id();
                 return Ok(Expr::ListComprehension {
                     element: Box::new(first_expr),
                     var_name,
                     collection: Box::new(collection),
                     guard,
-                    id,
                 });
             }
 
@@ -1151,8 +1172,7 @@ impl Parser {
             }
 
             self.consume(TokenType::RightBracket, "Expect ']' after list elements.")?;
-            let id = self.get_next_id();
-            return Ok(Expr::List { elements, id });
+            return Ok(Expr::List { elements });
         }
 
         if self.match_token(&[TokenType::LeftBrace]) {
@@ -1172,8 +1192,7 @@ impl Parser {
                 TokenType::RightBrace,
                 "Expect '}' after dictionary entries.",
             )?;
-            let id = self.get_next_id();
-            return Ok(Expr::Dict { entries, id });
+            return Ok(Expr::Dict { entries });
         }
 
         if self.match_token(&[TokenType::LeftParen]) {
@@ -1189,87 +1208,138 @@ impl Parser {
     }
 
     fn parse_interpolation(&mut self, format_str: &str, token: &Token) -> Result<Expr, ParseError> {
+        let chars: Vec<char> = format_str.chars().collect();
+        let positions = token.value_positions.as_deref().cloned();
+        let positions = positions.unwrap_or_else(|| vec![token.position; chars.len()]);
         let mut parts = Vec::new();
-        let mut chars = format_str.chars().peekable();
         let mut current_literal = String::new();
+        let mut i = 0;
 
-        while let Some(c) = chars.next() {
-            if c == '$' && chars.peek() == Some(&'{') {
-                chars.next();
-
-                if !current_literal.is_empty() {
-                    parts.push(Expr::Literal(Literal::String(current_literal.clone())));
-                    current_literal.clear();
-                }
-
-                let mut expr_str = String::new();
-                let mut closed = false;
-
-                while let Some(inner_c) = chars.next() {
-                    if inner_c == '}' {
-                        closed = true;
-                        break;
-                    }
-                    expr_str.push(inner_c);
-                }
-
-                if !closed {
-                    return Err(self.error(token, "Unterminated interpolation bracket."));
-                }
-
-                let scanner = Scanner::new(expr_str, token.line);
-                let (tokens, scanner_errors) = scanner.scan_tokens();
-                if !scanner_errors.is_empty() {
-                    return Err(self.error(token, "Syntax error inside interpolation block."));
-                }
-
-                let mut sub_parser = Parser::new(tokens, self.next_id);
-                let expr = sub_parser.expression()?;
-                self.next_id = sub_parser.get_next_id_counter();
-
-                if !sub_parser.errors.is_empty() {
-                    return Err(self.error(token, "Parser error inside interpolation block."));
-                }
-
-                parts.push(expr);
-            } else {
-                current_literal.push(c);
+        while i < chars.len() {
+            if !chars[i..].starts_with(&['$', '{']) {
+                current_literal.push(chars[i]);
+                i += 1;
+                continue;
             }
+            if !current_literal.is_empty() {
+                let literal = std::mem::take(&mut current_literal);
+                parts.push(Expr::Literal(Literal::String(literal)));
+            }
+
+            let mut bracket = token.replaced(TokenType::LeftBrace, "${");
+            bracket.position = positions[i];
+            let start = i + 2;
+            let Some(length) = chars[start..].iter().position(|&c| c == '}') else {
+                return Err(self.error(&bracket, "Unterminated interpolation bracket."));
+            };
+            let end = start + length;
+            i = end + 1;
+
+            let scanner = Scanner::for_part(
+                token.source.clone(),
+                chars[start..end].to_vec(),
+                positions[start..end].to_vec(),
+            );
+            let (mut tokens, scanner_errors) = scanner.scan_tokens();
+            if !scanner_errors.is_empty() {
+                self.errors.extend(scanner_errors);
+                return Err(ParseError);
+            }
+            if tokens.len() == 1 {
+                return Err(self.error(&bracket, "Expect expression inside '${}'."));
+            }
+            if let Some(eof) = tokens.last_mut() {
+                eof.position = positions[end];
+            }
+
+            let mut sub_parser = Parser::new(tokens);
+            let expr = sub_parser.expression();
+            if expr.is_ok() && !sub_parser.is_at_end() {
+                let extra = sub_parser.peek().clone();
+                sub_parser.error(&extra, "Expect '}' after interpolated expression.");
+            }
+            self.errors.append(&mut sub_parser.errors);
+            parts.push(expr?);
         }
 
         if !current_literal.is_empty() {
             parts.push(Expr::Literal(Literal::String(current_literal)));
         }
 
-        let id = self.get_next_id();
-        Ok(Expr::Interpolate { parts, id })
+        Ok(Expr::Interpolate { parts })
     }
 
-    fn synchronize(&mut self) {
-        self.advance();
+    fn synchronize(&mut self, start: usize, in_class: bool) {
+        // braces of the failed statement itself, and those of code skipped after it
+        let mut unclosed = 0usize;
+        for token in &self.tokens[start..self.current] {
+            match token.r#type {
+                TokenType::LeftBrace => unclosed += 1,
+                TokenType::RightBrace => unclosed = unclosed.saturating_sub(1),
+                _ => {}
+            }
+        }
+        let mut skipped = 0usize;
 
         while !self.is_at_end() {
-            if self.previous().r#type == TokenType::Semicolon {
-                return;
-            }
-
+            let is_stuck = self.current == start;
+            let next = self.tokens.get(self.current + 1);
+            let is_async_fn = next.is_some_and(|token| token.r#type == TokenType::Fn);
             match self.peek().r#type {
+                TokenType::LeftBrace => skipped += 1,
+                TokenType::RightBrace if skipped > 0 => {
+                    skipped -= 1;
+                    if skipped == 0 && unclosed == 0 {
+                        self.advance();
+                        if self.continues_statement() {
+                            continue;
+                        }
+                        return;
+                    }
+                }
+                TokenType::RightBrace if unclosed > 0 => unclosed -= 1,
+                TokenType::RightBrace if self.open_blocks > 0 && !is_stuck => return,
+                TokenType::Semicolon if skipped == 0 => {
+                    self.advance();
+                    return;
+                }
+                TokenType::Fn | TokenType::Property | TokenType::Var
+                    if skipped == 0 && !is_stuck =>
+                {
+                    return;
+                }
+                TokenType::Async if skipped == 0 && !is_stuck && is_async_fn => return,
                 TokenType::Class
-                | TokenType::Fn
-                | TokenType::Property
-                | TokenType::Var
                 | TokenType::For
                 | TokenType::If
                 | TokenType::While
                 | TokenType::Echo
                 | TokenType::Return
                 | TokenType::Try
-                | TokenType::Throw => return,
-
+                | TokenType::Throw
+                    if skipped == 0 && !is_stuck && !in_class =>
+                {
+                    return;
+                }
                 _ => {}
             }
             self.advance();
         }
+    }
+
+    fn continues_statement(&self) -> bool {
+        matches!(
+            self.peek().r#type,
+            TokenType::Comma
+                | TokenType::Dot
+                | TokenType::Colon
+                | TokenType::Semicolon
+                | TokenType::RightParen
+                | TokenType::RightBracket
+                | TokenType::PipeGreater
+                | TokenType::Else
+                | TokenType::Catch
+        )
     }
 
     fn match_token(&mut self, types: &[TokenType]) -> bool {
