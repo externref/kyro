@@ -1,17 +1,20 @@
-use super::value::Value;
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use super::{
+    gc::{Node, Visit},
+    value::{Map, Value},
+};
+use std::{cell::RefCell, rc::Rc};
 
 pub type EnvRef = Rc<RefCell<Environment>>;
 
 pub struct Environment {
-    values: HashMap<String, Value>,
+    values: Map,
     enclosing: Option<EnvRef>,
 }
 
 impl Default for Environment {
     fn default() -> Self {
         Self {
-            values: HashMap::new(),
+            values: Map::new(),
             enclosing: None,
         }
     }
@@ -22,45 +25,26 @@ impl Environment {
         Self::default()
     }
 
-    pub fn get_values(&self) -> HashMap<String, Value> {
+    pub fn get_values(&self) -> Map {
         self.values.clone()
     }
 
     pub fn from_enclosing(enclosing: EnvRef) -> Self {
         Self {
-            values: HashMap::new(),
+            values: Map::new(),
             enclosing: Some(enclosing),
+        }
+    }
+
+    pub fn trace(&self, visit: &mut Visit) {
+        self.values.values().for_each(|value| value.trace(visit));
+        if let Some(enclosing) = &self.enclosing {
+            visit(Node::Environment(enclosing.clone()));
         }
     }
 
     pub fn define(&mut self, name: String, value: Value) {
         self.values.insert(name, value);
-    }
-
-    pub fn get_at(env: EnvRef, distance: usize, name: &str) -> Option<Value> {
-        let ancestor_env = Self::ancestor(env, distance);
-        ancestor_env.borrow().values.get(name).cloned()
-    }
-
-    pub fn assign_at(env: EnvRef, distance: usize, name: &str, value: Value) {
-        let ancestor_env = Self::ancestor(env, distance);
-        ancestor_env
-            .borrow_mut()
-            .values
-            .insert(name.to_string(), value);
-    }
-
-    fn ancestor(env: EnvRef, distance: usize) -> EnvRef {
-        let mut curr = env;
-        for _ in 0..distance {
-            let next = curr
-                .borrow()
-                .enclosing
-                .clone()
-                .expect("Environment ancestor out of bounds.");
-            curr = next;
-        }
-        curr
     }
 
     pub fn get(&self, name: &str) -> Option<Value> {

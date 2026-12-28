@@ -1,71 +1,88 @@
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{
-    interpreter::{
-        callable::KyroCallable,
-        environment::{EnvRef, Environment},
-        instance::KyroInstance,
-        interpreter::Interpreter,
-        runtime_error::RuntimeError,
-        value::Value,
-    },
-    parser::stmt::Stmt,
+use crate::interpreter::{
+    callable::KyroCallable,
+    chunk::{DefaultValue, Proto},
+    environment::EnvRef,
+    gc::{Node, Visit},
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::Value,
 };
+
+pub enum Upvalue {
+    Open(usize),
+    Closed(Value),
+}
+
+pub type UpvalueRef = Rc<RefCell<Upvalue>>;
 
 #[derive(Clone)]
 pub struct KyroFunction {
-    pub declaration: Stmt,
-    pub closure: EnvRef,
-    pub is_initializer: bool,
+    pub proto: Rc<Proto>,
+    pub upvalues: Rc<[UpvalueRef]>,
+    defaults: Rc<[KyroFunction]>,
+    pub globals: EnvRef,
     pub bound_instance: Option<Rc<RefCell<KyroInstance>>>,
-    pub doc: Option<String>,
     pub decorated_delegate: Option<Rc<dyn KyroCallable>>,
+}
+
+impl Proto {
+    pub fn computed_defaults(&self) -> impl Iterator<Item = &Rc<Proto>> {
+        self.params.iter().filter_map(|param| match &param.default {
+            Some(DefaultValue::Computed(proto)) => Some(proto),
+            _ => None,
+        })
+    }
 }
 
 impl KyroFunction {
     pub fn new(
-        declaration: Stmt,
-        closure: EnvRef,
-        is_initializer: bool,
-        doc: Option<String>,
+        proto: Rc<Proto>,
+        upvalues: Rc<[UpvalueRef]>,
+        defaults: Rc<[KyroFunction]>,
+        globals: EnvRef,
     ) -> Self {
         Self {
-            declaration,
-            closure,
-            is_initializer,
+            proto,
+            upvalues,
+            defaults,
+            globals,
             bound_instance: None,
-            doc,
             decorated_delegate: None,
         }
     }
 
-    pub fn bind(&self, instance: Rc<RefCell<KyroInstance>>) -> Self {
-        let mut environment = Environment::from_enclosing(self.closure.clone());
-        environment.define("self".to_string(), Value::Instance(instance.clone())); // clones instance's scope to the method call into `self` argument.
-        Self {
-            declaration: self.declaration.clone(),
-            closure: Rc::new(RefCell::new(environment)),
-            is_initializer: self.is_initializer,
-            bound_instance: Some(instance),
-            doc: self.doc.clone(),
-            decorated_delegate: self.decorated_delegate.clone(),
+    pub fn trace(&self, visit: &mut Visit) {
+        visit(Node::Upvalues(self.upvalues.clone()));
+        visit(Node::Defaults(self.defaults.clone()));
+        visit(Node::Environment(self.globals.clone()));
+        if let Some(instance) = &self.bound_instance {
+            visit(Node::Instance(instance.clone()));
         }
+        if let Some(delegate) = &self.decorated_delegate {
+            visit(Node::Callable(delegate.clone()));
+        }
+    }
+
+    pub fn bind(mut self, instance: Rc<RefCell<KyroInstance>>) -> Self {
+        self.bound_instance = Some(instance);
+        self
+    }
+
+    pub fn accepts_directly(&self, count: usize) -> bool {
+        let params = self.proto.params.len();
+        let expected = params.saturating_sub(usize::from(self.is_bound()));
+        count == expected && self.decorated_delegate.is_none()
     }
 }
 
 impl KyroCallable for KyroFunction {
     fn arity(&self) -> usize {
-        match &self.declaration {
-            Stmt::Function { params, .. } => {
-                let total = params.iter().filter(|p| p.default_value.is_none()).count();
-                if self.bound_instance.is_some() {
-                    total.saturating_sub(1)
-                } else {
-                    total
-                }
-            }
-            _ => unreachable!(),
-        }
+        let params = &self.proto.params;
+        let required = params.iter().filter(|p| p.default.is_none()).count();
+        required.saturating_sub(usize::from(self.is_bound()))
     }
 
     fn call(
@@ -73,86 +90,41 @@ impl KyroCallable for KyroFunction {
         interpreter: &mut Interpreter,
         arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
-        let mut full_args = Vec::new();
-        if let Some(instance) = &self.bound_instance {
-            full_args.push(Value::Instance(instance.clone()));
-            full_args.extend(arguments);
-        } else {
-            full_args = arguments;
-        }
-
-        if let Some(ref delegate) = self.decorated_delegate {
-            return delegate.call(interpreter, full_args);
-        }
-
-        let mut environment = Environment::from_enclosing(self.closure.clone());
-        match &self.declaration {
-            Stmt::Function { params, body, .. } => {
-                for (param, argument) in params.iter().zip(full_args) {
-                    environment.define(param.name.lexeme.clone(), argument);
-                }
-
-                let result = interpreter.execute_block(body, Rc::new(RefCell::new(environment)));
-
-                let return_val = match result {
-                    Ok(_) => Value::Nil,
-                    Err(RuntimeError::Return(value)) => value, // return values are returned as errors for a proper flag
-                    Err(error) => return Err(error),
-                };
-
-                if self.is_initializer {
-                    if let Some(instance) = &self.bound_instance {
-                        Ok(Value::Instance(instance.clone()))
-                    } else {
-                        Ok(return_val)
-                    }
-                } else {
-                    Ok(return_val)
-                }
-            }
-
-            _ => unreachable!(),
-        }
+        interpreter.call_function(self, arguments)
     }
 
     fn name(&self) -> &str {
-        match &self.declaration {
-            Stmt::Function { name, .. } => &name.lexeme,
-            _ => unreachable!(),
-        }
+        &self.proto.name
     }
 
     fn doc(&self) -> Option<&str> {
-        self.doc.as_deref()
+        self.proto.doc.as_deref()
     }
 
     fn parameter_names(&self) -> Vec<String> {
-        match &self.declaration {
-            Stmt::Function { params, .. } => params.iter().map(|p| p.name.lexeme.clone()).collect(),
-            _ => unreachable!(),
-        }
+        self.proto.params.iter().map(|p| p.name.clone()).collect()
     }
 
     fn default_value(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         param_name: &str,
     ) -> Option<Result<Value, RuntimeError>> {
-        match &self.declaration {
-            Stmt::Function { params, .. } => {
-                let param = params.iter().find(|p| p.name.lexeme == param_name)?;
-                let default_expr = param.default_value.as_ref()?;
-
-                let previous_env = _interpreter.environment.clone();
-                _interpreter.environment = self.closure.clone();
-                let result = _interpreter.interpret(default_expr);
-
-                _interpreter.environment = previous_env;
-
-                Some(result)
+        let mut computed = self.defaults.iter();
+        for param in &self.proto.params {
+            let function = match &param.default {
+                Some(DefaultValue::Computed(_)) => computed.next(),
+                _ => None,
+            };
+            if param.name == param_name {
+                return match (&param.default, function) {
+                    (Some(DefaultValue::Constant(value)), _) => Some(Ok(value.clone())),
+                    (_, Some(function)) => Some(function.call(interpreter, Vec::new())),
+                    _ => None,
+                };
             }
-            _ => unreachable!(),
         }
+        None
     }
 
     fn is_bound(&self) -> bool {
@@ -160,9 +132,14 @@ impl KyroCallable for KyroFunction {
     }
 
     fn is_property(&self) -> bool {
-        match &self.declaration {
-            Stmt::Function { is_property, .. } => *is_property,
-            _ => false,
-        }
+        self.proto.is_property
+    }
+
+    fn trace(&self, visit: &mut Visit) {
+        self.trace(visit);
+    }
+
+    fn as_function(&self) -> Option<&KyroFunction> {
+        Some(self)
     }
 }

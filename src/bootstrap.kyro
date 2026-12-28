@@ -1,10 +1,14 @@
 class Object {
+    "The base class of every value and built-in type.";
+
     fn __str__(self) {
         return "<instance " + self.__class__.__name__ + ">";
     }
 }
 
 class Exception < Object {
+    "The base class of the entire exception hierarchy. All built-in and user-defined exception structures inherit from `Exception`.";
+
     fn __init__(self, message = "") {
         self.message = message;
     }
@@ -14,16 +18,74 @@ class Exception < Object {
     }
 }
 
-class ValueError < Exception {}
-class AttributeError < Exception {}
-class TypeError < Exception {}
-class IndexError < Exception {}
+class ValueError < Exception {
+    "Thrown when an operation receives an argument of the correct type but an inappropriate value (e.g. invalid string parsing using `to_number()`).";
+}
 
-class List < Object {}
-class Dict < Object {}
-class Number < Object {}
-class String < Object {}
-class Bool < Object {}
-class Nil < Object {}
-class Callable < Object {}
-class Class < Object {}
+class AttributeError < Exception {
+    "Thrown when an attribute reference fails on an object or class instance.";
+}
+
+class TypeError < Exception {
+    "Thrown when an operation is applied to an object of an inappropriate type (e.g., trying to execute math on non-numbers, or calling a non-callable value).";
+}
+
+class IndexError < Exception {
+    "Thrown when a subscript index is out of bounds.";
+}
+
+class TimeoutError < Exception {
+    "Thrown when a task takes longer than the limit given to `timeout()` in `std:task`, or an HTTP request takes too long.";
+}
+
+class CancelledError < Exception {
+    "Thrown when awaiting a task that was cancelled.";
+}
+
+class IOError < Exception {
+    "Thrown when a file or folder can't be read or changed, such as when it doesn't exist, or when a program can't be started.";
+}
+
+class NetworkError < Exception {
+    "Thrown by `std:net` and `lib:http` when a connection can't be made, breaks, or was closed.";
+}
+
+class DatabaseError < Exception {
+    "Thrown by `std:sqlite` when a statement fails, such as when a value has to be unique but isn't.";
+}
+
+class List < Object {
+    "Lists are ordered, mutable collections of values.";
+}
+
+class Dict < Object {
+    "Dictionaries are mutable key-value maps, which keep their entries in the order they were added.";
+}
+
+class Number < Object {
+    "Numbers represent double-precision floating point numeric values in kyro.";
+}
+
+class String < Object {
+    "Strings represent UTF-8 encoded text sequences.";
+}
+
+class Bool < Object {
+    "The type of `true` and `false`.";
+}
+
+class Nil < Object {
+    "The type of `nil`.";
+}
+
+class Callable < Object {
+    "The type of functions, methods and everything else that can be called, apart from classes.";
+}
+
+class Class < Object {
+    "The type of classes.";
+}
+
+class Task < Object {
+    "Tasks are calls of async functions, and other work that runs in the background.";
+}
