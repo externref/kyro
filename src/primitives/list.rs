@@ -1,12 +1,20 @@
 use crate::{
     interpreter::{
-        callable::KyroCallable, interpreter::Interpreter, runtime_error::RuntimeError, value::Value,
+        callable::KyroCallable,
+        gc::{Node, Visit},
+        interpreter::{Interpreter, find_operator, is_equal, is_truthy},
+        runtime_error::RuntimeError,
+        value::Value,
     },
     parser::tokens::Token,
 };
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, cmp::Ordering, collections::HashSet, rc::Rc};
 
-pub fn get_list_method(list: Rc<RefCell<Vec<Value>>>, name: &Token) -> Result<Value, RuntimeError> {
+pub fn get_list_method(
+    interpreter: &Interpreter,
+    list: Rc<RefCell<Vec<Value>>>,
+    name: &Token,
+) -> Result<Value, RuntimeError> {
     match name.lexeme.as_str() {
         "len" => Ok(Value::Callable(Rc::new(LenFn { list }))),
         "push" => Ok(Value::Callable(Rc::new(PushFn { list }))),
@@ -22,10 +30,11 @@ pub fn get_list_method(list: Rc<RefCell<Vec<Value>>>, name: &Token) -> Result<Va
         "slice" => Ok(Value::Callable(Rc::new(SliceFn { list }))),
         "reverse" => Ok(Value::Callable(Rc::new(ReverseFn { list }))),
         "sort" => Ok(Value::Callable(Rc::new(SortFn { list }))),
-        _ => Err(RuntimeError::Error {
-            token: name.clone(),
-            value: Value::String(format!("Undefined method '{}' on list.", name.lexeme)),
-        }),
+        _ => Err(interpreter.raise_error(
+            "AttributeError",
+            &format!("Undefined method '{}' on list.", name.lexeme),
+            name.clone(),
+        )),
     }
 }
 
@@ -33,6 +42,9 @@ pub struct LenFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for LenFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -48,6 +60,9 @@ pub struct PushFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for PushFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -68,6 +83,9 @@ pub struct PopFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for PopFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -83,6 +101,9 @@ pub struct ClearFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for ClearFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -99,6 +120,9 @@ pub struct RemoveFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for RemoveFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -109,7 +133,7 @@ impl KyroCallable for RemoveFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "List index must be a number.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -118,7 +142,7 @@ impl KyroCallable for RemoveFn {
             return Err(i.raise_error(
                 "IndexError",
                 "List index out of bounds.",
-                i.current_token.clone(),
+                i.current_token(),
             ));
         }
         Ok(borrowed.remove(idx))
@@ -135,6 +159,9 @@ pub struct JoinFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for JoinFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -153,12 +180,12 @@ impl KyroCallable for JoinFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Separator must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
-        let borrowed = self.list.borrow();
-        let parts: Vec<String> = borrowed
+        let elements = self.list.borrow().clone();
+        let parts: Vec<String> = elements
             .iter()
             .map(|val| interpreter.stringify(val))
             .collect();
@@ -183,6 +210,9 @@ pub struct MapFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for MapFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -197,7 +227,7 @@ impl KyroCallable for MapFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Argument to map() must be a function.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -206,7 +236,7 @@ impl KyroCallable for MapFn {
         for item in elements {
             result.push(func.call(interpreter, vec![item])?);
         }
-        Ok(Value::List(Rc::new(RefCell::new(result))))
+        Ok(Value::list(result))
     }
     fn name(&self) -> &str {
         "map"
@@ -220,6 +250,9 @@ pub struct FilterFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for FilterFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -234,7 +267,7 @@ impl KyroCallable for FilterFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Argument to filter() must be a function.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -247,7 +280,7 @@ impl KyroCallable for FilterFn {
                 _ => result.push(item),
             }
         }
-        Ok(Value::List(Rc::new(RefCell::new(result))))
+        Ok(Value::list(result))
     }
     fn name(&self) -> &str {
         "filter"
@@ -261,6 +294,9 @@ pub struct ContainsFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for ContainsFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -268,7 +304,7 @@ impl KyroCallable for ContainsFn {
         let target = arguments.into_iter().next().unwrap();
         let borrowed = self.list.borrow();
         for item in borrowed.iter() {
-            if item.to_string() == target.to_string() {
+            if is_equal(item, &target) {
                 return Ok(Value::Bool(true));
             }
         }
@@ -286,6 +322,9 @@ pub struct IndexOfFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for IndexOfFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -293,7 +332,7 @@ impl KyroCallable for IndexOfFn {
         let target = arguments.into_iter().next().unwrap();
         let borrowed = self.list.borrow();
         for (i, item) in borrowed.iter().enumerate() {
-            if item.to_string() == target.to_string() {
+            if is_equal(item, &target) {
                 return Ok(Value::Number(i as f64));
             }
         }
@@ -311,6 +350,9 @@ pub struct InsertFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for InsertFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         2
     }
@@ -326,7 +368,7 @@ impl KyroCallable for InsertFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Insert index must be a number.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -336,7 +378,7 @@ impl KyroCallable for InsertFn {
             return Err(interpreter.raise_error(
                 "IndexError",
                 "Insert index out of bounds.",
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             ));
         }
         borrowed.insert(idx, val);
@@ -354,6 +396,9 @@ pub struct SliceFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for SliceFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -369,7 +414,7 @@ impl KyroCallable for SliceFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Start index must be a number.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -382,12 +427,10 @@ impl KyroCallable for SliceFn {
             return Err(interpreter.raise_error(
                 "IndexError",
                 "List slice out of bounds.",
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             ));
         }
-        Ok(Value::List(Rc::new(RefCell::new(
-            borrowed[start..end].to_vec(),
-        ))))
+        Ok(Value::list(borrowed[start..end].to_vec()))
     }
     fn name(&self) -> &str {
         "slice"
@@ -401,6 +444,9 @@ pub struct ReverseFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for ReverseFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -413,17 +459,81 @@ impl KyroCallable for ReverseFn {
     }
 }
 
+fn compare(a: &Value, b: &Value, compared: &mut HashSet<(*const (), *const ())>) -> Ordering {
+    let rank = |value: &Value| match value {
+        Value::Number(_) => 0,
+        Value::List(_) => 2,
+        Value::Dict(_) | Value::Instance(_) => 3,
+        _ => 1,
+    };
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) => a
+            .partial_cmp(b)
+            .unwrap_or_else(|| a.is_nan().cmp(&b.is_nan())),
+        (Value::String(a), Value::String(b)) => a.cmp(b),
+        (Value::List(a), Value::List(b)) => {
+            if !compared.insert((Rc::as_ptr(a).cast(), Rc::as_ptr(b).cast())) {
+                return Ordering::Equal;
+            }
+            let (a, b) = (a.borrow(), b.borrow());
+            a.iter()
+                .zip(b.iter())
+                .map(|(a, b)| compare(a, b, compared))
+                .find(|order| order.is_ne())
+                .unwrap_or_else(|| a.len().cmp(&b.len()))
+        }
+        (Value::Dict(_) | Value::Instance(_), Value::Dict(_) | Value::Instance(_)) => {
+            Ordering::Equal
+        }
+        _ => rank(a)
+            .cmp(&rank(b))
+            .then_with(|| a.to_string().cmp(&b.to_string())),
+    }
+}
+
+fn sort_instances(
+    interpreter: &mut Interpreter,
+    mut values: Vec<Value>,
+) -> Result<Vec<Value>, RuntimeError> {
+    if values.len() < 2 {
+        return Ok(values);
+    }
+    let right = values.split_off(values.len() / 2);
+    let mut left = sort_instances(interpreter, values)?.into_iter().peekable();
+    let mut right = sort_instances(interpreter, right)?.into_iter().peekable();
+
+    let mut merged = Vec::with_capacity(left.len() + right.len());
+    while let (Some(a), Some(b)) = (left.peek(), right.peek()) {
+        let is_less = match find_operator(b, "__lt__") {
+            Some(method) => is_truthy(&method.call(interpreter, vec![a.clone()])?),
+            None => false,
+        };
+        let next = if is_less { &mut right } else { &mut left };
+        merged.extend(next.next());
+    }
+    merged.extend(left);
+    merged.extend(right);
+    Ok(merged)
+}
+
 pub struct SortFn {
     pub list: Rc<RefCell<Vec<Value>>>,
 }
 impl KyroCallable for SortFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::List(self.list.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
-    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
-        self.list
-            .borrow_mut()
-            .sort_by(|a, b| a.to_string().cmp(&b.to_string()));
+    fn call(&self, interpreter: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let mut sorted = self.list.borrow().clone();
+        if sorted.iter().all(|v| find_operator(v, "__lt__").is_some()) {
+            sorted = sort_instances(interpreter, sorted)?;
+        } else {
+            sorted.sort_by(|a, b| compare(a, b, &mut HashSet::new()));
+        }
+        *self.list.borrow_mut() = sorted;
         Ok(Value::Nil)
     }
     fn name(&self) -> &str {

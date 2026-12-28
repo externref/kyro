@@ -6,7 +6,11 @@ use crate::{
 };
 use std::rc::Rc;
 
-pub fn get_number_method(n: f64, name: &Token) -> Result<Value, RuntimeError> {
+pub fn get_number_method(
+    interpreter: &Interpreter,
+    n: f64,
+    name: &Token,
+) -> Result<Value, RuntimeError> {
     match name.lexeme.as_str() {
         "floor" => Ok(Value::Callable(Rc::new(FloorFn { n }))),
         "ceil" => Ok(Value::Callable(Rc::new(CeilFn { n }))),
@@ -18,10 +22,11 @@ pub fn get_number_method(n: f64, name: &Token) -> Result<Value, RuntimeError> {
         "pow" => Ok(Value::Callable(Rc::new(PowFn { n }))),
         "to_hex" => Ok(Value::Callable(Rc::new(ToHexFn { n }))),
         "to_binary" => Ok(Value::Callable(Rc::new(ToBinaryFn { n }))),
-        _ => Err(RuntimeError::Error {
-            token: name.clone(),
-            value: Value::String(format!("Undefined method '{}' on number.", name.lexeme)),
-        }),
+        _ => Err(interpreter.raise_error(
+            "AttributeError",
+            &format!("Undefined method '{}' on number.", name.lexeme),
+            name.clone(),
+        )),
     }
 }
 
@@ -97,21 +102,13 @@ impl KyroCallable for ClampFn {
         let min = match iter.next().unwrap() {
             Value::Number(v) => v,
             _ => {
-                return Err(i.raise_error(
-                    "TypeError",
-                    "Min must be number.",
-                    i.current_token.clone(),
-                ));
+                return Err(i.raise_error("TypeError", "Min must be number.", i.current_token()));
             }
         };
         let max = match iter.next().unwrap() {
             Value::Number(v) => v,
             _ => {
-                return Err(i.raise_error(
-                    "TypeError",
-                    "Max must be number.",
-                    i.current_token.clone(),
-                ));
+                return Err(i.raise_error("TypeError", "Max must be number.", i.current_token()));
             }
         };
         Ok(Value::Number(self.n.max(min).min(max)))
@@ -138,7 +135,7 @@ impl KyroCallable for RoundToFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Precision must be number.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -182,7 +179,7 @@ impl KyroCallable for PowFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Exponent must be number.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
