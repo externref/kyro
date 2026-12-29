@@ -1,6 +1,10 @@
 use crate::interpreter::{
-    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-    runtime_error::RuntimeError, value::Value,
+    callable::KyroCallable,
+    class::KyroClass,
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::{Map, Value},
 };
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
@@ -8,11 +12,11 @@ pub fn get_module() -> Value {
     let class = Rc::new(KyroClass {
         name: "os".to_string(),
         superclasses: Vec::new(),
-        class_variables: RefCell::new(HashMap::new()),
+        class_variables: RefCell::new(Map::new()),
         methods: HashMap::new(),
-        doc: None,
+        doc: Some("This module contains functions for interacting with the operating system, command-line arguments, and environment variables.".to_string()),
     });
-    let mut fields = HashMap::new();
+    let mut fields = Map::new();
     fields.insert("__name__".to_string(), Value::String("std:os".to_string()));
     fields.insert("args".to_string(), Value::Callable(Rc::new(ArgsFn)));
     fields.insert(
@@ -49,11 +53,16 @@ impl KyroCallable for ArgsFn {
 
     fn call(
         &self,
-        _interpreter: &mut Interpreter,
+        interpreter: &mut Interpreter,
         _arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
-        let args: Vec<Value> = std::env::args().map(Value::String).collect();
-        Ok(Value::List(Rc::new(RefCell::new(args))))
+        let mut args: Vec<Value> = std::env::args().map(Value::String).collect();
+        if !interpreter.bundle.is_empty()
+            && let Some(program) = args.first().cloned()
+        {
+            args.insert(1, program);
+        }
+        Ok(Value::list(args))
     }
 
     fn name(&self) -> &str {
@@ -80,16 +89,16 @@ impl KyroCallable for LoadDotenvFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Path must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
 
         let content = std::fs::read_to_string(&path).map_err(|e| {
             interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read dotenv file: {}", e),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )
         })?;
 
@@ -150,7 +159,7 @@ impl KyroCallable for GetEnvFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Environment variable key must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -192,7 +201,7 @@ impl KyroCallable for SetEnvFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Key must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -202,7 +211,7 @@ impl KyroCallable for SetEnvFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Value must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -237,10 +246,10 @@ impl KyroCallable for GetEnvsFn {
         let mut env_list = Vec::new();
         for (key, val) in std::env::vars() {
             let pair = vec![Value::String(key), Value::String(val)];
-            env_list.push(Value::List(Rc::new(RefCell::new(pair))));
+            env_list.push(Value::list(pair));
         }
 
-        Ok(Value::List(Rc::new(RefCell::new(env_list))))
+        Ok(Value::list(env_list))
     }
 
     fn name(&self) -> &str {
@@ -267,7 +276,7 @@ impl KyroCallable for ExitFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Exit code must be a number.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -370,9 +379,9 @@ impl KyroCallable for CurrentDirFn {
         match std::env::current_dir() {
             Ok(path) => Ok(Value::String(path.to_string_lossy().into_owned())),
             Err(e) => Err(interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to retrieve current working directory: {}", e),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }
@@ -401,7 +410,7 @@ impl KyroCallable for SetCurrentDirFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Path must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -409,9 +418,9 @@ impl KyroCallable for SetCurrentDirFn {
         match std::env::set_current_dir(&path) {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to set current working directory: {}", e),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }
@@ -447,7 +456,7 @@ impl KyroCallable for ExecuteFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Command must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -458,7 +467,7 @@ impl KyroCallable for ExecuteFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Command arguments must be supplied as a list.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -471,7 +480,7 @@ impl KyroCallable for ExecuteFn {
                     return Err(interpreter.raise_error(
                         "TypeError",
                         "All command arguments must be strings.",
-                        interpreter.current_token.clone(),
+                        interpreter.current_token(),
                     ));
                 }
             }
@@ -486,17 +495,17 @@ impl KyroCallable for ExecuteFn {
                 let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
                 let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
 
-                let mut result = HashMap::new();
+                let mut result = Map::new();
                 result.insert("exit_code".to_string(), Value::Number(exit_code));
                 result.insert("stdout".to_string(), Value::String(stdout));
                 result.insert("stderr".to_string(), Value::String(stderr));
 
-                Ok(Value::Dict(Rc::new(RefCell::new(result))))
+                Ok(Value::dict(result))
             }
             Err(e) => Err(interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to execute process '{}': {}", command, e),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }
@@ -515,7 +524,7 @@ impl KyroCallable for ExecuteFn {
         param_name: &str,
     ) -> Option<Result<Value, RuntimeError>> {
         if param_name == "args" {
-            Some(Ok(Value::List(Rc::new(RefCell::new(Vec::new())))))
+            Some(Ok(Value::list(Vec::new())))
         } else {
             None
         }

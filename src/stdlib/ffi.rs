@@ -1,6 +1,10 @@
 use crate::interpreter::{
-    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-    runtime_error::RuntimeError, value::Value,
+    callable::KyroCallable,
+    class::KyroClass,
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::{Map, Value},
 };
 use std::{
     cell::RefCell,
@@ -14,10 +18,10 @@ pub fn get_module() -> Value {
         name: "ffi".to_string(),
         superclasses: Vec::new(),
         methods: HashMap::new(),
-        class_variables: RefCell::new(HashMap::new()),
-        doc: Some("Foreign Function Interface for calling C libraries.".to_string()),
+        class_variables: RefCell::new(Map::new()),
+        doc: Some("This module contains functions for interacting with Foreign Function Interfaces (FFI), allowing kyro to dynamically load compiled C libraries and call their functions.".to_string()),
     });
-    let mut fields = HashMap::new();
+    let mut fields = Map::new();
     fields.insert("__name__".to_string(), Value::String("std:ffi".to_string()));
     fields.insert("load".to_string(), Value::Callable(Rc::new(LoadFn)));
 
@@ -51,7 +55,7 @@ impl FfiTypeSpec {
                 _ => Err(interpreter.raise_error(
                     "TypeError",
                     &format!("Unknown FFI type name '{s}'."),
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 )),
             },
             Value::List(list_ref) => {
@@ -64,7 +68,7 @@ impl FfiTypeSpec {
             _ => Err(interpreter.raise_error(
                 "TypeError",
                 "Type specifier must be a string or a list representing a struct.",
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }
@@ -158,7 +162,7 @@ fn pack_value(
                         fields.len(),
                         list.len()
                     ),
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
 
@@ -178,7 +182,7 @@ fn pack_value(
             return Err(interpreter.raise_error(
                 "TypeError",
                 &format!("Value mismatch for type specifier '{:?}'.", spec),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             ));
         }
     }
@@ -237,7 +241,7 @@ fn unpack_value(spec: &FfiTypeSpec, buf: &[u8], offset: &mut usize) -> Value {
             let (_, max_align) = spec.size_and_alignment();
             let padding = (max_align - (*offset % max_align)) % max_align;
             *offset += padding;
-            Value::List(Rc::new(RefCell::new(items)))
+            Value::list(items)
         }
     }
 }
@@ -260,16 +264,16 @@ impl KyroCallable for LoadFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Library path must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
 
         let lib = unsafe { libloading::Library::new(&path) }.map_err(|e| {
             interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to load shared library '{path}': {e}"),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )
         })?;
 
@@ -279,11 +283,11 @@ impl KyroCallable for LoadFn {
             name: "FfiLibrary".to_string(),
             superclasses: Vec::new(),
             methods: HashMap::new(),
-            class_variables: RefCell::new(HashMap::new()),
+            class_variables: RefCell::new(Map::new()),
             doc: None,
         });
 
-        let mut fields = HashMap::new();
+        let mut fields = Map::new();
         fields.insert(
             "bind".to_string(),
             Value::Callable(Rc::new(BindFn { library: rc_lib })),
@@ -327,7 +331,7 @@ impl KyroCallable for BindFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Function name must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -340,7 +344,7 @@ impl KyroCallable for BindFn {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Parameter types must be supplied as a list.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -356,7 +360,7 @@ impl KyroCallable for BindFn {
                     interpreter.raise_error(
                         "ValueError",
                         &format!("Failed to find C symbol '{name}': {e}"),
-                        interpreter.current_token.clone(),
+                        interpreter.current_token(),
                     )
                 })?;
             *sym as *const ()
@@ -411,7 +415,7 @@ impl KyroCallable for FfiFunction {
                     self.param_specs.len(),
                     arguments.len()
                 ),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             ));
         }
 

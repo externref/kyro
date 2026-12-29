@@ -16,7 +16,7 @@ var ffi = use("std:ffi");
 load(path)
 ```
 
-Loads a compiled C shared library (`.so`, `.dll`, or `.dylib` file) dynamically at runtime. Throws a `ValueError` if the library file cannot be found or loaded.
+Loads a compiled C shared library (`.so`, `.dll`, or `.dylib` file) dynamically at runtime. Throws an `IOError` if the library file cannot be found or loaded.
 
 * **Parameters:**
     * `path` *(String)*: The file path to the compiled shared library.

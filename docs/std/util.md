@@ -72,13 +72,7 @@ info()
 
 Returns information about the current kyro runtime.
 
-The returned object contains the following fields:
-
-* `language`
-* `version`
-
-* **Parameters:** None
-* **Returns:** *(Any)* An object containing the runtime parameters:
+* **Returns:** *(Dict)* A dictionary with the runtime parameters:
     * `language`: The string identifier of the language.
     * `version`: The current version of the kyro interpreter.
 
@@ -87,6 +81,6 @@ var util = use("std:util");
 
 var info = util.info();
 
-echo info.language;
-echo info.version;
+echo info["language"];
+echo info["version"];
 ```
