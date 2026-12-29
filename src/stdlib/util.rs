@@ -1,6 +1,10 @@
 use crate::interpreter::{
-    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-    runtime_error::RuntimeError, value::Value,
+    callable::KyroCallable,
+    class::KyroClass,
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::{Map, Value},
 };
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
@@ -10,11 +14,11 @@ pub fn get_module() -> Value {
     let class = Rc::new(KyroClass {
         name: "util".to_string(),
         superclasses: Vec::new(),
-        class_variables: RefCell::new(HashMap::new()),
+        class_variables: RefCell::new(Map::new()),
         methods: HashMap::new(),
-        doc: Some("Utility functions for the language.".to_string()),
+        doc: Some("This module contains utility functions for conversions, shortcuts, and language features.".to_string()),
     });
-    let mut fields = HashMap::new();
+    let mut fields = Map::new();
     fields.insert(
         "__name__".to_string(),
         Value::String("std:util".to_string()),
@@ -42,11 +46,11 @@ impl KyroCallable for InfoFn {
         _interpreter: &mut Interpreter,
         _arguments: Vec<Value>,
     ) -> Result<Value, RuntimeError> {
-        let mut map = HashMap::new();
+        let mut map = Map::new();
         map.insert("language".to_string(), Value::String("kyro".to_string()));
         map.insert("version".to_string(), Value::String(VERSION.to_string()));
 
-        Ok(Value::Dict(Rc::new(RefCell::new(map))))
+        Ok(Value::dict(map))
     }
 
     fn name(&self) -> &str {
@@ -104,7 +108,7 @@ impl KyroCallable for ToNumber {
                 Err(_) => Err(interpreter.raise_error(
                     "ValueError",
                     &format!("invalid number format: {s}"),
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 )),
             },
             Value::Bool(b) => {
@@ -118,7 +122,7 @@ impl KyroCallable for ToNumber {
             _ => Err(interpreter.raise_error(
                 "TypeError",
                 "cannot convert this type to a number",
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }

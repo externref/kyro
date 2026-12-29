@@ -1,6 +1,10 @@
 use crate::interpreter::{
-    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-    runtime_error::RuntimeError, value::Value,
+    callable::KyroCallable,
+    class::KyroClass,
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::{Map, Value},
 };
 use std::{
     cell::RefCell,
@@ -14,11 +18,11 @@ pub fn get_module() -> Value {
         name: "io".to_string(),
         superclasses: Vec::new(),
         methods: HashMap::new(),
-        class_variables: RefCell::new(HashMap::new()),
-        doc: Some("Console input/output operations module.".to_string()),
+        class_variables: RefCell::new(Map::new()),
+        doc: Some("This module contains functions related to input/output operations for communicating with the console.".to_string()),
     });
 
-    let mut fields = HashMap::new();
+    let mut fields = Map::new();
     fields.insert("__name__".to_string(), Value::String("std:io".to_string()));
     fields.insert("print".to_string(), Value::Callable(Rc::new(Print)));
     fields.insert("println".to_string(), Value::Callable(Rc::new(Println)));
@@ -129,7 +133,7 @@ impl KyroCallable for Input {
             return Err(interpreter.raise_error(
                 "TypeError",
                 &format!("Failed to flush stdout: {e}"),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             ));
         }
 
@@ -142,9 +146,9 @@ impl KyroCallable for Input {
                 Ok(Value::String(trimmed))
             }
             Err(e) => Err(interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read input: {e}"),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }
@@ -190,9 +194,9 @@ impl KyroCallable for ReadSecret {
                 Ok(Value::String(trimmed))
             }
             Err(e) => Err(interpreter.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read secret input: {e}"),
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             )),
         }
     }
@@ -278,11 +282,27 @@ impl KyroCallable for IsTty {
     fn arity(&self) -> usize {
         0
     }
-    fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
-        Ok(Value::Bool(io::stdout().is_terminal()))
+    fn call(&self, i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
+        let is_terminal = match a.first() {
+            None => io::stdout().is_terminal(),
+            Some(Value::String(stream)) if stream == "stdout" => io::stdout().is_terminal(),
+            Some(Value::String(stream)) if stream == "stderr" => io::stderr().is_terminal(),
+            Some(Value::String(stream)) if stream == "stdin" => io::stdin().is_terminal(),
+            _ => {
+                let message = "Argument to is_tty() must be 'stdout', 'stderr' or 'stdin'.";
+                return Err(i.raise_error("ValueError", message, i.current_token()));
+            }
+        };
+        Ok(Value::Bool(is_terminal))
     }
     fn name(&self) -> &str {
         "is_tty"
+    }
+    fn parameter_names(&self) -> Vec<String> {
+        vec!["stream".to_string()]
+    }
+    fn default_value(&self, _i: &mut Interpreter, p: &str) -> Option<Result<Value, RuntimeError>> {
+        (p == "stream").then(|| Ok(Value::String("stdout".to_string())))
     }
 }
 
@@ -307,7 +327,7 @@ impl KyroCallable for Color {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Second argument 'color_name' must be a string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -358,7 +378,7 @@ impl KyroCallable for SetCursor {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Column 'x' must be a number.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -369,7 +389,7 @@ impl KyroCallable for SetCursor {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Row 'y' must be a number.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
