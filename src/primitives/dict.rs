@@ -1,13 +1,18 @@
 use crate::{
     interpreter::{
-        callable::KyroCallable, interpreter::Interpreter, runtime_error::RuntimeError, value::Value,
+        callable::KyroCallable,
+        gc::{Node, Visit},
+        interpreter::Interpreter,
+        runtime_error::RuntimeError,
+        value::{Map, Value},
     },
     parser::tokens::Token,
 };
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, rc::Rc};
 
 pub fn get_dict_method(
-    dict: Rc<RefCell<HashMap<String, Value>>>,
+    interpreter: &Interpreter,
+    dict: Rc<RefCell<Map>>,
     name: &Token,
 ) -> Result<Value, RuntimeError> {
     match name.lexeme.as_str() {
@@ -20,17 +25,21 @@ pub fn get_dict_method(
         "has_key" => Ok(Value::Callable(Rc::new(HasKeyFn { dict }))),
         "entries" => Ok(Value::Callable(Rc::new(EntriesFn { dict }))),
         "merge" => Ok(Value::Callable(Rc::new(MergeFn { dict }))),
-        _ => Err(RuntimeError::Error {
-            token: name.clone(),
-            value: Value::String(format!("Undefined method '{}' on dictionary.", name.lexeme)),
-        }),
+        _ => Err(interpreter.raise_error(
+            "AttributeError",
+            &format!("Undefined method '{}' on dictionary.", name.lexeme),
+            name.clone(),
+        )),
     }
 }
 
 pub struct LenFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for LenFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -43,9 +52,12 @@ impl KyroCallable for LenFn {
 }
 
 pub struct KeysFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for KeysFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -56,7 +68,7 @@ impl KyroCallable for KeysFn {
             .keys()
             .map(|k| Value::String(k.clone()))
             .collect();
-        Ok(Value::List(Rc::new(RefCell::new(keys_list))))
+        Ok(Value::list(keys_list))
     }
     fn name(&self) -> &str {
         "keys"
@@ -64,15 +76,18 @@ impl KyroCallable for KeysFn {
 }
 
 pub struct ValuesFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for ValuesFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
     fn call(&self, _i: &mut Interpreter, _a: Vec<Value>) -> Result<Value, RuntimeError> {
         let vals_list: Vec<Value> = self.dict.borrow().values().cloned().collect();
-        Ok(Value::List(Rc::new(RefCell::new(vals_list))))
+        Ok(Value::list(vals_list))
     }
     fn name(&self) -> &str {
         "values"
@@ -80,9 +95,12 @@ impl KyroCallable for ValuesFn {
 }
 
 pub struct ClearFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for ClearFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -96,15 +114,22 @@ impl KyroCallable for ClearFn {
 }
 
 pub struct RemoveFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for RemoveFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
     fn call(&self, _i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
         let key = a.into_iter().next().unwrap().to_string();
-        Ok(self.dict.borrow_mut().remove(&key).unwrap_or(Value::Nil))
+        Ok(self
+            .dict
+            .borrow_mut()
+            .shift_remove(&key)
+            .unwrap_or(Value::Nil))
     }
     fn name(&self) -> &str {
         "remove"
@@ -115,9 +140,12 @@ impl KyroCallable for RemoveFn {
 }
 
 pub struct GetFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for GetFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -133,12 +161,18 @@ impl KyroCallable for GetFn {
     fn parameter_names(&self) -> Vec<String> {
         vec!["key".to_string(), "default".to_string()]
     }
+    fn default_value(&self, _i: &mut Interpreter, p: &str) -> Option<Result<Value, RuntimeError>> {
+        (p == "default").then_some(Ok(Value::Nil))
+    }
 }
 
 pub struct HasKeyFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for HasKeyFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -155,9 +189,12 @@ impl KyroCallable for HasKeyFn {
 }
 
 pub struct EntriesFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for EntriesFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         0
     }
@@ -165,9 +202,9 @@ impl KyroCallable for EntriesFn {
         let mut entries = Vec::new();
         for (k, v) in self.dict.borrow().iter() {
             let pair = vec![Value::String(k.clone()), v.clone()];
-            entries.push(Value::List(Rc::new(RefCell::new(pair))));
+            entries.push(Value::list(pair));
         }
-        Ok(Value::List(Rc::new(RefCell::new(entries))))
+        Ok(Value::list(entries))
     }
     fn name(&self) -> &str {
         "entries"
@@ -175,9 +212,12 @@ impl KyroCallable for EntriesFn {
 }
 
 pub struct MergeFn {
-    pub dict: Rc<RefCell<HashMap<String, Value>>>,
+    pub dict: Rc<RefCell<Map>>,
 }
 impl KyroCallable for MergeFn {
+    fn trace(&self, visit: &mut Visit) {
+        visit(Node::Dict(self.dict.clone()));
+    }
     fn arity(&self) -> usize {
         1
     }
@@ -188,13 +228,12 @@ impl KyroCallable for MergeFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to merge() must be a dictionary.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
-        for (k, v) in other.borrow().iter() {
-            self.dict.borrow_mut().insert(k.clone(), v.clone());
-        }
+        let entries = other.borrow().clone();
+        self.dict.borrow_mut().extend(entries);
         Ok(Value::Nil)
     }
     fn name(&self) -> &str {

@@ -1,0 +1,47 @@
+"What a server receives.";
+
+var net = use("std:net");
+var common = use("./common");
+
+class Request < common.Message {
+    "A request that an app received. Handlers get it with a parameter named `request`.";
+
+    fn __init__(self, data) {
+        var url = common.Url(data["target"], "http://localhost");
+        self.method = data["method"];
+        self.path = net.decode(url.path);
+        self.segments = [part for var part in url.path.split("/") if (part != "")].map(net.decode);
+        self.query = url.params;
+        self.query_pairs = net.decode_query(url.query == nil ? "" : url.query);
+        self.params = {};
+        self.headers = common.Headers(data["headers"]);
+        self.body = data["body"];
+        self.host = data["host"];
+        self.port = data["port"];
+        self.state = {};
+    }
+
+    property cookies(self) {
+        "A dictionary of cookies.";
+        var result = {};
+        for (var line in self.headers.get_all("cookie")) {
+            for (var part in line.split(";")) {
+                var middle = part.index_of("=");
+                if (middle > 0) {
+                    var name = net.decode(part.slice(0, middle).trim());
+                    result[name] = net.decode(part.slice(middle + 1, part.len()).trim());
+                }
+            }
+        }
+        return result;
+    }
+
+    fn form(self) {
+        "Returns the fields of a submitted form as a dictionary.";
+        return common.to_dict(net.decode_query(self.text()));
+    }
+
+    fn __str__(self) {
+        return "<Request ${self.method} ${self.path}>";
+    }
+}

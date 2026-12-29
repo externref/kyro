@@ -13,6 +13,7 @@ keyword     -> "and" | "class" | "else" | "false" | "fn" | "property"
              | "for" | "if" | "in" | "nil" | "or" | "echo" | "return" 
              | "super" | "self" | "true" | "var" | "while" 
              | "try" | "catch" | "throw" | "break" | "continue"
+             | "async" | "await"
 
 symbol      -> "(" | ")" | "{" | "}" | "[" | "]" | ":" | "?" | "," 
              | "." | "-" | "+" | ";" | "/" | "*" | "%" | "!" 
@@ -32,10 +33,11 @@ declaration -> classdecl | propdecl | fundecl | vardecl | statement
 ```
 
 ### Class Declaration
-Defines a class. Class bodies support class variables, methods (`fn`), and property getters (`property`). Multiple inheritance is supported by separating parent classes with commas (`< Parent1, Parent2`). If no superclass is specified, classes implicitly inherit from `Object`.
+Defines a class. Class bodies support class variables (inherited by subclasses, which can override them), methods (`fn`), and property getters (`property`). Multiple inheritance is supported by separating parent classes with commas (`< Parent1, Parent2`). A parent can be a class of a module, such as `http.Model`. If no superclass is specified, classes implicitly inherit from `Object`.
 
 ```text
-classdecl   -> "class" identifier ( "<" identifier ( "," identifier )* )? "{" ( vardecl | methoddecl )* "}"
+classdecl   -> "class" identifier ( "<" parent ( "," parent )* )? "{" ( ( STRING | RAW_STRING ) ";" )? ( vardecl | methoddecl )* "}"
+parent      -> identifier ( "." identifier )*
 methoddecl  -> ( "fn" | "property" ) fundecl
 ```
 ```kyro
@@ -56,6 +58,7 @@ Defines a named callable block (`fn`) or a getter property (`property`) that aut
 
 ```text
 fundecl     -> identifier "(" parameters? ")" block
+asyncdecl   -> "async" "fn" fundecl
 propdecl    -> "property" fundecl
 parameters  -> parameter ( "," parameter )*
 parameter   -> ( identifier | "self" ) ( "=" expression )?
@@ -339,9 +342,9 @@ var rem = x % y;
 ```
 
 ### Unary
-Logical negation, arithmetic negation (`__neg__`), and bitwise invert (`__invert__`).
+Logical negation, arithmetic negation (`__neg__`), bitwise invert (`__invert__`), and waiting for a task (`await`).
 ```text
-unary       -> ( "!" | "-" | "~" ) unary | call
+unary       -> ( "!" | "-" | "~" | "await" ) unary | call
 ```
 ```kyro
 !is_ready;

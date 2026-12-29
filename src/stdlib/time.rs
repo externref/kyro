@@ -1,6 +1,10 @@
 use crate::interpreter::{
-    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-    runtime_error::RuntimeError, value::Value,
+    callable::KyroCallable,
+    class::KyroClass,
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::{Map, Value},
 };
 use std::{
     cell::RefCell,
@@ -13,12 +17,15 @@ pub fn get_module() -> Value {
     let class = Rc::new(KyroClass {
         name: "time".to_string(),
         superclasses: Vec::new(),
-        class_variables: RefCell::new(HashMap::new()),
+        class_variables: RefCell::new(Map::new()),
         methods: HashMap::new(),
-        doc: Some("Time, benchmarks, and calendar utilities module.".to_string()),
+        doc: Some(
+            "This module contains functions for working with time, benchmarks, and date values."
+                .to_string(),
+        ),
     });
 
-    let mut fields = HashMap::new();
+    let mut fields = Map::new();
     fields.insert(
         "__name__".to_string(),
         Value::String("std:time".to_string()),
@@ -81,7 +88,7 @@ impl KyroCallable for Now {
             .as_secs();
         let dt = get_datetime_components(timestamp);
 
-        let mut map = HashMap::new();
+        let mut map = Map::new();
         map.insert("year".to_string(), Value::Number(dt.year as f64));
         map.insert("month".to_string(), Value::Number(dt.month as f64));
         map.insert("day".to_string(), Value::Number(dt.day as f64));
@@ -89,7 +96,7 @@ impl KyroCallable for Now {
         map.insert("minute".to_string(), Value::Number(dt.minute as f64));
         map.insert("second".to_string(), Value::Number(dt.second as f64));
 
-        Ok(Value::Dict(Rc::new(RefCell::new(map))))
+        Ok(Value::dict(map))
     }
     fn name(&self) -> &str {
         "now"
@@ -123,7 +130,7 @@ impl KyroCallable for Format {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "First argument to format() must be a numeric timestamp.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -134,7 +141,7 @@ impl KyroCallable for Format {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Second argument to format() must be a format string.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -189,7 +196,7 @@ impl KyroCallable for Sleep {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Argument to sleep() must be a number of milliseconds.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -198,7 +205,7 @@ impl KyroCallable for Sleep {
             return Err(interpreter.raise_error(
                 "ValueError",
                 "Sleep duration cannot be negative.",
-                interpreter.current_token.clone(),
+                interpreter.current_token(),
             ));
         }
 
@@ -229,7 +236,7 @@ impl KyroCallable for IsLeapYear {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Year must be a number.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };
@@ -260,7 +267,7 @@ impl KyroCallable for TimeExecution {
                 return Err(interpreter.raise_error(
                     "TypeError",
                     "Argument to time_execution() must be a callable function.",
-                    interpreter.current_token.clone(),
+                    interpreter.current_token(),
                 ));
             }
         };

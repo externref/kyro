@@ -1,0 +1,316 @@
+"This module writes log messages with a level, a time and named values, to the console and to files.";
+
+var fs = use("std:fs");
+var io = use("std:io");
+var inspect = use("std:inspect");
+var codec = use("std:json");
+var os = use("std:os");
+var time = use("std:time");
+
+var _levels = {"debug": 0, "info": 1, "warn": 2, "error": 3, "off": 4};
+var _colors = {"debug": "dim", "info": "green", "warn": "yellow", "error": "red"};
+var _reserved = ["time", "level", "logger", "message"];
+
+fn _check_level(level) {
+    "Throws an error for an unknown level.";
+    if (!_levels.has_key("${level}")) {
+        throw ValueError("Unknown level '${level}'. Use 'debug', 'info', 'warn', 'error' or 'off'.");
+    }
+    return level;
+}
+
+fn _to_json(value) {
+    "Converts any value to JSON. Values that JSON doesn't have become strings.";
+    try {
+        return codec.stringify(value);
+    } catch (e) {
+        return codec.stringify("${value}");
+    }
+}
+
+fn _to_text(value) {
+    "Converts the value of a field to text, with quotes if it could be misread.";
+    if (value == nil) {
+        return "nil";
+    }
+    var text = is_instance(value, String) ? value : _to_json(value);
+    var is_plain = text != "";
+    for (var part in [" ", "=", "\"", "\n", "\r", "\t"]) {
+        is_plain = is_plain and !text.contains(part);
+    }
+    return is_plain or !is_instance(value, String) ? text : codec.stringify(text);
+}
+
+class Logger {
+    """Writes messages that are at least as important as its level. The console output goes to the error stream, so it doesn't mix with the output of the script.
+
+    * **Parameters:**
+        * `name` *(String, optional)*: A name to show with each message.
+        * `level` *(String, optional)*: The lowest level to write: `"debug"`, `"info"`, `"warn"`, `"error"`, or `"off"` for nothing.
+        * `file` *(String, optional)*: A file to add the messages to.
+        * `format` *(String, optional)*: `"text"`, or `"json"` for one JSON object per line.
+        * `fields` *(Dict, optional)*: Values to add to every message.
+        * `console` *(Bool, optional)*: Whether to write to the console.
+        * `color` *(Bool, optional)*: Whether to use colors in the console. By default, they are used in a terminal unless the environment variable `NO_COLOR` is set.
+        * `max_size` *(Number, optional)*: The largest size of the file in bytes. A file that would get larger is renamed to end with `.1`, and a new one is started.
+        * `keep` *(Number, optional)*: How many renamed files to keep.
+    """;
+
+    fn __init__(
+        self, name = nil, level = "info", file = nil, format = "text", fields = {},
+        console = true, color = nil, max_size = nil, keep = 3
+    ) {
+        self.name = name;
+        self._parent = nil;
+        self._configure(level, file, format, fields, console, color, max_size, keep);
+    }
+
+    fn _configure(self, level, file, format, fields, console, color, max_size, keep) {
+        "Changes all settings apart from the name.";
+        if (format != "text" and format != "json") {
+            throw ValueError("Unknown format '${format}'. Use 'text' or 'json'.");
+        }
+        self._level = _check_level(level);
+        if (file != nil) {
+            fs.append_file("${file}", "");
+        }
+        self.fields = fields;
+        self._file = file == nil ? nil : "${file}";
+        self._format = format;
+        self._console = console;
+        self._color = color == nil ? io.is_tty("stderr") and os.get_env("NO_COLOR") == nil : color;
+        self._max_size = max_size;
+        self._keep = keep;
+    }
+
+    property level(self) {
+        "The lowest level that is written. A logger from `child()` uses the level of its parent until it gets its own.";
+        return self._level == nil ? self._parent.level : self._level;
+    }
+
+    fn set_level(self, level) {
+        "Changes the lowest level to write: `\"debug\"`, `\"info\"`, `\"warn\"`, `\"error\"`, or `\"off\"` for nothing.";
+        self._level = _check_level(level);
+    }
+
+    fn is_enabled(self, level) {
+        "Checks if messages of a level are written. Use it to skip slow work that is only needed for a message.";
+        return level != "off" and _levels[_check_level(level)] >= _levels[self.level];
+    }
+
+    fn child(self, name = nil, fields = {}) {
+        """Creates a logger that writes to the same places, for a part of a program. It has the same class and copies of the fields of this logger, but `__init__` isn't called.
+
+        * **Parameters:**
+            * `name` *(String, optional)*: The name of the logger, or `nil` for the same name.
+            * `fields` *(Dict, optional)*: Values to add to every message, along with those of this logger.
+        * **Returns:** *(Logger)* The new logger.
+        """;
+        var logger = inspect.copy(self);
+        logger.name = name;
+        logger.fields = fields;
+        logger._parent = self;
+        logger._level = nil;
+        return logger;
+    }
+
+    fn debug(self, message, fields = {}) {
+        "Writes details that help to find a problem.";
+        self._log("debug", message, fields);
+    }
+
+    fn info(self, message, fields = {}) {
+        "Writes that something normal happened.";
+        self._log("info", message, fields);
+    }
+
+    fn warn(self, message, fields = {}) {
+        "Writes that something unexpected happened, but the program can go on.";
+        self._log("warn", message, fields);
+    }
+
+    fn error(self, message, fields = {}) {
+        "Writes that something failed. The message can be an exception.";
+        self._log("error", message, fields);
+    }
+
+    fn _log(self, level, message, fields) {
+        "Adds the name and fields of this logger and its parents, then writes the message.";
+        if (!self.is_enabled(level)) {
+            return;
+        }
+        var groups = [fields];
+        var name = nil;
+        var logger = self;
+        var root = self;
+        while (logger != nil) {
+            groups.push(logger.fields);
+            name = name == nil ? logger.name : name;
+            root = logger;
+            logger = logger._parent;
+        }
+        groups.reverse();
+        var all_fields = {};
+        for (var group in groups) {
+            all_fields.merge(group);
+        }
+        root.write({
+            "time": time.clock(),
+            "level": level,
+            "logger": name,
+            "message": "${message}",
+            "fields": all_fields
+        });
+    }
+
+    fn write(self, record) {
+        """Writes a message to the console and the file. Override it to send messages somewhere else. It is only called for messages that the level allows, and messages of loggers from `child()` arrive at the logger they came from.
+
+        * **Parameters:**
+            * `record` *(Dict)*: The message, with `time` as a timestamp, `level`, `logger` with the name or `nil`, `message` and `fields`.
+        """;
+        if (self._console) {
+            io.write_err(self.format_line(record, self._color));
+        }
+        if (self._file != nil) {
+            var line = self.format_line(record) + "\n";
+            try {
+                self._rotate(line.len());
+                fs.append_file(self._file, line);
+            } catch (e) {
+                io.write_err("Failed to write the log: ${e}");
+            }
+        }
+    }
+
+    fn format_line(self, record, color = false) {
+        """Creates the text of a message. Override it to change how messages look.
+
+        * **Parameters:**
+            * `record` *(Dict)*: The message, as in `write()`.
+            * `color` *(Bool, optional)*: Whether to use colors. This is `false` for files.
+        * **Returns:** *(String)* The text, without a new line at the end.
+        """;
+        if (self._format == "json") {
+            return self._json_line(record);
+        }
+        var level = record["level"];
+        var fields = record["fields"];
+        var parts = [time.format(record["time"]), (level.to_upper() + " ").slice(0, 5)];
+        if (record["logger"] != nil) {
+            parts.push("[" + record["logger"] + "]");
+        }
+        parts.push(record["message"].replace("\r\n", "\n").replace("\r", "\\r").replace("\n", "\n    "));
+        var values = [name + "=" + _to_text(fields[name]) for var name in fields.keys()];
+        if (color) {
+            parts[0] = io.color(parts[0], "dim");
+            parts[1] = io.color(parts[1], _colors[level]);
+            values = [io.color(value, "dim") for var value in values];
+        }
+        return (parts + values).join(" ");
+    }
+
+    fn _json_line(self, record) {
+        "Creates a JSON object of a message, which starts with the time.";
+        var now = record["time"];
+        var fields = record["fields"];
+        var ms = ((now - now.floor()) * 1000).floor();
+        var stamp = time.format(now, "%Y-%m-%dT%H:%M:%S") + "." + "${1000 + ms}".slice(1, 4) + "Z";
+        var entries = [["time", stamp], ["level", record["level"]], ["message", record["message"]]];
+        if (record["logger"] != nil) {
+            entries.insert(2, ["logger", record["logger"]]);
+        }
+        for (var field in fields.keys()) {
+            entries.push([_reserved.contains(field) ? field + "_" : field, fields[field]]);
+        }
+        var pairs = [codec.stringify(entry[0]) + ":" + _to_json(entry[1]) for var entry in entries];
+        return "{" + pairs.join(",") + "}";
+    }
+
+    fn _rotate(self, added) {
+        "Renames the file if it would get too large.";
+        var file = self._file;
+        if (self._max_size == nil or !fs.exists(file)) {
+            return;
+        }
+        var size = fs.file_size(file);
+        if (size == 0 or size + added <= self._max_size) {
+            return;
+        }
+        if (self._keep < 1) {
+            fs.remove_file(file);
+            return;
+        }
+        for (var number in range(1, self._keep)) {
+            var older = self._keep - number;
+            if (fs.exists("${file}.${older}")) {
+                fs.rename("${file}.${older}", "${file}.${older + 1}");
+            }
+        }
+        fs.rename(file, "${file}.1");
+    }
+}
+
+var _main = Logger();
+
+fn configure(
+    level = "info", file = nil, format = "text", fields = {},
+    console = true, color = nil, max_size = nil, keep = 3
+) {
+    """Changes how the functions of this module write messages, and the loggers from `child()`. Call it once, when the program starts.
+
+    * **Parameters:**
+        * `level` *(String, optional)*: The lowest level to write: `"debug"`, `"info"`, `"warn"`, `"error"`, or `"off"` for nothing.
+        * `file` *(String, optional)*: A file to add the messages to.
+        * `format` *(String, optional)*: `"text"`, or `"json"` for one JSON object per line.
+        * `fields` *(Dict, optional)*: Values to add to every message.
+        * `console` *(Bool, optional)*: Whether to write to the console.
+        * `color` *(Bool, optional)*: Whether to use colors in the console.
+        * `max_size` *(Number, optional)*: The largest size of the file in bytes.
+        * `keep` *(Number, optional)*: How many renamed files to keep.
+    """;
+    _main._configure(level, file, format, fields, console, color, max_size, keep);
+}
+
+fn child(name = nil, fields = {}) {
+    """Creates a logger for a part of a program. It uses the settings from `configure()`, also when they change later.
+
+    * **Parameters:**
+        * `name` *(String, optional)*: The name of the logger.
+        * `fields` *(Dict, optional)*: Values to add to every message.
+    * **Returns:** *(Logger)* The new logger.
+    """;
+    return _main.child(name, fields);
+}
+
+fn use_logger(logger) {
+    """Makes the functions of this module use another logger, such as one of your own class. Call it before `child()` and `configure()`.
+
+    * **Parameters:**
+        * `logger` *(Logger)*: The logger to use.
+    """;
+    if (!is_instance(logger, Logger)) {
+        throw TypeError("Argument to use_logger() must be a Logger.");
+    }
+    _main = logger;
+}
+
+fn debug(message, fields = {}) {
+    "Writes details that help to find a problem. They are hidden unless the level is `\"debug\"`.";
+    _main.debug(message, fields);
+}
+
+fn info(message, fields = {}) {
+    "Writes that something normal happened.";
+    _main.info(message, fields);
+}
+
+fn warn(message, fields = {}) {
+    "Writes that something unexpected happened, but the program can go on.";
+    _main.warn(message, fields);
+}
+
+fn error(message, fields = {}) {
+    "Writes that something failed. The message can be an exception.";
+    _main.error(message, fields);
+}

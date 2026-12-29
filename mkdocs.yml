@@ -18,7 +18,8 @@ theme:
       "\\dx": "\\mathrm{d}x"
 
 markdown_extensions:
-  - codehilite
+  - codehilite:
+      guess_lang: false
   - admonition
   - pymdownx.blocks.tab
   - pymdownx.blocks.details
@@ -30,6 +31,8 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Installation: installation.md
+  - Executables: executables.md
+  - Editors: editors.md
   - API Reference: reference.md
   - Syntax: syntax.md
   - OOP in kyro: OOP.md
@@ -38,18 +41,28 @@ nav:
       - core.md
       - std:
           - std/index.md
+          - std/canvas.md
+          - std/crypto.md
           - std/ffi.md
           - std/fs.md
+          - std/inspect.md
           - std/io.md
+          - std/json.md
+          - std/net.md
           - std/os.md
+          - std/sqlite.md
+          - std/task.md
           - std/time.md
           - std/util.md
       - lib:
           - lib/index.md
           - lib/datetime.md
+          - lib/http.md
           - lib/json.md
+          - lib/log.md
           - lib/path.md
           - lib/math.md
+          - lib/websocket.md
 
 hooks:
   - docs/hooks.py

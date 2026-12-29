@@ -1,1 +1,3 @@
 *.kyro linguist-language=JavaScript linguist-detectable=false
+
+*.sh text eol=lf

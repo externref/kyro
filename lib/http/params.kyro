@@ -1,0 +1,283 @@
+"Finds the arguments of handlers in requests.";
+
+var codec = use("std:json");
+var inspect = use("std:inspect");
+var net = use("std:net");
+var models = use("./models");
+
+class Source {
+    "Says where an argument comes from. Created by functions such as `Query()`.";
+
+    fn __init__(self, kind, spec, name) {
+        self.kind = kind;
+        self.field = models.describe(spec);
+        self.name = name;
+    }
+}
+
+class Depends {
+    """Fills a parameter with the result of another function, which can have the same kinds of parameters and its own dependencies. It runs once for each request, however often it is used.
+
+    * **Parameters:**
+        * `function` *(Callable)*: The function to run, which can be async.
+    """;
+
+    fn __init__(self, function) {
+        self.function = function;
+        self.key = "${id(function)}";
+        self.plan = [];
+    }
+}
+
+fn Path(spec = String, name = nil) {
+    """Reads a parameter from the path.
+
+    * **Parameters:**
+        * `spec` *(Any, optional)*: A type, a default value or a `Field`.
+        * `name` *(String, optional)*: The name in the request, if it differs from the parameter.
+    """;
+    return Source("path", spec, name);
+}
+
+fn Query(spec = String, name = nil) {
+    """Reads a parameter from the query of the URL.
+
+    * **Parameters:**
+        * `spec` *(Any, optional)*: A type, a default value or a `Field`.
+        * `name` *(String, optional)*: The name in the request, if it differs from the parameter.
+    """;
+    return Source("query", spec, name);
+}
+
+fn Header(spec = String, name = nil) {
+    """Reads a parameter from a header. The parameter `user_agent` reads the header `User-Agent`.
+
+    * **Parameters:**
+        * `spec` *(Any, optional)*: A type, a default value or a `Field`.
+        * `name` *(String, optional)*: The name in the request, if it differs from the parameter.
+    """;
+    return Source("header", spec, name);
+}
+
+fn Cookie(spec = String, name = nil) {
+    """Reads a parameter from a cookie.
+
+    * **Parameters:**
+        * `spec` *(Any, optional)*: A type, a default value or a `Field`.
+        * `name` *(String, optional)*: The name in the request, if it differs from the parameter.
+    """;
+    return Source("cookie", spec, name);
+}
+
+fn Form(spec = String, name = nil) {
+    """Reads a parameter from a submitted form. A model reads all of its fields. File uploads are not supported.
+
+    * **Parameters:**
+        * `spec` *(Any, optional)*: A type, a default value or a `Field`.
+        * `name` *(String, optional)*: The name in the request, if it differs from the parameter.
+    """;
+    return Source("form", spec, name);
+}
+
+fn Body(spec = nil, name = nil) {
+    """Reads a parameter from the JSON content.
+
+    * **Parameters:**
+        * `spec` *(Any, optional)*: A type, a default value or a `Field`.
+        * `name` *(String, optional)*: The name in the request, if it differs from the parameter.
+    """;
+    return Source("body", spec, name);
+}
+
+class Entry {
+    "One argument of a handler and where to find it.";
+
+    fn __init__(self, argument, kind, name = nil, field = nil, dependency = nil) {
+        self.argument = argument;
+        self.kind = kind;
+        self.name = name == nil ? argument : name;
+        self.field = field;
+        self.dependency = dependency;
+    }
+}
+
+fn plan(function, path_names, parents = []) {
+    "Decides where each parameter of a function comes from.";
+    var entries = [];
+    for (var parameter in inspect.parameters(function)) {
+        var name = parameter["name"];
+        var spec = parameter["default"];
+        if (is_instance(spec, Depends)) {
+            if (parents.contains(spec.key)) {
+                throw ValueError("The dependency of '${name}' depends on itself.");
+            }
+            spec.plan = plan(spec.function, path_names, parents + [spec.key]);
+            entries.push(Entry(name, "depends", dependency = spec));
+        } else if (is_instance(spec, Source)) {
+            var from = spec.name;
+            if (from == nil) {
+                from = spec.kind == "header" ? name.replace("_", "-") : name;
+            }
+            entries.push(Entry(name, spec.kind, from, spec.field));
+        } else if (parameter["required"] and (name == "request" or name == "socket")) {
+            entries.push(Entry(name, name));
+        } else {
+            var field = models.describe(parameter["required"] ? String : spec);
+            var kind = path_names.contains(name) ? "path" : (field.is_structured ? "body" : "query");
+            entries.push(Entry(name, kind, name, field));
+        }
+    }
+    return entries;
+}
+
+fn flatten(entries) {
+    "Lists entries together with those of their dependencies.";
+    var result = [];
+    for (var entry in entries) {
+        result.push(entry);
+        if (entry.kind == "depends") {
+            result = result + flatten(entry.dependency.plan);
+        }
+    }
+    return result;
+}
+
+class Context {
+    "What is known while the arguments for one request are collected.";
+
+    fn __init__(self, request, socket = nil, body_count = 1) {
+        self.request = request;
+        self.socket = socket;
+        self.is_embedded = body_count > 1;
+        self.errors = [];
+        self.results = {};
+        self.has_body = false;
+        self.body = nil;
+        self.form = nil;
+    }
+
+    fn read_body(self) {
+        "Converts the content from JSON, only once for each request.";
+        if (self.has_body) {
+            return self.body;
+        }
+        self.has_body = true;
+        var kind = self.request.headers.get("content-type", "").split(";")[0].trim().to_lower();
+        if (self.request.body.size == 0) {
+            return nil;
+        }
+        if (kind != "application/json" and !kind.ends_with("+json")) {
+            models.fail(self.errors, ["body"], "must be sent as application/json");
+            return nil;
+        }
+        try {
+            self.body = codec.parse(self.request.text());
+        } catch (e) {
+            models.fail(self.errors, ["body"], e.message);
+        }
+        return self.body;
+    }
+
+    fn read_form(self) {
+        "Reads the fields of a submitted form, only once for each request.";
+        if (self.form == nil) {
+            self.form = net.decode_query(self.request.text());
+        }
+        return self.form;
+    }
+}
+
+fn from_pairs(pairs, entry) {
+    "Finds the value of an entry in `[name, value]` pairs, or all of them for a list.";
+    var values = [pair[1] for var pair in pairs if (pair[0] == entry.name)];
+    if (values.len() == 0) {
+        return nil;
+    }
+    return entry.field.type == List ? values : values[values.len() - 1];
+}
+
+fn read(entry, context) {
+    "Finds and checks one argument, and adds problems to the context.";
+    var request = context.request;
+    var kind = entry.kind;
+    var field = entry.field;
+    var place = [kind, entry.name];
+    var value = nil;
+    var is_text = true;
+
+    if (kind == "path") {
+        value = request.params.get(entry.name);
+    } else if (kind == "query") {
+        value = from_pairs(request.query_pairs, entry);
+    } else if (kind == "header") {
+        var values = request.headers.get_all(entry.name);
+        value = field.type == List and values.len() > 0 ? values : request.headers.get(entry.name);
+    } else if (kind == "cookie") {
+        value = request.cookies.get(entry.name);
+    } else if (kind == "form") {
+        if (models.is_model(field.type)) {
+            place = ["form"];
+            value = {};
+            var fields = models.model_fields(field.type);
+            for (var name in fields.keys()) {
+                var found = from_pairs(context.read_form(), Entry(name, "form", name, fields[name]));
+                if (found != nil) {
+                    value[name] = found;
+                }
+            }
+        } else {
+            value = from_pairs(context.read_form(), entry);
+        }
+    } else {
+        is_text = false;
+        var before = context.errors.len();
+        var body = context.read_body();
+        if (context.errors.len() > before) {
+            return nil;
+        }
+        if (context.is_embedded) {
+            if (body != nil and !is_instance(body, Dict)) {
+                return models.fail(context.errors, ["body"], "must be an object");
+            }
+            value = body == nil ? nil : body.get(entry.name);
+        } else {
+            place = ["body"];
+            value = body;
+        }
+    }
+
+    if (value == nil) {
+        return field.is_required ? models.fail(context.errors, place, "is required") : field.get_default();
+    }
+    return models.convert(field, value, place, context.errors, is_text);
+}
+
+async fn arguments(entries, context) {
+    "Gives the arguments by name, or `nil` after adding problems to the context.";
+    var before = context.errors.len();
+    var result = {};
+    for (var entry in entries) {
+        if (entry.kind == "request") {
+            result[entry.argument] = context.request;
+        } else if (entry.kind == "socket") {
+            result[entry.argument] = context.socket;
+        } else if (entry.kind == "depends") {
+            var dependency = entry.dependency;
+            if (!context.results.has_key(dependency.key)) {
+                var needed = await arguments(dependency.plan, context);
+                if (needed == nil) {
+                    continue;
+                }
+                var value = inspect.call(dependency.function, needed);
+                if (is_instance(value, Task)) {
+                    value = await value;
+                }
+                context.results[dependency.key] = value;
+            }
+            result[entry.argument] = context.results[dependency.key];
+        } else {
+            result[entry.argument] = read(entry, context);
+        }
+    }
+    return context.errors.len() == before ? result : nil;
+}

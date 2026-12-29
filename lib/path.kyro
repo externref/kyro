@@ -1,12 +1,21 @@
+"This module contains a class for working with file system paths, inspired by Python's `pathlib`.";
+
 var fs = use("std:fs");
 
 class Path {
+    """A file system path, with properties and methods for the file or directory it points to. The division operator (`/`) joins it with a subpath. Automatically normalizes path separators (converting Windows `\` to `/`) and strips trailing slashes.
+
+    * **Parameters:**
+        * `raw_path` *(String | Path, optional)*: The input path string or another `Path` instance. Defaults to `"."`.
+    """;
+
     fn __init__(self, raw_path = ".") {
         self.raw = is_instance(raw_path, Path) ? raw_path.raw : raw_path;
         self.raw = self._normalize(self.raw);
     }
 
     fn _normalize(self, p) {
+        "Uses `/` as the separator and removes it from the end.";
         if (p == "" or p == nil) {
             return ".";
         }
@@ -37,10 +46,12 @@ class Path {
     }
 
     property name(self) {
+        "Returns the final path component (filename with extension).";
         return fs.filename(self.raw);
     }
 
     property stem(self) {
+        """Returns the filename up to its first dot, so `"archive.tar.gz"` gives `"archive"`.""";
         var filename = self.name;
         var idx = filename.index_of(".");
         if (idx <= 0) {
@@ -50,75 +61,92 @@ class Path {
     }
 
     property extension(self) {
+        """Returns the file extension including the leading dot (e.g., `".rs"` or `".kyro"`).""";
         return fs.extension(self.raw);
     }
 
     property parent(self) {
+        "Returns a new `Path` object representing the parent directory.";
         return Path(fs.parent_dir(self.raw));
     }
 
     property size(self) {
+        "Returns the file size in bytes as a number.";
         return fs.file_size(self.raw);
     }
 
     property metadata(self) {
+        "Returns a dictionary containing full file system metadata (`size`, `is_file`, `is_dir`, `is_symlink`, `readonly`, `created`, `modified`, `accessed`).";
         return fs.metadata(self.raw);
     }
 
     property modified_time(self) {
+        "Returns the time of the last change as a Unix timestamp in seconds.";
         return fs.modified_time(self.raw);
     }
 
     fn exists(self) {
+        "Returns `true` if the file or directory exists on disk.";
         return fs.exists(self.raw);
     }
 
     fn is_file(self) {
+        "Returns `true` if the path exists and points to a file.";
         return fs.is_file(self.raw);
     }
 
     fn is_dir(self) {
+        "Returns `true` if the path exists and points to a directory.";
         return fs.is_dir(self.raw);
     }
 
     fn is_absolute(self) {
+        "Returns `true` if the path is an absolute path.";
         return fs.is_absolute(self.raw);
     }
 
     fn absolute(self) {
+        "Resolves relative path components (`.` and `..`) and returns an absolute `Path` instance. The path must exist.";
         return Path(fs.canonicalize(self.raw));
     }
 
     fn read_text(self) {
+        "Reads the contents of the file as a UTF-8 string.";
         return fs.read_file(self.raw);
     }
 
     fn write_text(self, content = "") {
+        "Overwrites the file with string data. Returns `self` for chaining.";
         fs.write_file(self.raw, content);
         return self;
     }
 
     fn append_text(self, content) {
+        "Appends text to the file. Creates the file if it does not exist. Returns `self` for chaining.";
         fs.append_file(self.raw, content);
         return self;
     }
 
     fn read_bytes(self) {
+        "Reads raw binary data from the file and returns a list of byte numbers (`0-255`).";
         return fs.read_bytes(self.raw);
     }
 
     fn write_bytes(self, bytes_list) {
+        "Writes a list of byte numbers to a binary file. Returns `self` for chaining.";
         fs.write_bytes(self.raw, bytes_list);
         return self;
     }
 
     fn copy_to(self, dest) {
+        "Copies the file to the target destination path, and returns that as a new `Path`.";
         var target = is_instance(dest, Path) ? dest.raw : dest;
         fs.copy(self.raw, target);
         return Path(target);
     }
 
     fn rename_to(self, new_path) {
+        "Renames or moves the file/directory to a new path. The object then has the new path, and is returned for chaining.";
         var target = is_instance(new_path, Path) ? new_path.raw : new_path;
         fs.rename(self.raw, target);
         self.raw = self._normalize(target);
@@ -126,24 +154,29 @@ class Path {
     }
 
     fn remove(self) {
+        "Deletes the file from disk.";
         fs.remove_file(self.raw);
     }
 
     fn create_dir(self, recursive = true) {
+        "Creates a directory at the path, along with missing parent directories unless `recursive` is `false`. Returns `self` for chaining.";
         fs.create_dir(self.raw, recursive = recursive);
         return self;
     }
 
     fn remove_dir(self, recursive = false) {
+        "Deletes the directory at the path. It must be empty unless `recursive` is `true`.";
         fs.remove_dir(self.raw, recursive = recursive);
     }
 
     fn read_dir(self) {
+        "Returns a list of `Path` objects for all files and folders directly inside the directory.";
         var entries = fs.read_dir(self.raw);
         return [self / entry for var entry in entries];
     }
 
     fn glob(self, pattern) {
+        """Searches the directory, without those inside of it, and returns a list of matching `Path` objects. The pattern is `"*"` for everything, `"*.rs"` for the end of a name, or a text that the name contains.""";
         var entries = fs.read_dir(self.raw);
         var matches = [];
 

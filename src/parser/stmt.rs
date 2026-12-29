@@ -46,6 +46,7 @@ pub enum Stmt {
         body: Vec<Stmt>,
         doc: Option<String>,
         is_property: bool,
+        is_async: bool,
         decorators: Vec<Expr>,
     },
     Return {

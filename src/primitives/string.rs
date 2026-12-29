@@ -4,9 +4,13 @@ use crate::{
     },
     parser::tokens::Token,
 };
-use std::{cell::RefCell, rc::Rc};
+use std::rc::Rc;
 
-pub fn get_string_method(s: String, name: &Token) -> Result<Value, RuntimeError> {
+pub fn get_string_method(
+    interpreter: &Interpreter,
+    s: String,
+    name: &Token,
+) -> Result<Value, RuntimeError> {
     match name.lexeme.as_str() {
         "len" => Ok(Value::Callable(Rc::new(LenFn { s }))),
         "slice" => Ok(Value::Callable(Rc::new(SliceFn { s }))),
@@ -21,10 +25,11 @@ pub fn get_string_method(s: String, name: &Token) -> Result<Value, RuntimeError>
         "index_of" => Ok(Value::Callable(Rc::new(IndexOfFn { s }))),
         "repeat" => Ok(Value::Callable(Rc::new(RepeatFn { s }))),
         "to_number" => Ok(Value::Callable(Rc::new(ToNumberFn { s }))),
-        _ => Err(RuntimeError::Error {
-            token: name.clone(),
-            value: Value::String(format!("Undefined method '{}' on string.", name.lexeme)),
-        }),
+        _ => Err(interpreter.raise_error(
+            "AttributeError",
+            &format!("Undefined method '{}' on string.", name.lexeme),
+            name.clone(),
+        )),
     }
 }
 
@@ -58,7 +63,7 @@ impl KyroCallable for SliceFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Start must be a number.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -68,11 +73,7 @@ impl KyroCallable for SliceFn {
             _ => chars.len(),
         };
         if start > end || end > chars.len() {
-            return Err(i.raise_error(
-                "IndexError",
-                "Slice out of bounds.",
-                i.current_token.clone(),
-            ));
+            return Err(i.raise_error("IndexError", "Slice out of bounds.", i.current_token()));
         }
         Ok(Value::String(chars[start..end].iter().collect()))
     }
@@ -98,7 +99,7 @@ impl KyroCallable for SplitFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Separator must be string.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -107,7 +108,7 @@ impl KyroCallable for SplitFn {
             .split(&sep)
             .map(|p| Value::String(p.to_string()))
             .collect();
-        Ok(Value::List(Rc::new(RefCell::new(parts))))
+        Ok(Value::list(parts))
     }
     fn name(&self) -> &str {
         "split"
@@ -250,7 +251,7 @@ impl KyroCallable for IndexOfFn {
     fn call(&self, _i: &mut Interpreter, a: Vec<Value>) -> Result<Value, RuntimeError> {
         let sub = a.into_iter().next().unwrap().to_string();
         match self.s.find(&sub) {
-            Some(idx) => Ok(Value::Number(idx as f64)),
+            Some(idx) => Ok(Value::Number(self.s[..idx].chars().count() as f64)),
             None => Ok(Value::Number(-1.0)),
         }
     }
@@ -276,7 +277,7 @@ impl KyroCallable for RepeatFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Count must be a number.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -303,7 +304,7 @@ impl KyroCallable for ToNumberFn {
             Err(_) => Err(i.raise_error(
                 "ValueError",
                 "Cannot parse string to number.",
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }

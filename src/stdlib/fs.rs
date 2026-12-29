@@ -1,6 +1,10 @@
 use crate::interpreter::{
-    callable::KyroCallable, class::KyroClass, instance::KyroInstance, interpreter::Interpreter,
-    runtime_error::RuntimeError, value::Value,
+    callable::KyroCallable,
+    class::KyroClass,
+    instance::KyroInstance,
+    interpreter::Interpreter,
+    runtime_error::RuntimeError,
+    value::{Map, Value},
 };
 use std::{
     cell::RefCell, collections::HashMap, fs::OpenOptions, io::Write, path::Path, rc::Rc,
@@ -12,11 +16,11 @@ pub fn get_module() -> Value {
         name: "fs".to_string(),
         superclasses: Vec::new(),
         methods: HashMap::new(),
-        class_variables: RefCell::new(HashMap::new()),
-        doc: Some("Native filesystem and path operations module.".to_string()),
+        class_variables: RefCell::new(Map::new()),
+        doc: Some("This module contains functions for interacting with the file system and path operations natively in Rust.".to_string()),
     });
 
-    let mut fields = HashMap::new();
+    let mut fields = Map::new();
 
     fields.insert("__name__".to_string(), Value::String("std:fs".to_string()));
     fields.insert("read_file".to_string(), Value::Callable(Rc::new(ReadFile)));
@@ -93,16 +97,16 @@ impl KyroCallable for ReadFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to read_file() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::read_to_string(&path) {
             Ok(content) => Ok(Value::String(content)),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read file '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -127,7 +131,7 @@ impl KyroCallable for WriteFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "First argument to write_file() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -135,9 +139,9 @@ impl KyroCallable for WriteFile {
         match std::fs::write(&path, content) {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to write file '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -169,7 +173,7 @@ impl KyroCallable for AppendFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "First argument to append_file() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -181,17 +185,17 @@ impl KyroCallable for AppendFile {
             .open(&path)
             .map_err(|e| {
                 i.raise_error(
-                    "ValueError",
+                    "IOError",
                     &format!("Failed to open file '{path}' for appending: {e}"),
-                    i.current_token.clone(),
+                    i.current_token(),
                 )
             })?;
 
         file.write_all(content.as_bytes()).map_err(|e| {
             i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to append to file '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )
         })?;
 
@@ -217,19 +221,19 @@ impl KyroCallable for ReadBytes {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to read_bytes() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::read(&path) {
             Ok(bytes) => {
                 let list: Vec<Value> = bytes.into_iter().map(|b| Value::Number(b as f64)).collect();
-                Ok(Value::List(Rc::new(RefCell::new(list))))
+                Ok(Value::list(list))
             }
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read bytes from '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -254,7 +258,7 @@ impl KyroCallable for WriteBytes {
                 return Err(i.raise_error(
                     "TypeError",
                     "First argument to write_bytes() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -264,7 +268,7 @@ impl KyroCallable for WriteBytes {
                 return Err(i.raise_error(
                     "TypeError",
                     "Second argument to write_bytes() must be a list of numbers.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -281,9 +285,9 @@ impl KyroCallable for WriteBytes {
         match std::fs::write(&path, raw_bytes) {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to write bytes to '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -307,7 +311,7 @@ impl KyroCallable for Exists {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to exists() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -333,7 +337,7 @@ impl KyroCallable for IsFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to is_file() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -359,7 +363,7 @@ impl KyroCallable for IsDir {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to is_dir() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -385,7 +389,7 @@ impl KyroCallable for IsAbsolute {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to is_absolute() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -411,16 +415,16 @@ impl KyroCallable for RemoveFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to remove_file() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::remove_file(&path) {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to delete file '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -445,7 +449,7 @@ impl KyroCallable for CopyFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "Source argument to copy() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -455,16 +459,16 @@ impl KyroCallable for CopyFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "Destination argument to copy() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::copy(&src, &dest) {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to copy '{src}' to '{dest}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -489,7 +493,7 @@ impl KyroCallable for RenameFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "First argument to rename() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -499,16 +503,16 @@ impl KyroCallable for RenameFile {
                 return Err(i.raise_error(
                     "TypeError",
                     "Second argument to rename() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::rename(&old_path, &new_path) {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to rename '{old_path}' to '{new_path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -533,7 +537,7 @@ impl KyroCallable for CreateDir {
                 return Err(i.raise_error(
                     "TypeError",
                     "First argument to create_dir() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -550,9 +554,9 @@ impl KyroCallable for CreateDir {
         match result {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to create directory '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -584,7 +588,7 @@ impl KyroCallable for RemoveDir {
                 return Err(i.raise_error(
                     "TypeError",
                     "First argument to remove_dir() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -601,9 +605,9 @@ impl KyroCallable for RemoveDir {
         match result {
             Ok(_) => Ok(Value::Nil),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to remove directory '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -634,7 +638,7 @@ impl KyroCallable for ReadDir {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to read_dir() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -644,12 +648,12 @@ impl KyroCallable for ReadDir {
                     .filter_map(|entry| entry.ok())
                     .map(|entry| Value::String(entry.file_name().to_string_lossy().into_owned()))
                     .collect();
-                Ok(Value::List(Rc::new(RefCell::new(list))))
+                Ok(Value::list(list))
             }
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read directory '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -673,16 +677,16 @@ impl KyroCallable for FileSize {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to file_size() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::metadata(&path) {
             Ok(meta) => Ok(Value::Number(meta.len() as f64)),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to get metadata for '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -706,16 +710,16 @@ impl KyroCallable for Canonicalize {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to canonicalize() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         match std::fs::canonicalize(&path) {
             Ok(abs_path) => Ok(Value::String(abs_path.to_string_lossy().into_owned())),
             Err(e) => Err(i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to canonicalize path '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )),
         }
     }
@@ -739,7 +743,7 @@ impl KyroCallable for ParentDir {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to parent_dir() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -768,7 +772,7 @@ impl KyroCallable for Filename {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to filename() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -797,7 +801,7 @@ impl KyroCallable for Extension {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to extension() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
@@ -848,9 +852,9 @@ impl KyroCallable for TempFile {
 
         std::fs::write(&path_str, "").map_err(|e| {
             i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to create temp file '{path_str}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )
         })?;
 
@@ -883,31 +887,31 @@ impl KyroCallable for ModifiedTime {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to modified_time() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
         let meta = std::fs::metadata(&path).map_err(|e| {
             i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to get metadata for '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )
         })?;
 
         let mtime = meta.modified().map_err(|e| {
             i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to get modified time for '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )
         })?;
 
         let duration = mtime.duration_since(UNIX_EPOCH).map_err(|e| {
             i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Time conversion error for '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )
         })?;
 
@@ -933,20 +937,20 @@ impl KyroCallable for MetadataFn {
                 return Err(i.raise_error(
                     "TypeError",
                     "Argument to metadata() must be a string path.",
-                    i.current_token.clone(),
+                    i.current_token(),
                 ));
             }
         };
 
         let meta = std::fs::metadata(&path).map_err(|e| {
             i.raise_error(
-                "ValueError",
+                "IOError",
                 &format!("Failed to read metadata for '{path}': {e}"),
-                i.current_token.clone(),
+                i.current_token(),
             )
         })?;
 
-        let mut map = HashMap::new();
+        let mut map = Map::new();
         map.insert("size".to_string(), Value::Number(meta.len() as f64));
         map.insert("is_file".to_string(), Value::Bool(meta.is_file()));
         map.insert("is_dir".to_string(), Value::Bool(meta.is_dir()));
@@ -977,7 +981,7 @@ impl KyroCallable for MetadataFn {
             .map_or(0.0, |d| d.as_secs_f64());
         map.insert("created".to_string(), Value::Number(created));
 
-        Ok(Value::Dict(Rc::new(RefCell::new(map))))
+        Ok(Value::dict(map))
     }
 
     fn name(&self) -> &str {

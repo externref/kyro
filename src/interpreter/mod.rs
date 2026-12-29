@@ -1,9 +1,12 @@
 pub mod callable;
+pub mod chunk;
 pub mod class;
+pub mod compiler;
 pub mod environment;
 pub mod function;
+pub mod gc;
 pub mod instance;
 pub mod interpreter;
-pub mod resolver;
 pub mod runtime_error;
+pub mod task;
 pub mod value;

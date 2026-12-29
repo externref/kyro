@@ -1,30 +1,53 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "kyro",
+  "scopeName": "source.kyro",
   "patterns": [
     {
-      "include": "#comments"
-    },
-    {
-      "include": "#strings"
-    },
-    {
-      "include": "#keywords"
-    },
-    {
-      "include": "#types"
-    },
-    {
-      "include": "#constants"
-    },
-    {
-      "include": "#numbers"
-    },
-    {
-      "include": "#operators"
+      "include": "#code"
     }
   ],
   "repository": {
+    "code": {
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#declarations"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#constants"
+        },
+        {
+          "include": "#builtins"
+        },
+        {
+          "include": "#members"
+        },
+        {
+          "include": "#calls"
+        },
+        {
+          "include": "#types"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#punctuation"
+        }
+      ]
+    },
     "comments": {
       "patterns": [
         {
@@ -38,7 +61,12 @@
         {
           "name": "string.quoted.triple.kyro",
           "begin": "\"\"\"",
-          "end": "\"\"\""
+          "end": "\"\"\"",
+          "patterns": [
+            {
+              "include": "#interpolation"
+            }
+          ]
         },
         {
           "name": "string.quoted.double.kyro",
@@ -47,30 +75,98 @@
           "patterns": [
             {
               "name": "constant.character.escape.kyro",
-              "match": "\\\\."
+              "match": "\\\\[ntr\\\\\"]"
             },
             {
-              "name": "meta.embedded.line.kyro",
-              "begin": "\\$\\{",
-              "end": "\\}",
-              "patterns": [
-                {
-                  "include": "source.kyro"
-                }
-              ]
+              "include": "#interpolation"
             }
           ]
+        }
+      ]
+    },
+    "interpolation": {
+      "name": "meta.embedded.line.kyro",
+      "contentName": "source.kyro",
+      "begin": "\\$\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.kyro"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.kyro"
+        }
+      },
+      "patterns": [
+        {
+          "name": "string.quoted.double.kyro",
+          "begin": "\\\\\"",
+          "end": "\\\\\"|(?=\\})"
         },
         {
-          "name": "string.quoted.single.kyro",
-          "begin": "'",
-          "end": "'",
-          "patterns": [
-            {
-              "name": "constant.character.escape.kyro",
-              "match": "\\\\."
+          "include": "#code"
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(class)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.class.kyro"
+            },
+            "2": {
+              "name": "entity.name.type.class.kyro"
             }
-          ]
+          }
+        },
+        {
+          "match": "\\b(fn)\\s+(__[a-z]+__)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.kyro"
+            },
+            "2": {
+              "name": "support.function.magic.kyro"
+            }
+          }
+        },
+        {
+          "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.function.kyro"
+            },
+            "2": {
+              "name": "entity.name.function.kyro"
+            }
+          }
+        },
+        {
+          "match": "\\b(property)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.property.kyro"
+            },
+            "2": {
+              "name": "entity.name.function.kyro"
+            }
+          }
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.kyro",
+          "match": "\\b0[xX][0-9a-fA-F]*\\b"
+        },
+        {
+          "name": "constant.numeric.kyro",
+          "match": "\\b[0-9]+(\\.[0-9]+)?\\b"
         }
       ]
     },
@@ -78,7 +174,19 @@
       "patterns": [
         {
           "name": "keyword.control.kyro",
-          "match": "\\b(echo|return|try|catch|throw|if|else|while|for|and|or|in|break|continue)\\b"
+          "match": "\\b(return|try|catch|throw|if|else|while|for|in|break|continue|await)\\b"
+        },
+        {
+          "name": "keyword.other.echo.kyro",
+          "match": "\\becho\\b"
+        },
+        {
+          "name": "keyword.operator.logical.kyro",
+          "match": "\\b(and|or)\\b"
+        },
+        {
+          "name": "storage.modifier.async.kyro",
+          "match": "\\basync\\b"
         },
         {
           "name": "storage.type.kyro",
@@ -86,15 +194,7 @@
         },
         {
           "name": "variable.language.kyro",
-          "match": "\\b(self|super)\\b"
-        }
-      ]
-    },
-    "types": {
-      "patterns": [
-        {
-          "name": "support.type.kyro",
-          "match": "\\b(Object|Exception|ValueError|AttributeError|TypeError|IndexError|List|Dict|Number|String|Bool|Nil|Callable|Class)\\b"
+          "match": "\\b(self|super|__name__)\\b"
         }
       ]
     },
@@ -106,22 +206,119 @@
         }
       ]
     },
-    "numbers": {
+    "builtins": {
       "patterns": [
         {
-          "name": "constant.numeric.kyro",
-          "match": "\\b[0-9]+(\\.[0-9]+)?\\b"
+          "name": "support.function.builtin.kyro",
+          "match": "(?<!\\.)\\b(dir|id|is_instance|range|type_of|use)(?=\\s*\\()"
+        },
+        {
+          "name": "support.class.kyro",
+          "match": "(?<!\\.)\\b(Object|Exception|ValueError|AttributeError|TypeError|IndexError|TimeoutError|CancelledError|IOError|NetworkError|DatabaseError|Task|List|Dict|Number|String|Bool|Nil|Callable|Class)\\b"
+        }
+      ]
+    },
+    "members": {
+      "patterns": [
+        {
+          "match": "(\\.)\\s*([A-Za-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.kyro"
+            },
+            "2": {
+              "name": "entity.name.function.member.kyro"
+            }
+          }
+        },
+        {
+          "match": "(\\.)\\s*([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.accessor.kyro"
+            },
+            "2": {
+              "name": "variable.other.property.kyro"
+            }
+          }
+        }
+      ]
+    },
+    "calls": {
+      "patterns": [
+        {
+          "name": "entity.name.type.class.kyro",
+          "match": "\\b[A-Z][A-Za-z0-9_]*(?=\\s*\\()"
+        },
+        {
+          "name": "entity.name.function.kyro",
+          "match": "\\b[a-z_][A-Za-z0-9_]*(?=\\s*\\()"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "variable.other.constant.kyro",
+          "match": "\\b[A-Z][A-Z0-9_]+\\b"
+        },
+        {
+          "name": "entity.name.type.kyro",
+          "match": "\\b[A-Z][A-Za-z0-9]*\\b"
+        },
+        {
+          "name": "variable.other.kyro",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
         }
       ]
     },
     "operators": {
       "patterns": [
         {
-          "name": "keyword.operator.kyro",
-          "match": "\\|>|->|\\?|\\+=|-=|\\*=|/=|%=|[-+*/%=<>!&|^~]+"
+          "name": "keyword.operator.pipeline.kyro",
+          "match": "\\|>"
+        },
+        {
+          "name": "keyword.operator.assignment.compound.kyro",
+          "match": "[-+*/%]="
+        },
+        {
+          "name": "keyword.operator.comparison.kyro",
+          "match": "==|!=|<=|>=|<(?!<)|(?<!>)>(?!>)"
+        },
+        {
+          "name": "keyword.operator.bitwise.kyro",
+          "match": "<<|>>|[&|^~]"
+        },
+        {
+          "name": "keyword.operator.assignment.kyro",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.kyro",
+          "match": "[-+*/%]"
+        },
+        {
+          "name": "keyword.operator.logical.kyro",
+          "match": "!"
+        },
+        {
+          "name": "keyword.operator.ternary.kyro",
+          "match": "\\?"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.terminator.kyro",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.separator.kyro",
+          "match": "[,:]"
         }
       ]
     }
-  },
-  "scopeName": "source.kyro"
+  }
 }

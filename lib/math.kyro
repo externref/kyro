@@ -1,9 +1,15 @@
-"Mathematical constants and functions for Kyro.";
+"This module contains mathematical constants and trigonometric functions written in kyro.";
 
 var PI = 3.141592653589793;
 var TWO_PI = 2 * PI;
 
 fn sum(args = []) {
+    """Calculates the sum of all numerical elements in a list.
+
+    * **Parameters:**
+        * `args` *(List, optional)*: A list of numbers to be summed. Defaults to an empty list `[]`.
+    * **Returns:** *(Number)* The total sum of the elements.
+    """;
     var total = 0;
     for (var item in args) {
         total += item;
@@ -12,6 +18,12 @@ fn sum(args = []) {
 }
 
 fn sin(x = 0) {
+    """Calculates the sine of an angle `x` (expressed in radians) using a Taylor series approximation.
+
+    * **Parameters:**
+        * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
+    * **Returns:** *(Number)* The sine of `x`.
+    """;
     var div = x / TWO_PI;
     x -= div.floor() * TWO_PI;
     if (x > PI) {
@@ -30,6 +42,12 @@ fn sin(x = 0) {
 }
 
 fn cos(x = 0) {
+    """Calculates the cosine of an angle `x` (expressed in radians) using a Taylor series approximation.
+
+    * **Parameters:**
+        * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
+    * **Returns:** *(Number)* The cosine of `x`.
+    """;
     var div = x / TWO_PI;
     x -= div.floor() * TWO_PI;
     if (x > PI) {
@@ -48,6 +66,12 @@ fn cos(x = 0) {
 }
 
 fn tan(x = 0) {
+    """Calculates the tangent of an angle `x` (expressed in radians). Throws `ValueError` if the cosine is 0.
+
+    * **Parameters:**
+        * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
+    * **Returns:** *(Number)* The tangent of `x`.
+    """;
     var c = cos(x);
     if (c == 0) {
         throw ValueError("Tangent undefined: division by zero.");
@@ -56,36 +80,68 @@ fn tan(x = 0) {
 }
 
 fn min(a, b) {
+    """Returns the smaller of two numbers.
+
+    * **Parameters:**
+        * `a` *(Number)*: The first number.
+        * `b` *(Number)*: The second number.
+    * **Returns:** *(Number)* The smaller value.
+    """;
     return a < b ? a : b;
 }
 
 fn max(a, b) {
+    """Returns the larger of two numbers.
+
+    * **Parameters:**
+        * `a` *(Number)*: The first number.
+        * `b` *(Number)*: The second number.
+    * **Returns:** *(Number)* The larger value.
+    """;
     return a > b ? a : b;
 }
 
 fn deg_to_rad(deg) {
+    """Converts an angle from degrees to radians.
+
+    * **Parameters:**
+        * `deg` *(Number)*: The angle in degrees.
+    * **Returns:** *(Number)* The angle in radians.
+    """;
     return deg * (PI / 180);
 }
 
 fn rad_to_deg(rad) {
+    """Converts an angle from radians to degrees.
+
+    * **Parameters:**
+        * `rad` *(Number)*: The angle in radians.
+    * **Returns:** *(Number)* The angle in degrees.
+    """;
     return rad * (180 / PI);
 }
 
 fn sqrt(x) {
+    """Calculates the square root of a number. Throws `ValueError` for negative numbers.
+
+    * **Parameters:**
+        * `x` *(Number)*: The input number. Must be greater than or equal to `0`.
+    * **Returns:** *(Number)* The calculated square root.
+    """;
     if (x < 0) {
         throw ValueError("Square root undefined for negative numbers.");
     }
-    if (x == 0) {
-        return 0;
-    }
-    var guess = x / 2;
-    for (var i = 0; i < 10; i += 1) {
-        guess = (guess + (x / guess)) / 2;
-    }
-    return guess;
+    return x.sqrt();
 }
 
 fn pow(base, exp) {
+    """Calculates a base raised to an integer exponent power.
+
+    * **Parameters:**
+        * `base` *(Number)*: The base value.
+        * `exp` *(Number)*: The integer exponent.
+    * **Returns:** *(Number)* The result.
+    """;
     if (exp == 0) {
         return 1;
     }

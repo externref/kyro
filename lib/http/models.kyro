@@ -1,0 +1,313 @@
+"Types, validation and conversion of values.";
+
+var inspect = use("std:inspect");
+
+var REQUIRED = Object();
+var PLAIN_TYPES = [String, Number, Bool, List, Dict];
+
+class ValidationError < Exception {
+    """Thrown when values don't fit a model. The message describes all problems.
+
+    * **Parameters:**
+        * `errors` *(List)*: The problems, which are kept in the `errors` field. Each is a dictionary with `loc`, the place as a list of names, and `msg`.
+    """;
+
+    fn __init__(self, errors) {
+        self.errors = errors;
+        super.__init__(errors.map(fn(e) { return e["loc"].join(".") + ": " + e["msg"]; }).join("; "));
+    }
+}
+
+class RequestError < ValidationError {
+    """Thrown when a request doesn't fit the parameters of a handler. It inherits from `ValidationError`. The client gets status 422 and the problems, unless `on_error()` changes the answer.
+
+    * **Parameters:**
+        * `errors` *(List)*: The problems, as in `ValidationError`.
+    """;
+}
+
+class Field {
+    """Describes a value with limits, for a model or a parameter.
+
+    * **Parameters:**
+        * `type` *(Class | List, optional)*: `String`, `Number`, `Bool`, `List`, `Dict`, a model, a list such as `[Item]`, or `nil` for anything.
+        * `default` *(Any, optional)*: The value to use if there is none. Without it, a value is required.
+        * `min` *(Number, optional)*: The smallest number, or the shortest length of texts and lists.
+        * `max` *(Number, optional)*: The largest number, or the longest length of texts and lists.
+        * `whole` *(Bool, optional)*: `true` only accepts whole numbers.
+        * `choices` *(List, optional)*: The only values to accept.
+        * `description` *(String, optional)*: A text for the documentation of the app.
+    """;
+
+    fn __init__(
+        self, type = nil, default = REQUIRED, min = nil, max = nil, whole = false, choices = nil, description = nil
+    ) {
+        self.type = type;
+        self.items = nil;
+        self.default = default;
+        self.min = min;
+        self.max = max;
+        self.whole = whole;
+        self.choices = choices;
+        self.description = description;
+
+        if (is_instance(type, List)) {
+            if (type.len() != 1) {
+                throw ValueError("The type of a list must contain one type, such as [String].");
+            }
+            self.type = List;
+            self.items = describe(type[0]);
+        } else if (type != nil and !PLAIN_TYPES.contains(type) and !is_model(type)) {
+            throw TypeError("A field can't have the type ${type}. Use String, Number, Bool, List, Dict or a Model.");
+        }
+    }
+
+    property is_required(self) {
+        "`true` if there is no default value.";
+        return self.default == REQUIRED;
+    }
+
+    property is_structured(self) {
+        "`true` for dictionaries, models and lists of them, which are read from JSON content.";
+        return self.type == Dict or is_model(self.type) or (self.items != nil and self.items.is_structured);
+    }
+
+    fn get_default(self) {
+        "Returns the default value. Lists and dictionaries are copied.";
+        var default = self.default;
+        return is_instance(default, List) or is_instance(default, Dict) ? copy(default) : default;
+    }
+}
+
+class Model {
+    """The base of classes that describe data. Each `var` declares a field with a type or a default value. Creating a model throws `ValidationError` if the values don't fit. Values without a declared field are ignored.
+
+    * **Parameters:**
+        * `values` *(Dict, optional)*: The values of the fields.
+        * `from_text` *(Bool, optional)*: `true` converts texts such as `"12"` to the types of the fields.
+    """;
+
+    var __model__ = true;
+
+    fn __init__(self, values = {}, from_text = false) {
+        var errors = [];
+        fill(self, values, errors, from_text);
+        if (errors.len() > 0) {
+            throw ValidationError(errors);
+        }
+    }
+
+    fn validate(self) {
+        "Does nothing by default. Override it to check the values together; a `ValueError` it throws is added to the problems.";
+    }
+
+    fn to_dict(self) {
+        "Returns the values as a dictionary, with the models inside converted too.";
+        var result = {};
+        for (var name in model_fields(self.__class__).keys()) {
+            result[name] = to_plain(inspect.get(self, name));
+        }
+        return result;
+    }
+
+    fn __str__(self) {
+        var values = self.to_dict();
+        return self.__class__.__name__ + "(" + values.keys().map(fn(n) { return n + "=${values[n]}"; }).join(", ") + ")";
+    }
+}
+
+fn is_model(type) {
+    "Checks if a type is a model.";
+    return is_instance(type, Class) and inspect.is_subclass(type, Model);
+}
+
+fn copy(value) {
+    "Copies lists and dictionaries, also those inside of others.";
+    if (is_instance(value, List)) {
+        return value.map(fn(item) { return copy(item); });
+    }
+    if (is_instance(value, Dict)) {
+        var result = {};
+        for (var key in value.keys()) {
+            result[key] = copy(value[key]);
+        }
+        return result;
+    }
+    return value;
+}
+
+fn to_plain(value) {
+    "Turns models, also those inside of lists and dictionaries, into dictionaries.";
+    if (is_instance(value, Model)) {
+        return value.to_dict();
+    }
+    if (is_instance(value, List)) {
+        return value.map(fn(item) { return to_plain(item); });
+    }
+    if (is_instance(value, Dict)) {
+        var result = {};
+        for (var key in value.keys()) {
+            result[key] = to_plain(value[key]);
+        }
+        return result;
+    }
+    return value;
+}
+
+fn describe(spec) {
+    "Creates a field from a type, a default value or another field.";
+    if (is_instance(spec, Field)) {
+        return spec;
+    }
+    if (is_instance(spec, Class)) {
+        return Field(spec);
+    }
+    if (spec == nil) {
+        return Field(nil, nil);
+    }
+    if (is_instance(spec, List) and spec.len() == 1 and is_instance(spec[0], Class)) {
+        return Field(spec);
+    }
+    var type = type_of(spec);
+    if (!PLAIN_TYPES.contains(type)) {
+        throw TypeError("${spec} can't be used as a type or default value of a field.");
+    }
+    return Field(type, spec);
+}
+
+fn model_fields(model) {
+    "Returns the fields of a model by name.";
+    var specs = inspect.fields(model);
+    var result = {};
+    for (var name in specs.keys()) {
+        if (!name.starts_with("__")) {
+            result[name] = describe(specs[name]);
+        }
+    }
+    return result;
+}
+
+fn fail(errors, place, message) {
+    "Adds a problem to the list and returns `nil`.";
+    errors.push({"loc": place, "msg": message});
+    return nil;
+}
+
+fn fill(model, values, errors, from_text) {
+    "Sets the fields of a model and adds problems to `errors`.";
+    if (!is_instance(values, Dict)) {
+        return fail(errors, [], "must be an object");
+    }
+    var before = errors.len();
+    var fields = model_fields(model.__class__);
+    for (var name in fields.keys()) {
+        var field = fields[name];
+        var where = [name];
+        if (values.has_key(name)) {
+            inspect.set(model, name, convert(field, values[name], where, errors, from_text));
+        } else if (field.is_required) {
+            fail(errors, where, "is required");
+        } else {
+            inspect.set(model, name, field.get_default());
+        }
+    }
+    if (errors.len() == before) {
+        try {
+            model.validate();
+        } catch (e) {
+            if (!is_instance(e, ValueError)) {
+                throw e;
+            }
+            fail(errors, [], e.message);
+        }
+    }
+    return model;
+}
+
+fn to_number(text) {
+    "Converts text to a finite number, or `nil` if it isn't one.";
+    try {
+        var number = text.to_number();
+        return number - number == 0 ? number : nil;
+    } catch (e) {
+        return nil;
+    }
+}
+
+fn check_limits(field, value, place, errors) {
+    "Checks the limits of a field and adds problems to `errors`.";
+    var is_number = is_instance(value, Number);
+    var is_text = is_instance(value, String);
+    if (is_number and field.whole and value != value.floor()) {
+        return fail(errors, place, "must be a whole number");
+    }
+    if (is_number or is_text or is_instance(value, List)) {
+        var size = is_number ? value : value.len();
+        var unit = is_number ? "" : (is_text ? " characters" : " items");
+        var verb = is_number ? "be" : "have";
+        if (field.min != nil and size < field.min) {
+            return fail(errors, place, "must ${verb} at least ${field.min}${unit}");
+        }
+        if (field.max != nil and size > field.max) {
+            return fail(errors, place, "must ${verb} at most ${field.max}${unit}");
+        }
+    }
+    if (field.choices != nil and !field.choices.contains(value)) {
+        return fail(errors, place, "must be one of " + field.choices.join(", "));
+    }
+    return value;
+}
+
+fn convert(field, value, place, errors, from_text = false) {
+    "Checks a value and adds problems to `errors`. Text from URLs is converted to the type.";
+    var type = field.type;
+    if (value == nil) {
+        if (type == nil or field.default == nil) {
+            return nil;
+        }
+        return fail(errors, place, "must not be null");
+    }
+    if (is_model(type)) {
+        if (is_instance(value, type)) {
+            return value;
+        }
+        try {
+            return type(value, from_text);
+        } catch (e) {
+            if (!is_instance(e, ValidationError)) {
+                throw e;
+            }
+            for (var problem in e.errors) {
+                fail(errors, place + problem["loc"], problem["msg"]);
+            }
+            return nil;
+        }
+    }
+    if (from_text and is_instance(value, String)) {
+        if (type == Number) {
+            value = to_number(value);
+            if (value == nil) {
+                return fail(errors, place, "must be a number");
+            }
+        } else if (type == Bool) {
+            var text = value.to_lower();
+            if (["true", "1", "yes", "on"].contains(text)) {
+                value = true;
+            } else if (["false", "0", "no", "off"].contains(text)) {
+                value = false;
+            }
+        }
+    }
+    if (type != nil and !is_instance(value, type)) {
+        var names = {"String": "text", "Number": "a number", "Bool": "true or false", "List": "a list"};
+        return fail(errors, place, "must be " + names.get(type.__name__, "an object"));
+    }
+    if (field.items != nil) {
+        var items = [];
+        for (var i = 0; i < value.len(); i += 1) {
+            items.push(convert(field.items, value[i], place + [i], errors, from_text));
+        }
+        value = items;
+    }
+    return check_limits(field, value, place, errors);
+}

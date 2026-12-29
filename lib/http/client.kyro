@@ -1,0 +1,247 @@
+"The HTTP client.";
+
+var net = use("std:net");
+var codec = use("std:json");
+var common = use("./common");
+
+var Headers = common.Headers;
+
+class HttpError < Exception {
+    """Thrown by `raise_for_status()` and `download()` when the status of a response isn't successful.
+
+    * **Parameters:**
+        * `message` *(String)*: What went wrong.
+        * `response` *(Response, optional)*: The response, which is kept in the `response` field.
+    """;
+
+    fn __init__(self, message, response = nil) {
+        super.__init__(message);
+        self.response = response;
+    }
+}
+
+class Response < common.Message {
+    "The answer to a request. Requests create it, so scripts don't have to.";
+
+    fn __init__(self, data) {
+        self.status = data["status"];
+        self.reason = data["reason"];
+        self.url = data["url"];
+        self.headers = Headers(data["headers"]);
+        self.body = data["body"];
+        self.path = data["path"];
+        self.size = data["path"] == nil ? self.body.size : data["size"];
+    }
+
+    property ok(self) {
+        "`true` for a status from 200 to 299.";
+        return self.status >= 200 and self.status < 300;
+    }
+
+    fn raise_for_status(self) {
+        "Throws `HttpError` for a status from 400, and otherwise returns the response.";
+        if (self.status >= 400) {
+            throw HttpError("${self.status} ${self.reason} for '${self.url}'", self);
+        }
+        return self;
+    }
+
+    fn __str__(self) {
+        return "<Response ${self.status} ${self.reason}>";
+    }
+}
+
+class Client {
+    """Shares settings between requests, and remembers cookies.
+
+    * **Parameters:**
+        * `base_url` *(String | Url, optional)*: Added in front of URLs that aren't complete.
+        * `headers` *(Dict, optional)*: Headers to send with every request, including those to a full URL on another host.
+        * `token` *(String, optional)*: A token for the `Authorization: Bearer` header of every request, also on other hosts.
+        * `timeout` *(Number, optional)*: The time limit in milliseconds. `0` means no limit.
+        * `redirects` *(Number, optional)*: How many redirects to follow, up to 100. `0` follows none.
+        * `cookies` *(Bool, optional)*: Whether to remember cookies.
+        * `verify` *(Bool, optional)*: `false` accepts invalid certificates, which is unsafe outside of tests.
+        * `proxy` *(String, optional)*: The URL of a proxy. By default, the settings of the system are used.
+    """;
+
+    fn __init__(
+        self,
+        base_url = "",
+        headers = {},
+        token = nil,
+        timeout = 30000,
+        redirects = 10,
+        cookies = true,
+        verify = true,
+        proxy = nil
+    ) {
+        self.base_url = "${base_url}";
+        self.headers = headers;
+        self.token = token;
+        self.timeout = timeout;
+        self.native = net.http_client(redirects, cookies, verify, proxy);
+    }
+
+    fn _full_url(self, url, params) {
+        "Adds the base URL and the query to a URL.";
+        var full = "${url}";
+        if (self.base_url != "" and !full.contains("://")) {
+            var base = self.base_url;
+            while (base.ends_with("/")) {
+                base = base.slice(0, base.len() - 1);
+            }
+            var is_joined = full == "" or full.starts_with("/") or full.starts_with("?");
+            full = base + (is_joined ? "" : "/") + full;
+        }
+        return params == nil ? full : net.parse_url(full, nil, params)["href"];
+    }
+
+    async fn request(
+        self,
+        method,
+        url,
+        params = nil,
+        headers = {},
+        body = nil,
+        json = nil,
+        form = nil,
+        files = nil,
+        auth = nil,
+        token = nil,
+        timeout = nil,
+        path = nil
+    ) {
+        """Sends a request with any method.
+
+        * **Parameters:**
+            * `method` *(String)*: The method, such as `"GET"`.
+            * `url` *(String | Url)*: Where to send the request.
+            * `params` *(Dict, optional)*: Values to add to the query of the URL.
+            * `headers` *(Dict, optional)*: Headers to send.
+            * `body` *(String | List, optional)*: Text or a list of bytes to send.
+            * `json` *(Any, optional)*: A value to send as JSON.
+            * `form` *(Dict, optional)*: Form fields to send.
+            * `files` *(Dict, optional)*: Files to upload, as field names and paths. Can be combined with `form`.
+            * `auth` *(List, optional)*: A user name and password, such as `["ada", "secret"]`.
+            * `token` *(String, optional)*: A token for the `Authorization: Bearer` header.
+            * `timeout` *(Number, optional)*: The time limit in milliseconds, 30 seconds by default. `0` means no limit. With `path`, it limits the wait for each part.
+            * `path` *(String, optional)*: A file to save the content of a successful response in.
+        * **Returns:** *(Task)* Gives a `Response`. A status such as 404 is not an error; use `ok` or `raise_for_status()` to check it. If no response arrives, `NetworkError` or `TimeoutError` is thrown.
+        """;
+        var kinds = [kind for var kind in [body, json, form == nil ? files : form] if (kind != nil)];
+        if (kinds.len() > 1) {
+            throw ValueError("Only one of 'body', 'json' and 'form' or 'files' can be sent.");
+        }
+
+        var all_headers = {};
+        var bearer = token == nil ? self.token : token;
+        if (bearer != nil and auth == nil) {
+            all_headers["authorization"] = "Bearer " + bearer;
+        }
+        if (json != nil) {
+            all_headers["content-type"] = "application/json";
+            body = codec.stringify(json);
+        } else if (form != nil and files == nil) {
+            all_headers["content-type"] = "application/x-www-form-urlencoded";
+            body = net.encode_query(form);
+        }
+        for (var group in [self.headers, headers]) {
+            for (var name in group.keys()) {
+                all_headers[name.to_lower()] = group[name];
+            }
+        }
+
+        var limit = timeout == nil ? self.timeout : timeout;
+        return Response(await self.native.send(
+            method,
+            self._full_url(url, params),
+            headers = all_headers,
+            body = body,
+            form = files == nil ? nil : form,
+            files = files,
+            username = auth == nil ? nil : auth[0],
+            password = auth == nil ? nil : auth[1],
+            timeout = limit == 0 ? nil : limit,
+            path = path
+        ));
+    }
+
+    fn get(self, url, params = nil, headers = {}, auth = nil, token = nil, timeout = nil) {
+        "Sends a `GET` request, which reads something. The parameters work as in `request()`.";
+        return self.request("GET", url, params, headers, auth = auth, token = token, timeout = timeout);
+    }
+
+    fn head(self, url, params = nil, headers = {}, auth = nil, token = nil, timeout = nil) {
+        "Sends a `HEAD` request, which is like `GET` but only gives the status and headers. The parameters work as in `request()`.";
+        return self.request("HEAD", url, params, headers, auth = auth, token = token, timeout = timeout);
+    }
+
+    fn post(
+        self, url, body = nil, json = nil, form = nil, files = nil, params = nil,
+        headers = {}, auth = nil, token = nil, timeout = nil
+    ) {
+        "Sends a `POST` request, often to create something. The parameters work as in `request()`.";
+        return self.request("POST", url, params, headers, body, json, form, files, auth, token, timeout);
+    }
+
+    fn put(
+        self, url, body = nil, json = nil, form = nil, files = nil, params = nil,
+        headers = {}, auth = nil, token = nil, timeout = nil
+    ) {
+        "Sends a `PUT` request, often to replace something. The parameters work as in `request()`.";
+        return self.request("PUT", url, params, headers, body, json, form, files, auth, token, timeout);
+    }
+
+    fn patch(
+        self, url, body = nil, json = nil, form = nil, files = nil, params = nil,
+        headers = {}, auth = nil, token = nil, timeout = nil
+    ) {
+        "Sends a `PATCH` request, often to change a part of something. The parameters work as in `request()`.";
+        return self.request("PATCH", url, params, headers, body, json, form, files, auth, token, timeout);
+    }
+
+    fn delete(
+        self, url, body = nil, json = nil, params = nil,
+        headers = {}, auth = nil, token = nil, timeout = nil
+    ) {
+        "Sends a `DELETE` request. The parameters work as in `request()`.";
+        return self.request(
+            "DELETE", url, params, headers, body, json, auth = auth, token = token, timeout = timeout
+        );
+    }
+
+    async fn download(
+        self, url, path, params = nil, headers = {}, auth = nil, token = nil, timeout = nil
+    ) {
+        """Saves a file without keeping it in memory. The file only appears when it is complete. Throws `HttpError` if the status isn't successful.
+
+        * **Parameters:**
+            * `url` *(String | Url)*: The URL of the file.
+            * `path` *(String)*: Where to save the file.
+            * `params` *(Dict, optional)*: Values to add to the query of the URL.
+            * `headers` *(Dict, optional)*: Headers to send.
+            * `auth` *(List, optional)*: A user name and password.
+            * `token` *(String, optional)*: A token for the `Authorization: Bearer` header.
+            * `timeout` *(Number, optional)*: The time limit in milliseconds for each part, not for the whole download.
+        * **Returns:** *(Task)* Gives a `Response` with the `path` and `size` of the file.
+        """;
+        var response = await self.request(
+            "GET", url, params, headers, auth = auth, token = token, timeout = timeout, path = path
+        );
+        if (!response.ok) {
+            throw HttpError("${response.status} ${response.reason} for '${response.url}'", response);
+        }
+        return response;
+    }
+}
+
+var default_client = Client(cookies = false);
+var request = default_client.request;
+var get = default_client.get;
+var head = default_client.head;
+var post = default_client.post;
+var put = default_client.put;
+var patch = default_client.patch;
+var delete = default_client.delete;
+var download = default_client.download;
