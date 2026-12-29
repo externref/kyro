@@ -1,0 +1,203 @@
+"Describes an app in the OpenAPI format.";
+
+var codec = use("std:json");
+var models = use("./models");
+var replies = use("./replies");
+
+var ERROR_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "detail": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"loc": {"type": "array", "items": {}}, "msg": {"type": "string"}}
+            }
+        }
+    }
+};
+
+fn schema_of(field, schemas) {
+    "Describes a field, and adds the models it uses to `schemas`.";
+    var type = field.type;
+    var result = {};
+    if (models.is_model(type)) {
+        var name = type.__name__;
+        if (!schemas.has_key(name)) {
+            schemas[name] = {};
+            schemas[name] = model_schema(type, schemas);
+        }
+        return {"$" + "ref": "#/components/schemas/" + name};
+    }
+    if (type == Number) {
+        result["type"] = field.whole ? "integer" : "number";
+    } else if (type == String) {
+        result["type"] = "string";
+    } else if (type == Bool) {
+        result["type"] = "boolean";
+    } else if (type == Dict) {
+        result["type"] = "object";
+    } else if (type == List) {
+        result["type"] = "array";
+        result["items"] = field.items == nil ? {} : schema_of(field.items, schemas);
+    }
+    var limits = {"Number": ["minimum", "maximum"], "String": ["minLength", "maxLength"], "List": ["minItems", "maxItems"]};
+    if (type != nil and limits.has_key(type.__name__)) {
+        var [low, high] = limits[type.__name__];
+        if (field.min != nil) {
+            result[low] = field.min;
+        }
+        if (field.max != nil) {
+            result[high] = field.max;
+        }
+    }
+    if (field.choices != nil) {
+        result["enum"] = field.choices;
+    }
+    if (field.description != nil) {
+        result["description"] = field.description;
+    }
+    if (!field.is_required and field.default != nil) {
+        result["default"] = models.to_plain(field.default);
+    }
+    return result;
+}
+
+fn model_schema(model, schemas) {
+    "Describes a model with all of its fields.";
+    var fields = models.model_fields(model);
+    var names = fields.keys();
+    var properties = {};
+    for (var name in names) {
+        properties[name] = schema_of(fields[name], schemas);
+    }
+    var result = {"type": "object", "title": model.__name__, "properties": properties};
+    var required = [name for var name in names if (fields[name].is_required)];
+    if (required.len() > 0) {
+        result["required"] = required;
+    }
+    if (model.__doc__ != nil) {
+        result["description"] = model.__doc__;
+    }
+    return result;
+}
+
+fn object_schema(entries, schemas) {
+    "Describes several values that are sent as one object.";
+    var properties = {};
+    for (var entry in entries) {
+        properties[entry.name] = schema_of(entry.field, schemas);
+    }
+    var result = {"type": "object", "properties": properties};
+    var required = [entry.name for var entry in entries if (entry.field.is_required)];
+    if (required.len() > 0) {
+        result["required"] = required;
+    }
+    return result;
+}
+
+fn title_of(name) {
+    "Turns the name of a function into a title: `read_item` becomes `Read item`.";
+    var words = name.replace("_", " ").trim();
+    return words == "" ? name : words.slice(0, 1).to_upper() + words.slice(1, words.len());
+}
+
+fn operation(route, schemas) {
+    "Describes one route.";
+    var options = route.options;
+    var name = route.handler.__name__;
+    var summary = options["summary"];
+    var result = {"summary": summary == nil ? title_of(name) : summary};
+    if (route.handler.__doc__ != nil) {
+        result["description"] = route.handler.__doc__;
+    }
+    if (options["tags"].len() > 0) {
+        result["tags"] = options["tags"];
+    }
+
+    var parameters = [];
+    var declared = [];
+    for (var entry in route.entries) {
+        if (["path", "query", "header", "cookie"].contains(entry.kind)) {
+            var key = entry.kind + ":" + entry.name;
+            if (!declared.contains(key)) {
+                declared.push(key);
+                parameters.push({
+                    "name": entry.name,
+                    "in": entry.kind,
+                    "required": entry.kind == "path" or entry.field.is_required,
+                    "schema": schema_of(entry.field, schemas)
+                });
+            }
+        }
+    }
+    for (var path_name in route.names) {
+        if (!declared.contains("path:" + path_name)) {
+            parameters.push({"name": path_name, "in": "path", "required": true, "schema": {"type": "string"}});
+        }
+    }
+    if (parameters.len() > 0) {
+        result["parameters"] = parameters;
+    }
+
+    var bodies = [entry for var entry in route.entries if (entry.kind == "body")];
+    var forms = [entry for var entry in route.entries if (entry.kind == "form")];
+    if (bodies.len() > 0 or forms.len() > 0) {
+        var used = bodies.len() > 0 ? bodies : forms;
+        var is_whole = used.len() == 1 and (bodies.len() > 0 or models.is_model(used[0].field.type));
+        var schema = is_whole ? schema_of(used[0].field, schemas) : object_schema(used, schemas);
+        var kind = bodies.len() > 0 ? "application/json" : "application/x-www-form-urlencoded";
+        var required = [entry for var entry in used if (entry.field.is_required)].len() > 0;
+        result["requestBody"] = {"required": required, "content": {}};
+        result["requestBody"]["content"][kind] = {"schema": schema};
+    }
+
+    var code = options["status"];
+    var status = code == nil ? "200" : "${code}";
+    result["responses"] = {};
+    result["responses"][status] = {"description": "Successful response"};
+    if (parameters.len() > 0 or bodies.len() > 0 or forms.len() > 0) {
+        result["responses"]["422"] = {
+            "description": "Validation error",
+            "content": {"application/json": {"schema": ERROR_SCHEMA}}
+        };
+    }
+    return result;
+}
+
+fn document(app) {
+    "Describes all routes of an app that aren't hidden.";
+    var schemas = {};
+    var paths = {};
+    for (var route in app.routes) {
+        if (route.options["hidden"]) {
+            continue;
+        }
+        var path = route.path.replace(":path}", "}");
+        var method = route.method.to_lower();
+        if (!paths.has_key(path)) {
+            paths[path] = {};
+        }
+        if (!paths[path].has_key(method)) {
+            paths[path][method] = operation(route, schemas);
+        }
+    }
+    var info = {"title": app.title, "version": app.version};
+    if (app.description != nil) {
+        info["description"] = app.description;
+    }
+    return {"openapi": "3.1.0", "info": info, "paths": paths, "components": {"schemas": schemas}};
+}
+
+fn page(title, url) {
+    "Creates the page that shows the documentation of an app.";
+    var name = title.replace("&", "&amp;").replace("<", "&lt;");
+    var target = codec.stringify(url).replace("<", "\\u003c");
+    return replies.html(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>" + name + "</title>"
+        + "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css\"></head>"
+        + "<body><div id=\"docs\"></div>"
+        + "<script src=\"https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js\"></script>"
+        + "<script>SwaggerUIBundle({url: " + target + ", dom_id: \"#docs\"});</script></body></html>"
+    );
+}

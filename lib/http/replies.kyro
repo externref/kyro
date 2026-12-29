@@ -1,0 +1,180 @@
+"What a server sends.";
+
+var net = use("std:net");
+var codec = use("std:json");
+var models = use("./models");
+
+var CONTENT_TYPES = {
+    "css": "text/css; charset=utf-8",
+    "csv": "text/csv; charset=utf-8",
+    "gif": "image/gif",
+    "htm": "text/html; charset=utf-8",
+    "html": "text/html; charset=utf-8",
+    "ico": "image/x-icon",
+    "jpeg": "image/jpeg",
+    "jpg": "image/jpeg",
+    "js": "text/javascript; charset=utf-8",
+    "json": "application/json",
+    "md": "text/markdown; charset=utf-8",
+    "mjs": "text/javascript; charset=utf-8",
+    "mp3": "audio/mpeg",
+    "mp4": "video/mp4",
+    "pdf": "application/pdf",
+    "png": "image/png",
+    "svg": "image/svg+xml",
+    "txt": "text/plain; charset=utf-8",
+    "wasm": "application/wasm",
+    "webp": "image/webp",
+    "xml": "application/xml",
+    "zip": "application/zip"
+};
+
+var REASONS = {
+    "400": "Bad Request",
+    "401": "Unauthorized",
+    "403": "Forbidden",
+    "404": "Not Found",
+    "405": "Method Not Allowed",
+    "409": "Conflict",
+    "410": "Gone",
+    "413": "Payload Too Large",
+    "415": "Unsupported Media Type",
+    "422": "Unprocessable Entity",
+    "429": "Too Many Requests",
+    "500": "Internal Server Error",
+    "503": "Service Unavailable"
+};
+
+class HttpException < Exception {
+    """Stops a handler and answers with an error, as `{"detail": ...}`.
+
+    * **Parameters:**
+        * `status` *(Number)*: The status, such as `404`.
+        * `detail` *(Any, optional)*: What went wrong. By default, the name of the status, such as `"Not Found"`.
+        * `headers` *(Dict, optional)*: Headers to send.
+    """;
+
+    fn __init__(self, status, detail = nil, headers = {}) {
+        self.status = status;
+        self.detail = detail == nil ? REASONS.get("${status}", "Error") : detail;
+        self.headers = headers;
+        super.__init__("${status} ${self.detail}");
+    }
+}
+
+class Reply {
+    """Sets the content, status and headers of an answer.
+
+    * **Parameters:**
+        * `body` *(Any, optional)*: The content. A dictionary, list or model is sent as JSON, and anything else as text.
+        * `status` *(Number, optional)*: The status. By default 200, or 204 without content.
+        * `headers` *(Dict, optional)*: Headers to send. A list as value sends the header several times.
+        * `path` *(String, optional)*: A file to send instead of `body`.
+    """;
+
+    fn __init__(self, body = nil, status = nil, headers = {}, path = nil) {
+        var content_type = nil;
+        if (is_instance(body, Dict) or is_instance(body, List) or is_instance(body, models.Model)) {
+            content_type = "application/json";
+            body = codec.stringify(models.to_plain(body));
+        } else if (body != nil) {
+            content_type = "text/plain; charset=utf-8";
+            body = "${body}";
+        }
+
+        self.body = body == nil ? "" : body;
+        self.status = status == nil ? (body == nil and path == nil ? 204 : 200) : status;
+        self.path = path;
+        self.headers = {};
+        if (content_type != nil) {
+            self.headers["content-type"] = content_type;
+        }
+        for (var name in headers.keys()) {
+            self.headers[name.to_lower()] = headers[name];
+        }
+    }
+
+    fn set_cookie(
+        self, name, value, max_age = nil, path = "/", http_only = true, secure = false, same_site = "Lax"
+    ) {
+        """Adds a cookie.
+
+        * **Parameters:**
+            * `name` *(String)*: The name.
+            * `value` *(Any)*: The value, which is sent as text.
+            * `max_age` *(Number, optional)*: The seconds until it expires. `0` deletes it. By default, it lasts until the browser is closed.
+            * `path` *(String, optional)*: Only pages below this path get the cookie.
+            * `http_only` *(Bool, optional)*: Hides the cookie from scripts in the page.
+            * `secure` *(Bool, optional)*: Only sends the cookie over `https`. Use `true` for websites with `https`.
+            * `same_site` *(String, optional)*: `"Lax"`, `"Strict"` or `"None"`, for requests that come from other websites.
+        * **Returns:** *(Reply)* The reply itself.
+        """;
+        var cookie = net.encode(name) + "=" + net.encode("${value}") + "; Path=${path}; SameSite=${same_site}";
+        if (max_age != nil) {
+            cookie += "; Max-Age=${max_age}";
+        }
+        if (http_only) {
+            cookie += "; HttpOnly";
+        }
+        if (secure) {
+            cookie += "; Secure";
+        }
+        var cookies = self.headers.get("set-cookie", []);
+        if (!is_instance(cookies, List)) {
+            cookies = [cookies];
+        }
+        self.headers["set-cookie"] = cookies + [cookie];
+        return self;
+    }
+}
+
+fn html(text, status = 200) {
+    """Creates a reply with an HTML page.
+
+    * **Parameters:**
+        * `text` *(String)*: The page.
+        * `status` *(Number, optional)*: The status.
+    * **Returns:** *(Reply)* The reply.
+    """;
+    return Reply(text, status, {"content-type": "text/html; charset=utf-8"});
+}
+
+fn file(path, status = 200) {
+    """Creates a reply with the content of a file. Don't build the path from values of the request, as they could point outside of your folder; use `files()` of the app instead.
+
+    * **Parameters:**
+        * `path` *(String)*: The file. Its extension gives the content type.
+        * `status` *(Number, optional)*: The status.
+    * **Returns:** *(Reply)* The reply.
+    """;
+    var parts = "${path}".split(".");
+    var kind = CONTENT_TYPES.get(parts[parts.len() - 1].to_lower(), "application/octet-stream");
+    return Reply(nil, status, {"content-type": kind}, "${path}");
+}
+
+fn redirect(url, status = 302) {
+    """Creates a reply that sends the browser to another URL.
+
+    * **Parameters:**
+        * `url` *(String | Url)*: The new URL, or a path such as `"/"`.
+        * `status` *(Number, optional)*: The status, such as `301` for a permanent move.
+    * **Returns:** *(Reply)* The reply.
+    """;
+    return Reply("", status, {"location": "${url}"});
+}
+
+fn json(value, status = 200, headers = {}) {
+    """Creates a reply with any value as JSON, including strings and `nil`.
+
+    * **Parameters:**
+        * `value` *(Any)*: The value.
+        * `status` *(Number, optional)*: The status.
+        * `headers` *(Dict, optional)*: Headers to send.
+    * **Returns:** *(Reply)* The reply.
+    """;
+    var all_headers = {"content-type": "application/json"};
+    for (var name in headers.keys()) {
+        all_headers[name.to_lower()] = headers[name];
+    }
+    return Reply(codec.stringify(models.to_plain(value)), status, all_headers);
+}

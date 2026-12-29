@@ -1,0 +1,341 @@
+"The app, which answers requests with its routes.";
+
+var inspect = use("std:inspect");
+var io = use("std:io");
+var net = use("std:net");
+var task = use("std:task");
+var models = use("./models");
+var openapi = use("./openapi");
+var params = use("./params");
+var replies = use("./replies");
+var requests = use("./request");
+var routers = use("./router");
+var sockets = use("../websocket/socket");
+
+var Reply = replies.Reply;
+var HttpException = replies.HttpException;
+
+async fn finish(value) {
+    "Waits for the value if it is a task.";
+    return is_instance(value, Task) ? await value : value;
+}
+
+class App < routers.Router {
+    """A web app. Functions are connected to paths with pipelines, and their parameters say what they need from the request.
+
+    * **Parameters:**
+        * `title` *(String, optional)*: The name of the app in its documentation.
+        * `version` *(String, optional)*: The version of the app in its documentation.
+        * `description` *(String, optional)*: A text for the documentation.
+        * `docs` *(String, optional)*: The path of the documentation. `nil` turns it off.
+        * `max_body` *(Number, optional)*: The largest content of a request in bytes, 10 MB by default.
+        * `dependencies` *(List, optional)*: Functions to run before every route, each as `Depends(function)`.
+    """;
+
+    fn __init__(
+        self, title = "Kyro", version = "0.1.0", description = nil, docs = "/docs", max_body = 10485760, dependencies = []
+    ) {
+        super.__init__(dependencies = dependencies);
+        self.title = title;
+        self.version = version;
+        self.description = description;
+        self.max_body = max_body;
+        self.middlewares = [];
+        self.error_handlers = [];
+        self.start_handlers = [];
+        self.stop_handlers = [];
+        self.open_sockets = [];
+        self.listener = nil;
+        self.host = nil;
+        self.port = nil;
+
+        self.own = routers.Router();
+        if (docs != nil) {
+            self.own.get("/openapi.json")(fn() { return self.openapi(); });
+            self.own.get(docs)(fn() { return openapi.page(title, "/openapi.json"); });
+        }
+    }
+
+    fn openapi(self) {
+        "Returns the description of the app in the OpenAPI format, as a dictionary.";
+        return openapi.document(self);
+    }
+
+    fn middleware(self, function) {
+        "Adds a function with the parameters `request` and `next`, which runs around every request. Returns the function.";
+        self.middlewares.push(function);
+        return function;
+    }
+
+    fn on_error(self, type) {
+        "Answers errors of a class and its subclasses. It returns a function that takes the handler, which gets the request and the error.";
+        return fn(function) {
+            self.error_handlers.push([type, function]);
+            return function;
+        };
+    }
+
+    fn on_start(self, function) {
+        "Adds a function that runs before the app starts. Returns the function.";
+        self.start_handlers.push(function);
+        return function;
+    }
+
+    fn on_stop(self, function) {
+        "Adds a function that runs after the app stops. Returns the function.";
+        self.stop_handlers.push(function);
+        return function;
+    }
+
+    fn cors(self, origins = ["*"], methods = nil, headers = nil, credentials = false, max_age = 600) {
+        """Lets websites on other origins use the app.
+
+        * **Parameters:**
+            * `origins` *(List, optional)*: The origins to allow, such as `"https://example.com"`. By default, all.
+            * `methods` *(List, optional)*: The methods to allow. By default, all.
+            * `headers` *(List, optional)*: The request headers to allow. By default, all.
+            * `credentials` *(Bool, optional)*: Allows cookies. This needs a list of origins instead of `"*"`.
+            * `max_age` *(Number, optional)*: How many seconds browsers remember the answer.
+        * **Returns:** *(App)* The app itself.
+        """;
+        var is_open = origins.contains("*");
+        if (is_open and credentials) {
+            throw ValueError("List the origins to allow credentials, instead of '*'.");
+        }
+        async fn add_headers(request, next) {
+            var origin = request.headers["origin"];
+            var asked = request.headers["access-control-request-method"];
+            var is_preflight = origin != nil and asked != nil and request.method == "OPTIONS";
+            var reply = is_preflight ? Reply() : await next(request);
+            if (!is_open) {
+                var vary = reply.headers.get("vary");
+                reply.headers["vary"] = vary == nil ? "Origin" : "${vary}, Origin";
+            }
+            if (origin == nil or !(is_open or origins.contains(origin))) {
+                return reply;
+            }
+            reply.headers["access-control-allow-origin"] = is_open ? "*" : origin;
+            if (credentials) {
+                reply.headers["access-control-allow-credentials"] = "true";
+            }
+            if (is_preflight) {
+                var wanted = request.headers["access-control-request-headers"];
+                reply.headers["access-control-allow-methods"] = methods == nil ? asked : methods.join(", ");
+                reply.headers["access-control-allow-headers"] = headers == nil ? wanted : headers.join(", ");
+                reply.headers["access-control-max-age"] = max_age;
+            }
+            return reply;
+        }
+        self.middleware(add_headers);
+        return self;
+    }
+
+    async fn start(self, port = 0, host = "127.0.0.1") {
+        """Starts the app. The script then keeps running until the app is stopped.
+
+        * **Parameters:**
+            * `port` *(Number, optional)*: The port. `0` picks a free one, which is then in the `port` field.
+            * `host` *(String, optional)*: The address to listen on. The default is only reachable from this computer; use `"0.0.0.0"` to accept requests from the network.
+        * **Returns:** *(Task)* Gives the app itself once it is ready.
+        """;
+        if (self.listener != nil) {
+            throw ValueError("The app is already running.");
+        }
+        self.listener = await net.http_listen(port, host, self.max_body);
+        self.host = self.listener.host;
+        self.port = self.listener.port;
+        try {
+            for (var function in self.start_handlers) {
+                await finish(function());
+            }
+        } catch (e) {
+            var listener = self.listener;
+            self.listener = nil;
+            await listener.close();
+            throw e;
+        }
+        self._serve(self.listener);
+        return self;
+    }
+
+    async fn stop(self) {
+        "Finishes running requests, closes all WebSockets and stops the app. Returns a task.";
+        if (self.listener == nil) {
+            return nil;
+        }
+        var listener = self.listener;
+        self.listener = nil;
+        var closing = [listener.close()] + self.open_sockets.map(fn(socket) { return socket.close(1001); });
+        await task.all(closing);
+        for (var function in self.stop_handlers) {
+            await finish(function());
+        }
+    }
+
+    async fn _serve(self, listener) {
+        "Accepts requests until the listener is closed.";
+        while (true) {
+            var incoming = nil;
+            try {
+                incoming = await listener.accept();
+            } catch (e) {
+                return nil;
+            }
+            self._answer(incoming);
+        }
+    }
+
+    async fn _answer(self, incoming) {
+        "Answers one request, or passes it to a WebSocket handler.";
+        try {
+            var request = requests.Request(incoming);
+            if (incoming["is_websocket"]) {
+                var route = self._find_socket(request);
+                if (route != nil) {
+                    await self._answer_socket(route, request, incoming);
+                    return nil;
+                }
+            }
+            var reply = await self._run(request, 0);
+            incoming["respond"](reply.status, reply.headers, reply.body, reply.path);
+        } catch (e) {
+            self._log(incoming, e);
+            try {
+                incoming["respond"](500, {"content-type": "text/plain"}, "Internal Server Error");
+            } catch (e) {}
+        }
+    }
+
+    fn _log(self, incoming, error) {
+        "Prints an error that happened outside of the handler of a request.";
+        io.write_err("Error in " + incoming["method"] + " " + incoming["target"] + ": ${error}");
+    }
+
+    async fn _run(self, request, index) {
+        "Runs the middleware from `index` on, then the handler, and gives a `Reply`.";
+        var status = nil;
+        var result = nil;
+        try {
+            if (index < self.middlewares.len()) {
+                result = await finish(self.middlewares[index](request, fn(request) {
+                    return self._run(request, index + 1);
+                }));
+            } else {
+                var route = self._find(request);
+                status = route.options["status"];
+                result = await self._call(route, request);
+            }
+        } catch (e) {
+            status = nil;
+            result = await self._handle_error(request, e);
+        }
+        return is_instance(result, Reply) ? result : Reply(result, status);
+    }
+
+    async fn _call(self, route, request, socket = nil) {
+        "Runs the handler of a route.";
+        var arguments = await self._prepare(route, request, socket);
+        return await finish(inspect.call(route.handler, arguments));
+    }
+
+    async fn _prepare(self, route, request, socket = nil) {
+        "Collects the arguments of a handler, or throws `RequestError`.";
+        var context = params.Context(request, socket, route.body_count);
+        await params.arguments(route.dependencies, context);
+        var arguments = await params.arguments(route.plan, context);
+        if (context.errors.len() > 0) {
+            throw models.RequestError(context.errors);
+        }
+        return arguments;
+    }
+
+    async fn _handle_error(self, request, error) {
+        "Turns an error into an answer.";
+        for (var pair in self.error_handlers) {
+            if (is_instance(error, pair[0])) {
+                return await finish(pair[1](request, error));
+            }
+        }
+        if (is_instance(error, HttpException)) {
+            return Reply({"detail": error.detail}, error.status, error.headers);
+        }
+        if (is_instance(error, models.RequestError)) {
+            return Reply({"detail": error.errors}, 422);
+        }
+        io.write_err("Error in ${request.method} ${request.path}: ${error}");
+        return Reply({"detail": "Internal Server Error"}, 500);
+    }
+
+    fn _find(self, request) {
+        "Finds the route for a request, or throws `HttpException`.";
+        var allowed = [];
+        for (var route in self.own.routes + self.routes) {
+            var method = route.method;
+            var found = method == "WEBSOCKET" ? nil : route.match(request.segments);
+            if (found == nil) {
+                continue;
+            }
+            if (method == request.method or (method == "GET" and request.method == "HEAD")) {
+                request.params = found;
+                return route;
+            }
+            if (!allowed.contains(method)) {
+                allowed.push(method);
+            }
+        }
+        if (allowed.len() > 0) {
+            throw HttpException(405, headers = {"allow": allowed.join(", ")});
+        }
+        throw HttpException(404);
+    }
+
+    fn _find_socket(self, request) {
+        "Finds the WebSocket route for a request, or `nil`.";
+        for (var route in self.routes) {
+            var found = route.method == "WEBSOCKET" ? route.match(request.segments) : nil;
+            if (found != nil) {
+                request.params = found;
+                return route;
+            }
+        }
+        return nil;
+    }
+
+    async fn _answer_socket(self, route, request, incoming) {
+        "Accepts a WebSocket and runs its handler until it ends.";
+        var socket = sockets.WebSocket(nil, request.path, request.headers);
+        var arguments = nil;
+        try {
+            arguments = await self._prepare(route, request, socket);
+        } catch (e) {
+            var reply = await self._handle_error(request, e);
+            reply = is_instance(reply, Reply) ? reply : Reply(reply);
+            incoming["respond"](reply.status, reply.headers, reply.body, reply.path);
+            return nil;
+        }
+
+        var offered = request.headers.get("sec-websocket-protocol", "").split(",").map(fn(name) { return name.trim(); });
+        var common = [name for var name in route.options["protocols"] if (offered.contains(name))];
+        try {
+            socket._connect(await incoming["accept_websocket"](common.len() == 0 ? nil : common[0]));
+        } catch (e) {
+            return nil;
+        }
+        self.open_sockets.push(socket);
+        var code = 1000;
+        try {
+            if (self.listener == nil) {
+                code = 1001;
+            } else {
+                await finish(inspect.call(route.handler, arguments));
+            }
+        } catch (e) {
+            if (!(is_instance(e, NetworkError) and !socket.is_open)) {
+                self._log(incoming, e);
+                code = 1011;
+            }
+        }
+        self.open_sockets.remove(self.open_sockets.index_of(socket));
+        await socket.close(code);
+    }
+}

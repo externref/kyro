@@ -1,0 +1,186 @@
+"Connects paths with functions.";
+
+var params = use("./params");
+var replies = use("./replies");
+
+fn split_path(path) {
+    "Splits a path into its parts, without empty ones.";
+    return [part for var part in path.split("/") if (part != "")];
+}
+
+class Route {
+    "A function with its method, path and options.";
+
+    fn __init__(self, method, path, handler, options) {
+        self.method = method;
+        self.parts = split_path(path);
+        self.path = "/" + self.parts.join("/");
+        self.handler = handler;
+        self.options = options;
+        self.names = [];
+        for (var i = 0; i < self.parts.len(); i += 1) {
+            var part = self.parts[i];
+            if (!part.starts_with("{")) {
+                continue;
+            }
+            if (!part.ends_with("}")) {
+                throw ValueError("Invalid path '${self.path}': '${part}' must be a whole part, such as {name}.");
+            }
+            var name = part.slice(1, part.len() - 1);
+            if (name.ends_with(":path")) {
+                if (i != self.parts.len() - 1) {
+                    throw ValueError("Invalid path '${self.path}': '${part}' must be at the end.");
+                }
+                name = name.slice(0, name.len() - 5);
+            }
+            self.names.push(name);
+        }
+
+        self.plan = params.plan(handler, self.names);
+        self.dependencies = [];
+        for (var dependency in options["dependencies"]) {
+            if (!is_instance(dependency, params.Depends)) {
+                throw TypeError("'dependencies' must be a list of Depends(...).");
+            }
+            dependency.plan = params.plan(dependency.function, self.names, [dependency.key]);
+            self.dependencies.push(params.Entry("_", "depends", dependency = dependency));
+        }
+        self.entries = params.flatten(self.dependencies + self.plan);
+        self.body_count = [entry for var entry in self.entries if (entry.kind == "body")].len();
+    }
+
+    fn match(self, segments) {
+        "Returns the values of the parts in braces, or `nil` if the path doesn't fit.";
+        var parts = self.parts;
+        var found = {};
+        for (var i = 0; i < parts.len(); i += 1) {
+            var part = parts[i];
+            if (part.ends_with(":path}")) {
+                found[self.names[self.names.len() - 1]] = segments.slice(i, segments.len()).join("/");
+                return found;
+            }
+            if (i >= segments.len()) {
+                return nil;
+            }
+            if (part.starts_with("{")) {
+                found[part.slice(1, part.len() - 1)] = segments[i];
+            } else if (part != segments[i]) {
+                return nil;
+            }
+        }
+        return parts.len() == segments.len() ? found : nil;
+    }
+
+    fn moved(self, prefix, tags, dependencies) {
+        "Returns a copy of the route for a router that includes it.";
+        var options = {};
+        options.merge(self.options);
+        options["tags"] = tags + self.options["tags"];
+        options["dependencies"] = dependencies + self.options["dependencies"];
+        return Route(self.method, prefix + self.path, self.handler, options);
+    }
+}
+
+class Router {
+    """Groups routes, for example in another file. `include()` adds them to an app or another router.
+
+    * **Parameters:**
+        * `prefix` *(String, optional)*: Added in front of all paths.
+        * `tags` *(List, optional)*: Groups for the documentation of the app.
+        * `dependencies` *(List, optional)*: Functions to run before every route, each as `Depends(function)`.
+    """;
+
+    fn __init__(self, prefix = "", tags = [], dependencies = []) {
+        self.prefix = prefix;
+        self.tags = tags;
+        self.dependencies = dependencies;
+        self.routes = [];
+    }
+
+    fn route(
+        self, method, path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false, protocols = []
+    ) {
+        """Connects a function to a path, for any method. It returns a function that takes the handler, so use it with a pipeline.
+
+        * **Parameters:**
+            * `method` *(String)*: The method, such as `"GET"`.
+            * `path` *(String)*: The path. `{name}` matches one part, and `{name:path}` at the end matches the rest.
+            * `status` *(Number, optional)*: The status of a successful answer. By default 200, or 204 without content.
+            * `tags` *(List, optional)*: Groups for the documentation of the app.
+            * `summary` *(String, optional)*: A title for the documentation. By default, it is made from the name of the function.
+            * `dependencies` *(List, optional)*: Functions to run first, each as `Depends(function)`.
+            * `hidden` *(Bool, optional)*: `true` leaves the route out of the documentation.
+            * `protocols` *(List, optional)*: The protocols a WebSocket accepts.
+        * **Returns:** *(Callable)* A function that adds a handler and returns it.
+        """;
+        var options = {
+            "status": status,
+            "tags": self.tags + tags,
+            "summary": summary,
+            "dependencies": self.dependencies + dependencies,
+            "hidden": hidden,
+            "protocols": protocols
+        };
+        return fn(handler) {
+            self.routes.push(Route(method.to_upper(), self.prefix + "/" + path, handler, options));
+            return handler;
+        };
+    }
+
+    fn get(self, path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false) {
+        "Connects a function to `GET` requests. The parameters work as in `route()`.";
+        return self.route("GET", path, status, tags, summary, dependencies, hidden);
+    }
+
+    fn post(self, path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false) {
+        "Connects a function to `POST` requests. The parameters work as in `route()`.";
+        return self.route("POST", path, status, tags, summary, dependencies, hidden);
+    }
+
+    fn put(self, path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false) {
+        "Connects a function to `PUT` requests. The parameters work as in `route()`.";
+        return self.route("PUT", path, status, tags, summary, dependencies, hidden);
+    }
+
+    fn patch(self, path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false) {
+        "Connects a function to `PATCH` requests. The parameters work as in `route()`.";
+        return self.route("PATCH", path, status, tags, summary, dependencies, hidden);
+    }
+
+    fn delete(self, path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false) {
+        "Connects a function to `DELETE` requests. The parameters work as in `route()`.";
+        return self.route("DELETE", path, status, tags, summary, dependencies, hidden);
+    }
+
+    fn websocket(self, path, dependencies = [], protocols = []) {
+        "Connects a function to WebSockets. `protocols` lists the protocols it accepts, and the other parameters work as in `route()`.";
+        return self.route("WEBSOCKET", path, dependencies = dependencies, hidden = true, protocols = protocols);
+    }
+
+    fn include(self, router, prefix = "") {
+        "Adds the routes that another router has at this time, with `prefix` in front of their paths. Returns the router itself.";
+        for (var route in router.routes) {
+            self.routes.push(route.moved(self.prefix + prefix, self.tags, self.dependencies));
+        }
+        return self;
+    }
+
+    fn files(self, path, folder) {
+        "Sends the files in a folder, for paths that start with `path`. For a folder, its `index.html` is sent. Returns the router itself.";
+        fn send(request) {
+            var rest = request.params["file"];
+            var parts = rest.split("/");
+            for (var part in parts) {
+                if (part == "." or part == ".." or part.contains("\\") or part.contains(":")) {
+                    throw replies.HttpException(404);
+                }
+            }
+            if (rest == "" or request.path.ends_with("/")) {
+                rest = split_path(rest + "/index.html").join("/");
+            }
+            return replies.file("${folder}/" + rest);
+        }
+        self.route("GET", path + "/{file:path}", hidden = true)(send);
+        return self;
+    }
+}
