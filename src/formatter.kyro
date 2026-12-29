@@ -1,365 +1,371 @@
-fn trim(s) {
-    var chars = s.split("");
-    var start = 0;
-    while (start < chars.len()) {
-        var c = chars[start];
-        if (c == " " or c == "\t" or c == "\r" or c == "") {
-            start += 1;
-        } else {
-            break;
-        }
-    }
-    var end = chars.len() - 1;
-    while (end >= start) {
+var SPACES = {" ": true, "\t": true, "\r": true, "\n": true};
+var DIGITS = {};
+for (var digit in "0123456789".split("")) {
+    DIGITS[digit] = true;
+}
+var SYMBOLS = {};
+for (var symbol in "()[]{}:?,.;+-*/%=!<>&|^~\"".split("")) {
+    SYMBOLS[symbol] = true;
+}
+var PAIRS = {};
+for (var pair in ["|>", "->", "+=", "-=", "*=", "/=", "%=", "==", "!=", "<=", ">=", "<<", ">>"]) {
+    PAIRS[pair] = true;
+}
+var CLOSERS = {")": true, "]": true, "}": true};
+var UNARY = {"-": true, "!": true, "~": true};
+var KEYWORDS = {};
+for (var keyword in [
+    "and", "or", "if", "else", "for", "while", "in", "echo", "return", "try", "catch",
+    "throw", "break", "continue", "await", "async", "var", "class", "property"
+]) {
+    KEYWORDS[keyword] = true;
+}
+fn read_word(chars, start, len) {
+    var end = start;
+    var is_number = DIGITS.has_key(chars[start]);
+    while (end < len) {
         var c = chars[end];
-        if (c == " " or c == "\t" or c == "\r" or c == "") {
-            end -= 1;
-        } else {
+        if (c == "." and is_number) {
+            if (end + 1 >= len or !DIGITS.has_key(chars[end + 1])) {
+                break;
+            }
+            is_number = false;
+        } else if (SPACES.has_key(c) or SYMBOLS.has_key(c)) {
             break;
         }
+        end += 1;
     }
-    if (start > end) {
-        return "";
-    }
-    var result = "";
-    for (var i = start; i <= end; i += 1) {
-        result += chars[i];
-    }
-    return result;
+    return end;
 }
 
-fn count_braces(line) {
-    var chars = line.split("");
-    var len = chars.len();
-    var opens = 0;
-    var closes = 0;
-    var in_str = "";
-    var i = 0;
+fn read_string(chars, start, len) {
+    if (start + 2 < len and chars[start + 1] == "\"" and chars[start + 2] == "\"") {
+        var end = start + 3;
+        while (end + 2 < len) {
+            if (chars[end] == "\"" and chars[end + 1] == "\"" and chars[end + 2] == "\"") {
+                return end + 3;
+            }
+            end += 1;
+        }
+        throw ValueError("Unterminated multi-line string.");
+    }
+    var end = start + 1;
+    while (end < len) {
+        if (chars[end] == "\"") {
+            return end + 1;
+        }
+        end += chars[end] == "\\" ? 2 : 1;
+    }
+    throw ValueError("Unterminated string.");
+}
 
+fn read_token(chars, start, len) {
+    var c = chars[start];
+    if (c == "\"") {
+        return ["string", read_string(chars, start, len)];
+    }
+    if (!SYMBOLS.has_key(c)) {
+        return ["word", read_word(chars, start, len)];
+    }
+    if (start + 1 < len) {
+        if (c == "/" and chars[start + 1] == "/") {
+            var end = start;
+            while (end < len and chars[end] != "\n") {
+                end += 1;
+            }
+            return ["comment", end];
+        }
+        if (PAIRS.has_key(c + chars[start + 1])) {
+            return ["symbol", start + 2];
+        }
+    }
+    return ["symbol", start + 1];
+}
+
+fn tokenize(src) {
+    var chars = src.split("").filter(fn(c) { return c != ""; });
+    var len = chars.len();
+    var tokens = [];
+    var i = 0;
+    var lines = 0;
+    var spaced = false;
     while (i < len) {
         var c = chars[i];
-
-        // Handle escape characters inside strings
-        if (c == "\\") {
-            i += 2;
-            continue;
-        }
-
-        // Handle string literal boundaries
-        if (c == "\"" or c == "'") {
-            if (in_str == "") {
-                in_str = c;
-            } else if (in_str == c) {
-                in_str = "";
+        if (SPACES.has_key(c)) {
+            spaced = true;
+            if (c == "\n") {
+                lines += 1;
             }
             i += 1;
             continue;
         }
-
-        // Skip brace counting inside strings
-        if (in_str != "") {
-            i += 1;
-            continue;
+        var token = read_token(chars, i, len);
+        var kind = token[0];
+        var end = token[1];
+        var text = chars[i:end].join("");
+        if (kind == "comment") {
+            text = text.trim();
         }
-
-        // Ignore single-line comments
-        if (c == "/" and i + 1 < len and chars[i + 1] == "/") {
-            break;
-        }
-
-        if (c == "{") {
-            opens += 1;
-        }
-        if (c == "}") {
-            closes += 1;
-        }
-        i += 1;
+        tokens.push({"kind": kind, "text": text, "lines": lines, "spaced": spaced});
+        i = end;
+        lines = 0;
+        spaced = false;
     }
-
-    return [opens, closes];
+    return tokens;
 }
 
-fn format_line(line) {
-    var chars = line.split("");
-    var len = chars.len();
-    var out = "";
-    var i = 0;
-    var in_string = "";
-    var bracket_depth = 0;
-    var saw_question = false;
-
-    while (i < len) {
-        var c = chars[i];
-        if (c == "") {
-            i += 1;
-            continue;
-        }
-
-        // 1. Strings (Preserves string interpolation ${expr} untouched)
-        if (c == "\"" or c == "'") {
-            if (in_string == "") {
-                in_string = c;
-            } else if (in_string == c) {
-                in_string = "";
-            }
-            out += c;
-            i += 1;
-            continue;
-        }
-        if (in_string != "") {
-            out += c;
-            i += 1;
-            continue;
-        }
-
-        // 2. Comments (Preserved verbatim)
-        if (c == "/" and i + 1 < len and chars[i + 1] == "/") {
-            var comment = "";
-            for (var j = i; j < len; j += 1) {
-                comment += chars[j];
-            }
-            out += comment;
-            break;
-        }
-
-        // 3. Bracket Depth Tracking
-        if (c == "[") {
-            bracket_depth += 1;
-            out += c;
-            i += 1;
-            continue;
-        }
-        if (c == "]") {
-            if (bracket_depth > 0) {
-                bracket_depth -= 1;
-            }
-            out += c;
-            i += 1;
-            continue;
-        }
-
-        // 4. Multi-character Operators ( |>, +=, -=, *=, /=, %=, ==, !=, <=, >=, <<, >> )
-        if (i + 1 < len) {
-            var next_c = chars[i + 1];
-            if (c == "|" and next_c == ">") {
-                if (out.len() > 0 and out[out.len() - 1] != " ") {
-                    out += " ";
-                }
-                out += "|> ";
-                i += 2;
-                while (i < len and chars[i] == " ") { i += 1; }
-                continue;
-            }
-            if ((c == "+" or c == "-" or c == "*" or c == "/" or c == "%" or c == "=" or c == "!" or c == "<" or c == ">") and next_c == "=") {
-                var op = c + next_c;
-                if (out.len() > 0 and out[out.len() - 1] != " ") {
-                    out += " ";
-                }
-                out += op + " ";
-                i += 2;
-                while (i < len and chars[i] == " ") { i += 1; }
-                continue;
-            }
-            if ((c == "<" and next_c == "<") or (c == ">" and next_c == ">")) {
-                var op = c + next_c;
-                if (out.len() > 0 and out[out.len() - 1] != " ") {
-                    out += " ";
-                }
-                out += op + " ";
-                i += 2;
-                while (i < len and chars[i] == " ") { i += 1; }
-                continue;
-            }
-        }
-
-        // 5. Ternary Question Mark (?)
-        if (c == "?") {
-            saw_question = true;
-            if (out.len() > 0 and out[out.len() - 1] != " ") {
-                out += " ";
-            }
-            out += "? ";
-            i += 1;
-            while (i < len and chars[i] == " ") { i += 1; }
-            continue;
-        }
-
-        // 6. Colons (Ternary vs Slicing vs Dict Keys)
-        if (c == ":") {
-            if (saw_question) {
-                // Ternary else colon: space on both sides
-                if (out.len() > 0 and out[out.len() - 1] != " ") {
-                    out += " ";
-                }
-                out += ": ";
-                saw_question = false;
-            } else if (bracket_depth > 0) {
-                // Bracket slicing: no extra space
-                if (out.len() > 0 and out[out.len() - 1] == " ") {
-                    out = out[0:out.len() - 1];
-                }
-                out += ":";
-            } else {
-                // Dict key or label: space after
-                if (out.len() > 0 and out[out.len() - 1] == " ") {
-                    out = out[0:out.len() - 1];
-                }
-                out += ": ";
-            }
-            i += 1;
-            while (i < len and chars[i] == " ") { i += 1; }
-            continue;
-        }
-
-        // 7. Single Character Operators (+, -, *, /, %, =, <, >)
-        if (c == "=" or c == "+" or c == "-" or c == "*" or c == "/" or c == "%" or c == "<" or c == ">") {
-            var last_c = out.len() > 0 ? out[out.len() - 1] : "";
-            var is_unary = (c == "-" or c == "!") and (last_c == "(" or last_c == "[" or last_c == "," or last_c == "=" or last_c == "");
-            if (is_unary) {
-                out += c;
-            } else {
-                if (out.len() > 0 and out[out.len() - 1] != " ") {
-                    out += " ";
-                }
-                out += c + " ";
-            }
-            i += 1;
-            while (i < len and chars[i] == " ") { i += 1; }
-            continue;
-        }
-
-        // 8. Commas
-        if (c == ",") {
-            if (out.len() > 0 and out[out.len() - 1] == " ") {
-                out = out[0:out.len() - 1];
-            }
-            out += ", ";
-            i += 1;
-            while (i < len and chars[i] == " ") { i += 1; }
-            continue;
-        }
-
-        // 9. Opening Braces '{'
-        if (c == "{") {
-            var last_c = out.len() > 0 ? out[out.len() - 1] : "";
-            if (last_c != " " and last_c != "(" and last_c != "") {
-                out += " ";
-            }
-            out += "{";
-            i += 1;
-            continue;
-        }
-
-        // 10. Whitespace Collapse
-        if (c == " ") {
-            if (out.len() > 0 and out[out.len() - 1] != " ") {
-                out += " ";
-            }
-            i += 1;
-            continue;
-        }
-
-        out += c;
-        i += 1;
+fn ends_operand(token) {
+    if (token == nil) {
+        return false;
     }
-
-    return out;
+    if (token["kind"] == "string") {
+        return true;
+    }
+    if (token["kind"] == "word") {
+        return !KEYWORDS.has_key(token["text"]);
+    }
+    return CLOSERS.has_key(token["text"]) and token.get("role") != "block";
 }
 
-fn get_indent_string(level, config) {
-    var s = "";
-    if (config["use_tabs"]) {
-        for (var i = 0; i < level; i += 1) {
-            s += "\t";
+class Formatter < Object {
+    fn __init__(self, config, newline) {
+        self.newline = newline;
+        self.unit = config["use_tabs"] ? "\t" : " ".repeat(config["tab_width"]);
+        self.out = [];
+        self.frames = [self.frame("block", 0, 0)];
+        self.line_indent = 0;
+        self.previous = nil;
+        self.starts_statement = true;
+        self.in_class_header = false;
+        self.lambda_depth = nil;
+        self.decorator_depth = nil;
+    }
+
+    fn frame(self, role, opened_at, indent) {
+        return {"role": role, "opened_at": opened_at, "indent": indent, "ternaries": 0, "is_lambda": false};
+    }
+
+    fn top(self) {
+        return self.frames[self.frames.len() - 1];
+    }
+
+    fn brace_role(self) {
+        if (self.in_class_header or self.starts_statement) {
+            return "block";
         }
-    } else {
-        var count = level * config["tab_width"];
-        for (var i = 0; i < count; i += 1) {
-            s += " ";
+        var text = self.previous["text"];
+        var is_string = self.previous["kind"] == "string";
+        return !is_string and (text == ")" or text == "else" or text == "try") ? "block" : "dict";
+    }
+
+    fn classify(self, token) {
+        var text = token["text"];
+        var role = "";
+        if (token["kind"] != "symbol") {
+            return role;
+        }
+        if (text == "{") {
+            role = self.brace_role();
+        } else if (text == "}" and self.frames.len() > 1) {
+            role = self.top()["role"];
+        } else if (UNARY.has_key(text) and !ends_operand(self.previous)) {
+            role = "unary";
+        } else if (text == ":") {
+            if (self.top()["ternaries"] > 0) {
+                role = "ternary";
+            } else {
+                role = self.top()["role"] == "[" ? "slice" : "key";
+            }
+        }
+        return role;
+    }
+
+    fn needs_space(self, last, token) {
+        var text = token["text"];
+        var before = last["text"];
+        var role = token["role"];
+        var last_role = last["role"];
+        var is_symbol = token["kind"] == "symbol";
+        var after_symbol = last["kind"] == "symbol";
+
+        if (token["kind"] == "comment") {
+            return true;
+        }
+        if (after_symbol and before == "{" and is_symbol and text == "}") {
+            return false;
+        }
+        if (is_symbol and text == "}" or after_symbol and before == "{") {
+            if (role == "block" or last_role == "block") {
+                return true;
+            }
+            var top = self.top();
+            if (top["spaced"] == nil or after_symbol and before == "{") {
+                top["spaced"] = token["spaced"];
+            }
+            return top["spaced"];
+        }
+        if (is_symbol) {
+            if (text == ")" or text == "]" or text == "," or text == ";" or text == ".") {
+                return false;
+            }
+            if (role == "slice" or role == "key") {
+                return false;
+            }
+        }
+        if (after_symbol) {
+            if (before == "(" or before == "[" or before == "." or last_role == "unary" or last_role == "slice") {
+                return false;
+            }
+        }
+        if (is_symbol and (text == "(" or text == "[")) {
+            return !ends_operand(last) and !(after_symbol and before == "}");
+        }
+        return true;
+    }
+
+    fn line_level(self, token) {
+        var top = self.top();
+        if (token["kind"] == "symbol" and CLOSERS.has_key(token["text"]) and self.frames.len() > 1) {
+            return top["opened_at"];
+        }
+        if (top["role"] != "block" or self.starts_statement or token["role"] == "block") {
+            return top["indent"];
+        }
+        return top["indent"] + 1;
+    }
+
+    fn write_gap(self, token) {
+        var last = self.out.len() > 0 ? self.last : nil;
+        if (last != nil and token["lines"] == 0) {
+            if (self.needs_space(last, token)) {
+                self.out.push(" ");
+            }
+            return nil;
+        }
+        if (last != nil) {
+            self.out.push(self.newline.repeat(token["lines"] > 1 ? 2 : 1));
+        }
+        self.line_indent = self.line_level(token);
+        self.out.push(self.unit.repeat(self.line_indent));
+    }
+
+    fn open(self, token) {
+        var text = token["text"];
+        var role = text == "{" ? token["role"] : text;
+        var frame = self.frame(role, self.line_indent, self.line_indent + 1);
+        if (role == "block") {
+            frame["is_lambda"] = self.lambda_depth == self.frames.len();
+            self.lambda_depth = nil;
+            self.in_class_header = false;
+        }
+        self.frames.push(frame);
+        self.starts_statement = role == "block";
+    }
+
+    fn close(self) {
+        var closed = self.frames.len() > 1 ? self.frames.pop() : self.top();
+        self.starts_statement = closed["role"] == "block" and !closed["is_lambda"];
+    }
+
+    fn update(self, token) {
+        var text = token["text"];
+        if (token["kind"] == "symbol") {
+            if (text == "(" or text == "[" or text == "{") {
+                if (text == "(" and self.previous != nil and self.previous["text"] == "fn") {
+                    self.lambda_depth = self.frames.len();
+                }
+                self.open(token);
+                return nil;
+            }
+            if (CLOSERS.has_key(text)) {
+                self.close();
+                return nil;
+            }
+            var top = self.top();
+            if (text == "?") {
+                top["ternaries"] += 1;
+            } else if (token["role"] == "ternary") {
+                top["ternaries"] -= 1;
+            } else if (text == ";") {
+                top["ternaries"] = 0;
+                self.starts_statement = top["role"] == "block";
+                return nil;
+            }
+        } else if (text == "class") {
+            self.in_class_header = true;
+        }
+        self.starts_statement = false;
+    }
+
+    fn ends_decorator(self, token) {
+        var text = token["text"];
+        return self.decorator_depth == self.frames.len() and token["lines"] > 0 and ends_operand(self.previous)
+            and text != "." and text != ";" and text != "(";
+    }
+
+    fn write(self, token) {
+        if (self.ends_decorator(token)) {
+            self.starts_statement = true;
+        }
+        if (self.starts_statement and token["kind"] != "comment") {
+            self.decorator_depth = token["text"] == "|>" ? self.frames.len() : nil;
+        }
+        token["role"] = self.classify(token);
+        self.write_gap(token);
+        self.out.push(token["text"]);
+        self.last = token;
+        if (token["kind"] != "comment") {
+            self.update(token);
+            self.previous = token;
         }
     }
-    return s;
+
+    fn finish(self) {
+        if (self.out.len() > 0) {
+            self.out.push(self.newline);
+        }
+        return self.out.join("");
+    }
 }
 
 fn load_config() {
     var fs = use("std:fs");
-    var config = {
-        "print_width": 80, 
-        "tab_width": 4, 
-        "use_tabs": false
-    };
+    var config = {"tab_width": 4, "use_tabs": false};
     if (fs.exists(".kyrofmt.json")) {
         try {
-            var json = use("lib:json");
-            var content = fs.read_file(".kyrofmt.json");
-            var parsed = json.loads(content);
-            if (parsed["print_width"] != nil) { config["print_width"] = parsed["print_width"]; }
-            if (parsed["tab_width"] != nil) { config["tab_width"] = parsed["tab_width"]; }
-            if (parsed["use_tabs"] != nil) { config["use_tabs"] = parsed["use_tabs"]; }
-        } catch (e) {}
+            var parsed = use("lib:json").loads(fs.read_file(".kyrofmt.json"));
+            for (var key in config.keys()) {
+                config[key] = parsed.get(key, config[key]);
+            }
+        } catch (e) {
+            echo "warning: ignoring .kyrofmt.json: ${e}";
+        }
     }
     return config;
 }
 
+fn token_texts(tokens) {
+    return tokens.map(fn(token) { return token["text"]; });
+}
+
 fn format_source(src, config = nil) {
-    if (config == nil) {
-        config = load_config();
+    var tokens = tokenize(src);
+    var formatter = Formatter(config == nil ? load_config() : config, src.contains("\r\n") ? "\r\n" : "\n");
+    for (var token in tokens) {
+        formatter.write(token);
     }
-    var newline = "\n";
-    var lines = src.split(newline);
-    var formatted = "";
-    var current_indent = 0;
-    var empty_lines = 0;
-
-    for (var i = 0; i < lines.len(); i += 1) {
-        var raw_line = lines[i];
-        var trimmed = trim(raw_line);
-
-        if (trimmed == "") {
-            empty_lines += 1;
-            if (empty_lines <= 1 and i < lines.len() - 1) {
-                formatted += newline;
-            }
-            continue;
-        }
-        empty_lines = 0;
-
-        var brace_counts = count_braces(trimmed);
-        var opens = brace_counts[0];
-        var closes = brace_counts[1];
-
-        // If line starts with closing brace '}', decrement indent for this line
-        var line_indent = current_indent;
-        if (trimmed[0:1] == "}") {
-            line_indent = current_indent - 1;
-            if (line_indent < 0) {
-                line_indent = 0;
-            }
-        }
-
-        var indent_str = get_indent_string(line_indent, config);
-        var processed_line = format_line(trimmed);
-        formatted += indent_str + processed_line + newline;
-
-        // Update block level for subsequent lines
-        current_indent = current_indent + opens - closes;
-        if (current_indent < 0) {
-            current_indent = 0;
-        }
+    var formatted = formatter.finish();
+    if (token_texts(tokenize(formatted)) != token_texts(tokens)) {
+        throw ValueError("Formatting would change the code, so the file was left as it is.");
     }
-
     return formatted;
 }
 
 fn format_file(filepath) {
     var fs = use("std:fs");
-    var io = use("std:io");
-    if (!fs.exists(filepath)) {
-        io.println("error: file '${filepath}' not found.");
-        return nil;
-    }
-    var config = load_config();
     var src = fs.read_file(filepath);
-    var formatted = format_source(src, config = config);
-    fs.write_file(filepath, formatted);
+    var formatted = format_source(src);
+    if (formatted != src) {
+        fs.write_file(filepath, formatted);
+    }
 }
