@@ -4,3 +4,10 @@
 */__pycache__
 test.kyro
 test.ky
+/tests
+node_modules
+*.vsix
+/editors/zed/target
+/editors/zed/extension.wasm
+
+/dist
