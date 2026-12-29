@@ -1,8 +1,8 @@
 {
   "name": "kyro",
   "displayName": "kyro",
-  "description": "syntax highlighting and validation for the kyro language",
-  "version": "0.1.0",
+  "description": "language support for kyro: highlighting, completion, errors, navigation and formatting",
+  "version": "0.4.0",
   "publisher": "externref",
   "repository": {
     "url": "https://github.com/externref/kyro",
@@ -10,7 +10,11 @@
   },
   "icon": "assets/icon.png",
   "engines": {
-    "vscode": "^1.60.0"
+    "vscode": "^1.82.0"
+  },
+  "main": "./extension.js",
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
   },
   "categories": [
     "Programming Languages"
@@ -34,6 +38,48 @@
         "scopeName": "source.kyro",
         "path": "./syntaxes/kyro.tmLanguage.json"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "kyro.formatFile",
+        "title": "Format File",
+        "category": "Kyro"
+      },
+      {
+        "command": "kyro.initProject",
+        "title": "Initialize Project",
+        "category": "Kyro"
+      },
+      {
+        "command": "kyro.restartServer",
+        "title": "Restart Language Server",
+        "category": "Kyro"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "kyro.formatFile",
+          "when": "editorLangId == kyro"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Kyro",
+      "properties": {
+        "kyro.server.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Path of the kyro program that runs the language server. If empty, the installed one is used."
+        },
+        "kyro.trace.server": {
+          "type": "string",
+          "enum": ["off", "messages", "verbose"],
+          "default": "off",
+          "description": "Logs the messages between the editor and the language server."
+        }
+      }
+    }
   }
 }

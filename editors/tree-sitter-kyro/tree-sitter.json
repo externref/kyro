@@ -1,0 +1,21 @@
+{
+  "grammars": [
+    {
+      "name": "kyro",
+      "camelcase": "Kyro",
+      "scope": "source.kyro",
+      "path": ".",
+      "file-types": ["kyro", "ky"],
+      "highlights": "../zed/languages/kyro/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Kyro grammar for tree-sitter",
+    "links": {
+      "repository": "https://github.com/externref/kyro"
+    }
+  },
+  "bindings": {}
+}

@@ -1,0 +1,6 @@
+.gitignore
+**/*.map
+**/*.ts
+**/*.md
+!LICENSE.md
+!node_modules/**/LICENSE*
