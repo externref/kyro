@@ -1,6 +1,17 @@
-"High-level date and time utilities for Kyro.";
+"This module contains high-level date and time manipulation utilities, extending the core `std:time` module with object-oriented representations.";
 
 fn date_to_epoch(year, month, day, hour, minute, second) {
+    """Converts the parts of a date and time to a Unix timestamp, without a time zone. Throws `ValueError` if a part is out of valid bounds.
+
+    * **Parameters:**
+        * `year` *(Number)*: The calendar year.
+        * `month` *(Number)*: Month (1-12).
+        * `day` *(Number)*: Day of month (1-31).
+        * `hour` *(Number)*: Hour (0-23).
+        * `minute` *(Number)*: Minute (0-59).
+        * `second` *(Number)*: Second (0-59).
+    * **Returns:** *(Number)* The seconds since 1970-01-01.
+    """;
     if (month < 1 or month > 12) {
         throw ValueError("Invalid month '${month}': must be between 1 and 12.");
     }
@@ -35,6 +46,12 @@ fn date_to_epoch(year, month, day, hour, minute, second) {
 }
 
 fn epoch_to_date(timestamp) {
+    """Converts a Unix timestamp to the parts of a date and time, without a time zone. Throws `ValueError` if the timestamp is negative.
+
+    * **Parameters:**
+        * `timestamp` *(Number)*: The seconds since 1970-01-01.
+    * **Returns:** *(Dict)* A dictionary with `year`, `month`, `day`, `hour`, `minute` and `second`.
+    """;
     if (timestamp < 0) {
         throw ValueError("Timestamp cannot be negative.");
     }
@@ -76,6 +93,15 @@ fn epoch_to_date(timestamp) {
 }
 
 class TimeDelta {
+    """Represents a duration, which can be added to a `DateTime`.
+
+    * **Parameters:**
+        * `days` *(Number, optional)*: The number of days.
+        * `hours` *(Number, optional)*: The number of hours.
+        * `minutes` *(Number, optional)*: The number of minutes.
+        * `seconds` *(Number, optional)*: The number of seconds.
+    """;
+
     fn __init__(self, days = 0, hours = 0, minutes = 0, seconds = 0) {
         self.days = days;
         self.hours = hours;
@@ -84,11 +110,26 @@ class TimeDelta {
     }
 
     fn total_seconds(self) {
+        """Returns the total duration converted into seconds.
+
+        * **Returns:** *(Number)* Total duration in seconds.
+        """;
         return self.days * 86400 + self.hours * 3600 + self.minutes * 60 + self.seconds;
     }
 }
 
 class DateTime {
+    """The primary class representing a calendar date and time. Throws `ValueError` if component values (month, day, hour, minute, second) are out of valid bounds.
+
+    * **Parameters:**
+        * `year` *(Number)*: The calendar year.
+        * `month` *(Number, optional)*: Month (1-12). Defaults to `1`.
+        * `day` *(Number, optional)*: Day of month (1-31). Defaults to `1`.
+        * `hour` *(Number, optional)*: Hour (0-23). Defaults to `0`.
+        * `minute` *(Number, optional)*: Minute (0-59). Defaults to `0`.
+        * `second` *(Number, optional)*: Second (0-59). Defaults to `0`.
+    """;
+
     fn __init__(self, year, month = 1, day = 1, hour = 0, minute = 0, second = 0) {
         if (month < 1 or month > 12) {
             throw ValueError("Invalid month '${month}': must be between 1 and 12.");
@@ -115,6 +156,10 @@ class DateTime {
     }
 
     fn is_leap_year(self) {
+        """Checks if the `DateTime` instance falls within a leap year.
+
+        * **Returns:** *(Bool)* `true` if a leap year, otherwise `false`.
+        """;
         var y = self.year;
         return (y % 4 == 0 and y % 100 != 0) or (y % 400 == 0);
     }
@@ -149,6 +194,10 @@ class DateTime {
 }
 
 fn now() {
+    """Returns a `DateTime` instance representing the current local date and time.
+
+    * **Returns:** *(DateTime)* A `DateTime` object initialized with the current system time.
+    """;
     var t = use("std:time");
     var n = t.now();
     return DateTime(
@@ -158,6 +207,12 @@ fn now() {
 }
 
 fn from_timestamp(ts) {
+    """Constructs a `DateTime` object from a numeric Unix timestamp. Throws a `ValueError` if the timestamp is negative.
+
+    * **Parameters:**
+        * `ts` *(Number)*: The numeric Unix epoch timestamp (seconds since 1970-01-01).
+    * **Returns:** *(DateTime)* A new `DateTime` instance.
+    """;
     var dt = epoch_to_date(ts);
     return DateTime(
         dt["year"], dt["month"], dt["day"],

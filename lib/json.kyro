@@ -1,302 +1,67 @@
-"Functions for handling JSON files.";
+"This module reads and writes JSON text and files.";
+
+var native = use("std:json");
 
 class JSONDecodeError < Exception {
+    """Thrown by `loads()` and `load()` for text that isn't valid JSON. It inherits from `Exception`.
+
+    * **Parameters:**
+        * `message` *(String)*: What is wrong with the text.
+    """;
+
     fn __init__(self, message) {
         super.__init__(message);
     }
 }
 
-class JSONParser {
-    fn __init__(self, json_str) {
-        self.chars = json_str.split("");
-        self.current = 0;
-        self.len = self.chars.len();
-    }
-
-    fn parse(self) {
-        self.skip_whitespace();
-        var val = self.parse_value();
-        self.skip_whitespace();
-        if (self.current < self.len) {
-            throw JSONDecodeError("Extra data after JSON payload at position ${self.current}.");
-        }
-        return val;
-    }
-
-    fn skip_whitespace(self) {
-        while (self.current < self.len) {
-            var c = self.chars[self.current];
-            if (c == " " or c == "\n" or c == "\t" or c == "\r" or c == "") {
-                self.current += 1;
-            } else {
-                return nil;
-            }
-        }
-    }
-
-    fn parse_value(self) {
-        self.skip_whitespace();
-        if (self.current >= self.len) {
-            throw JSONDecodeError("Unexpected end of JSON input.");
-        }
-        var c = self.chars[self.current];
-        if (c == "{") {
-            return self.parse_object();
-        }
-        if (c == "[") {
-            return self.parse_array();
-        }
-        if (c == "\"") {
-            return self.parse_string();
-        }
-        if (c == "t" or c == "f") {
-            return self.parse_boolean();
-        }
-        if (c == "n") {
-            return self.parse_null();
-        }
-        if (c == "-" or (c >= "0" and c <= "9")) {
-            return self.parse_number();
-        }
-        throw JSONDecodeError("Unexpected character '${c}' at position ${self.current}.");
-    }
-
-    fn parse_object(self) {
-        self.current += 1;
-        self.skip_whitespace();
-        var obj = {};
-        if (self.current < self.len and self.chars[self.current] == "}") {
-            self.current += 1;
-            return obj;
-        }
-        while (true) {
-            self.skip_whitespace();
-            if (self.current >= self.len or self.chars[self.current] != "\"") {
-                throw JSONDecodeError("Expected string key in JSON object at position ${self.current}.");
-            }
-            var key = self.parse_string();
-            self.skip_whitespace();
-            if (self.current >= self.len or self.chars[self.current] != ":") {
-                throw JSONDecodeError("Expected ':' after key in JSON object at position ${self.current}.");
-            }
-            self.current += 1;
-            var val = self.parse_value();
-            obj[key] = val;
-            self.skip_whitespace();
-            if (self.current >= self.len) {
-                throw JSONDecodeError("Unterminated JSON object.");
-            }
-            var next_c = self.chars[self.current];
-            if (next_c == "}") {
-                self.current += 1;
-                return obj;
-            }
-            if (next_c == ",") {
-                self.current += 1;
-            } else {
-                throw JSONDecodeError("Expected ',' or '}' in JSON object at position ${self.current}.");
-            }
-        }
-    }
-
-    fn parse_array(self) {
-        self.current += 1;
-        self.skip_whitespace();
-        var arr = [];
-        if (self.current < self.len and self.chars[self.current] == "]") {
-            self.current += 1;
-            return arr;
-        }
-        while (true) {
-            var val = self.parse_value();
-            arr.push(val);
-            self.skip_whitespace();
-            if (self.current >= self.len) {
-                throw JSONDecodeError("Unterminated JSON array.");
-            }
-            var next_c = self.chars[self.current];
-            if (next_c == "]") {
-                self.current += 1;
-                return arr;
-            }
-            if (next_c == ",") {
-                self.current += 1;
-            } else {
-                throw JSONDecodeError("Expected ',' or ']' in JSON array at position ${self.current}.");
-            }
-        }
-    }
-
-    fn parse_string(self) {
-        self.current += 1;
-        var s = "";
-        while (self.current < self.len) {
-            var c = self.chars[self.current];
-            if (c == "\"") {
-                self.current += 1;
-                return s;
-            }
-            if (c == "\\") {
-                self.current += 1;
-                if (self.current >= self.len) {
-                    throw JSONDecodeError("Unterminated escape sequence in JSON string.");
-                }
-                var next_c = self.chars[self.current];
-                if (next_c == "n") {
-                    s += "\n";
-                } else if (next_c == "t") {
-                    s += "\t";
-                } else if (next_c == "r") {
-                    s += "\r";
-                } else {
-                    s += next_c;
-                }
-            } else {
-                s += c;
-            }
-            self.current += 1;
-        }
-        throw JSONDecodeError("Unterminated string literal in JSON.");
-    }
-
-    fn parse_boolean(self) {
-        var c = self.chars[self.current];
-        if (c == "t") {
-            self.current += 4;
-            return true;
-        } else {
-            self.current += 5;
-            return false;
-        }
-    }
-
-    fn parse_null(self) {
-        self.current += 4;
-        return nil;
-    }
-
-    fn parse_number(self) {
-        var s_num = "";
-        var charset = "-0123456789.eE+";
-        var dict_charset = {};
-        for (var ch in charset.split("")) {
-            if (ch != "") {
-                dict_charset[ch] = true;
-            }
-        }
-        while (self.current < self.len) {
-            var c = self.chars[self.current];
-            if (dict_charset[c] != nil) {
-                s_num += c;
-                self.current += 1;
-            } else {
-                break;
-            }
-        }
-        var util = use("std:util");
-        return util.to_number(s_num);
-    }
-}
-
-fn get_type(val) {
-    if (val == nil) { return "nil"; }
-    if (is_instance(val, Bool)) { return "bool"; }
-    if (is_instance(val, Number)) { return "number"; }
-    if (is_instance(val, String)) { return "string"; }
-    if (is_instance(val, List)) { return "list"; }
-    if (is_instance(val, Dict)) { return "dict"; }
-    return "object";
-}
-
-fn make_indent(indent, depth) {
-    if (indent == nil) {
-        return "";
-    }
-    var spaces = "";
-    var count = indent * depth;
-    for (var i = 0; i < count; i += 1) {
-        spaces += " ";
-    }
-    return spaces;
-}
-
-fn dumps_indent(value, indent, depth) {
-    var t = get_type(value);
-    if (t == "nil") {
-        return "null";
-    }
-    if (t == "bool") {
-        return value ? "true" : "false";
-    }
-    if (t == "number") {
-        var util = use("std:util");
-        return util.to_string(value);
-    }
-    if (t == "string") {
-        return "\"" + value + "\"";
-    }
-    if (t == "list") {
-        if (value.len() == 0) {
-            return "[]";
-        }
-        var next_indent = make_indent(indent, depth + 1);
-        var curr_indent = make_indent(indent, depth);
-        var newline = indent != nil ? "\n" : "";
-        var s = "[" + newline;
-        for (var i = 0; i < value.len(); i += 1) {
-            s += next_indent + dumps_indent(value[i], indent, depth + 1);
-            if (i < value.len() - 1) {
-                s += ",";
-            }
-            s += newline;
-        }
-        s += curr_indent + "]";
-        return s;
-    }
-    if (t == "dict") {
-        var keys = value.keys();
-        if (keys.len() == 0) {
-            return "{}";
-        }
-        var next_indent = make_indent(indent, depth + 1);
-        var curr_indent = make_indent(indent, depth);
-        var newline = indent != nil ? "\n" : "";
-        var spacing = indent != nil ? " " : "";
-        var s = "{" + newline;
-        for (var i = 0; i < keys.len(); i += 1) {
-            var k = keys[i];
-            s += next_indent + "\"" + k + "\":" + spacing + dumps_indent(value[k], indent, depth + 1);
-            if (i < keys.len() - 1) {
-                s += ",";
-            }
-            s += newline;
-        }
-        s += curr_indent + "}";
-        return s;
-    }
-    return "{}";
-}
-
 fn loads(json_str) {
-    "Loads JSON from string.";
-    var parser = JSONParser(json_str);
-    return parser.parse();
+    """Converts JSON text to a Kyro value. Throws `JSONDecodeError` if the text isn't valid JSON.
+
+    * **Parameters:**
+        * `json_str` *(String)*: The JSON text.
+    * **Returns:** *(Any)* The value.
+    """;
+    try {
+        return native.parse(json_str);
+    } catch (e) {
+        if (is_instance(e, ValueError)) {
+            throw JSONDecodeError(e.message);
+        }
+        throw e;
+    }
 }
 
 fn dumps(value, indent = nil) {
-    "Creates a JSON string using a JSON compatible dictionary.";
-    return dumps_indent(value, indent, 0);
+    """Converts a value to JSON text. Throws `TypeError` for values that JSON doesn't have, such as class instances, and `ValueError` for infinite numbers or values nested more than 128 levels deep.
+
+    * **Parameters:**
+        * `value` *(Any)*: A dictionary, list, string, number, boolean, or `nil`.
+        * `indent` *(Number, optional)*: The spaces per level. By default, everything is on one line.
+    * **Returns:** *(String)* The JSON text.
+    """;
+    return native.stringify(value, indent);
 }
 
 fn load(filepath) {
-    "Loads JSON from a path.";
+    """Reads a JSON file and converts it like `loads()`. Throws `IOError` if the file can't be read.
+
+    * **Parameters:**
+        * `filepath` *(String)*: The file to read.
+    * **Returns:** *(Any)* The value.
+    """;
     var fs = use("std:fs");
     var content = fs.read_file(filepath);
     return loads(content);
 }
 
 fn dump(value, filepath, indent = nil) {
-    "Dumps JSON into a file at provided path.";
+    """Converts a value like `dumps()` and writes it to a file.
+
+    * **Parameters:**
+        * `value` *(Any)*: The value.
+        * `filepath` *(String)*: The file to write. It is replaced if it exists.
+        * `indent` *(Number, optional)*: The spaces per level. By default, everything is on one line.
+    """;
     var fs = use("std:fs");
     var s = dumps(value, indent);
     fs.write_file(filepath, s);
