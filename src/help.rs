@@ -1,7 +1,6 @@
 use crate::kyro::Kyro;
-use std::fmt::Write as _;
 
-const FORMATTER_SRC: &str = include_str!("formatter.kyro");
+pub const FORMATTER_SRC: &str = include_str!("formatter.kyro");
 const VERSION: &str = include_str!(".version");
 
 pub fn print_help() {
@@ -22,6 +21,10 @@ pub fn print_help() {
     );
     println!("  kyro \x1b[1mfmt\x1b[0m                 \x1b[90mformat code\x1b[0m");
     println!(
+        "  kyro \x1b[1mbuild <file.kyro>\x1b[0m   \x1b[90mbuild an executable from a script\x1b[0m"
+    );
+    println!("  kyro \x1b[1mlsp\x1b[0m                 \x1b[90mstart the language server\x1b[0m");
+    println!(
         "  kyro \x1b[1mhelp\x1b[0m | \x1b[1m--help\x1b[0m | \x1b[1m-h\x1b[0m  \x1b[90mshow this help menu\x1b[0m"
     );
     println!(
@@ -33,6 +36,12 @@ pub fn print_help() {
         "  \x1b[1minit\x1b[0m    creates a standard directory layout with a default 'main.kyro'"
     );
     println!("  \x1b[1mfmt\x1b[0m     formats the current directory's kyro source files.");
+    println!(
+        "  \x1b[1mbuild\x1b[0m   puts a script and its modules into one executable. '-o <output>' sets its name."
+    );
+    println!(
+        "  \x1b[1mlsp\x1b[0m     runs the language server, which editors start by themselves."
+    );
 }
 
 pub fn init_project() -> std::io::Result<()> {
@@ -57,57 +66,53 @@ pub fn format_code(specific_file: Option<&str>) -> std::io::Result<()> {
     let mut files = Vec::new();
 
     if let Some(file) = specific_file {
-        let path = std::path::Path::new(file);
-        if !path.exists() {
-            println!("\x1b[1;31merror\x1b[0m: file '{file}' not found.");
-            return Ok(());
-        }
         files.push(file.to_string());
     } else {
-        let entries = std::fs::read_dir(".")?;
-        for entry in entries {
-            let entry = entry?;
-            let path = entry.path();
-            if path.is_file() && path.extension().map_or(false, |ext| ext == "kyro") {
-                if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                    files.push(name.to_string());
-                }
+        for entry in std::fs::read_dir(".")? {
+            let path = entry?.path();
+            let is_kyro = path
+                .extension()
+                .is_some_and(|ext| ext == "kyro" || ext == "ky");
+            if path.is_file()
+                && is_kyro
+                && let Some(name) = path.file_name().and_then(|n| n.to_str())
+            {
+                files.push(name.to_string());
             }
         }
+        files.sort();
     }
 
     if files.is_empty() {
-        println!("\x1b[1;33mwarning\x1b[0m: no .kyro files found to format.");
+        println!("\x1b[1;33mwarning\x1b[0m: no .kyro or .ky files found to format.");
         return Ok(());
     }
 
-    let mut script = String::new();
-    script.push_str(FORMATTER_SRC);
-    script.push_str("\n\nvar io = use(\"std:io\");\n");
+    let mut kyro = Kyro::new();
+    let mut failed = !kyro.run("formatter.kyro", FORMATTER_SRC);
 
     for file in &files {
-        let _ = writeln!(script, "io.println(\"formatting {file}...\");");
-        let _ = writeln!(script, "format_file(\"{file}\");");
+        println!("formatting {file}...");
+        let source = match std::fs::read_to_string(file) {
+            Ok(source) => source,
+            Err(error) => {
+                eprintln!("\x1b[1;31merror\x1b[0m: could not read '{file}': {error}");
+                failed = true;
+                continue;
+            }
+        };
+        let path = file
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace("${", "$\" + \"{");
+        let formatted = Kyro::parse(file, &source).is_some()
+            && kyro.run("formatter.kyro", &format!("format_file(\"{path}\");"));
+        failed |= !formatted;
     }
 
-    let temp_file = ".kyro_tmp_fmt.kyro";
-    std::fs::write(temp_file, &script)?;
-
-    let mut kyro = Kyro::new();
-    let result = kyro.run_file(temp_file);
-    let _ = std::fs::remove_file(temp_file);
-
-    match result {
-        Ok(_) => {
-            println!("\x1b[1;32msuccess\x1b[0m: all source files formatted successfully.");
-        }
-        Err(e) => {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::Other,
-                format!("formatter execution failed: {e}"),
-            ));
-        }
+    if failed {
+        std::process::exit(70);
     }
-
+    println!("\x1b[1;32msuccess\x1b[0m: all source files formatted successfully.");
     Ok(())
 }
