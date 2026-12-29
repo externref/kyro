@@ -1,0 +1,92 @@
+# Builds Kyro for each system. Pushing a tag such as v2.0.0 also publishes the builds as a release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows-x64, system: windows-latest }
+          # the binary needs the glibc of this system or a newer one, so it is an old one
+          - { name: linux-x64, system: ubuntu-22.04 }
+          - { name: linux-arm64, system: ubuntu-22.04-arm }
+          - { name: macos-x64, system: macos-15-intel }
+          - { name: macos-arm64, system: macos-15 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag is the version
+        if: github.ref_type == 'tag'
+        run: |
+          version="v$(tr -d '[:space:]' < src/.version)"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but src/.version says $version."
+            exit 1
+          fi
+
+      - name: Install the libraries for windows and sounds
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libwayland-dev libxkbcommon-dev
+
+      - name: Build
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo build --release --locked
+
+      - name: Package
+        run: sh scripts/package.sh ${{ matrix.name }}
+
+      - name: Test the installer
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -ExecutionPolicy Bypass -File install.ps1 -Archive dist/kyro-${{ matrix.name }}.zip -Directory installed -NoPath
+          else
+            sh install.sh --archive dist/kyro-${{ matrix.name }}.tar.gz --directory installed --no-path
+          fi
+          echo 'echo use("lib:math").sqrt(16); echo use("std:canvas").create(2, 1).width;' > test.kyro
+          KYRO_HOME=installed installed/kyro test.kyro | tee output.txt
+          [ "$(tr -d '\r' < output.txt | tr '\n' ' ')" = "4 2 " ]
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kyro-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum kyro-* > SHA256SUMS && cat SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/* install.sh install.ps1 --verify-tag --generate-notes

@@ -16,19 +16,33 @@
 </p>
 
 
-Kyro is a lightweight language built in Rust, inspired by the [Lox language from Crafting Interpreters](https://craftinginterpreters.com/the-lox-language.html). It features a tree-walk interpreter architecture with modern enhancements such as a static resolution pass, compiled string interpolation, and a namespace-isolated standard library.
+Kyro is a lightweight language built in Rust, inspired by the [Lox language from Crafting Interpreters](https://craftinginterpreters.com/the-lox-language.html). It compiles scripts to bytecode and runs them on a stack-based virtual machine, with static variable resolution, compiled string interpolation, and a namespace-isolated standard library.
 
 The language is designed for simplicity and extensibility, supporting object-oriented programming (OOP), structured exception handling, and first-class collection types like lists and dictionaries
 
 Documentation & Reference: **[kyro.externref.dev](https://externref.github.io/kyro)**
 
+### Install
+
+Linux and macOS:
+
+```sh
+curl -fsSL https://github.com/externref/kyro/releases/latest/download/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://github.com/externref/kyro/releases/latest/download/install.ps1 | iex
+```
+
 ### Hello, world!
 ```kyro
-var io: io = use("std:io");
+var io = use("std:io");
 
 fn main(){
   io.println("hello, world!");
 }
 
-main()
+main();
 ```
