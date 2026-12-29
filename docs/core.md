@@ -11,7 +11,15 @@ The core global functions, reflection utilities, and built-in literal types avai
 
 ## Built-in Types & The Base `Object` Class
 
-Every value and built-in type in `kyro` inherits from a root base class named **`Object`**. Each built-in literal type has a corresponding global class object in the namespace (such as `Object`, `List`, `Dict`, `String`, `Number`, `Bool`, `Nil`, `Callable`, and `Class`) which can be used for runtime type-checking and reflections using `is_instance()`.
+Every value and built-in type in `kyro` inherits from a root base class named **`Object`**.
+
+* **`Object`**: The base class of every value and built-in type.
+* **`Bool`**: The type of `true` and `false`.
+* **`Nil`**: The type of `nil`.
+* **`Callable`**: The type of functions, methods and everything else that can be called, apart from classes.
+* **`Class`**: The type of classes.
+
+Each built-in literal type has a corresponding global class object in the namespace (such as `Object`, `List`, `Dict`, `String`, `Number`, `Bool`, `Nil`, `Callable`, `Class`, and `Task`) which can be used for runtime type-checking and reflections using `is_instance()`.
 
 ```
                   Object
@@ -39,23 +47,23 @@ list[1] = 100.0;
 
 #### Bound Methods
 * **`.len()`**: Returns the number of elements in the list.
-* **`.push(val)`**: Appends a value to the end of the list.
+* **`.push(value)`**: Appends a value to the end of the list.
 * **`.pop()`**: Removes and returns the last element of the list.
 * **`.clear()`**: Removes all elements from the list.
 * **`.remove(index)`**: Removes and returns the item at the specified index.
 * **`.join(separator)`**: Joins list elements into a single string using a separator.
-* **`.map(fn)`**: Transforms each element using a callback function/lambda and returns a new list.
-* **`.filter(fn)`**: Returns a new list containing elements that satisfy a predicate function.
+* **`.map(func)`**: Transforms each element using a callback function/lambda and returns a new list.
+* **`.filter(func)`**: Returns a new list containing elements that satisfy a predicate function.
 * **`.contains(value)`**: Returns `true` if the list contains the given item.
 * **`.index_of(value)`**: Returns the index of the first occurrence of the item, or `-1`.
 * **`.insert(index, value)`**: Inserts an element at a specific index.
 * **`.slice(start, end)`**: Returns a sub-list slice from `start` up to `end`.
 * **`.reverse()`**: Reverses the list elements in place.
-* **`.sort()`**: Sorts the list elements in place.
+* **`.sort()`**: Sorts the list elements in place. Numbers are ordered by value and strings alphabetically. In a mixed list, numbers come first and nested lists last. A list of instances is sorted with their `__lt__` method.
 
 ### Dictionaries (`{...}`)
-Dictionaries are mutable key-value maps.
-* **Internal Representation:** `Value::Dict` variant wrapping an `Rc<RefCell<HashMap<String, Value>>>`.
+Dictionaries are mutable key-value maps, which keep their entries in the order they were added.
+* **Internal Representation:** `Value::Dict` variant wrapping an `Rc<RefCell<IndexMap<String, Value>>>`.
 * **Namespace Class:** `Dict < Object`
 
 #### Syntax & Manipulation
@@ -75,11 +83,11 @@ dict["new_key"] = "new_val";
 * **`.keys()`**: Returns a list of all keys in the dictionary.
 * **`.values()`**: Returns a list of all values in the dictionary.
 * **`.clear()`**: Removes all entries from the dictionary.
-* **`.remove(key)`**: Removes the specified key and returns its associated value.
+* **`.remove(key)`**: Removes the specified key and returns its associated value. The other entries keep their order.
 * **`.get(key, default)`**: Safely retrieves value for `key`, or returns `default` (or `nil`) if not found.
 * **`.has_key(key)`**: Returns `true` if the dictionary contains the given key.
 * **`.entries()`**: Returns a list of `[key, value]` pairs.
-* **`.merge(other_dict)`**: Merges another dictionary into the current dictionary.
+* **`.merge(other)`**: Merges another dictionary into the current dictionary, and returns `nil`.
 
 ### Strings
 Strings represent UTF-8 encoded text sequences.
@@ -102,10 +110,10 @@ var sub = greeting[0:5]; // "Hello"
 * **`.contains(substring)`**: Returns `true` if the string contains the given substring.
 * **`.to_lower()`**: Converts string characters to lowercase.
 * **`.to_upper()`**: Converts string characters to uppercase.
-* **`.replace(old, new)`**: Replaces occurrences of `old` substring with `new`.
+* **`.replace(old, new_str)`**: Replaces all occurrences of the substring `old` with `new_str`.
 * **`.starts_with(prefix)`**: Returns `true` if the string starts with `prefix`.
 * **`.ends_with(suffix)`**: Returns `true` if the string ends with `suffix`.
-* **`.index_of(substring)`**: Returns the starting index of a substring, or `-1`.
+* **`.index_of(substring)`**: Returns the starting character index of a substring, or `-1`.
 * **`.repeat(count)`**: Repeats the string `count` times.
 * **`.to_number()`**: Parses and converts string into a numeric value.
 
@@ -126,6 +134,14 @@ Numbers represent double-precision floating point numeric values in kyro.
 * **`.to_hex()`**: Formats an integer number as a hexadecimal string.
 * **`.to_binary()`**: Formats an integer number as a binary string.
 
+### Tasks
+Tasks are calls of async functions, and other work that runs in the background. See [Async Functions & Tasks](syntax.md#async-functions-tasks).
+* **Namespace Class:** `Task < Object`
+
+#### Bound Methods
+* **`.cancel()`**: Stops the task, so that awaiting it throws `CancelledError`. Returns `false` if there was nothing to cancel, for example because it was already done.
+* **`.is_done()`**: Returns `true` if the task has finished, failed or been cancelled.
+
 ---
 
 ## Built-in Exception Classes
@@ -137,6 +153,11 @@ Object -> Exception -> ValueError
                     -> AttributeError
                     -> TypeError
                     -> IndexError
+                    -> TimeoutError
+                    -> CancelledError
+                    -> IOError
+                    -> NetworkError
+                    -> DatabaseError
 ```
 
 ### Exception
@@ -159,11 +180,26 @@ Thrown when an attribute reference fails on an object or class instance.
 ### IndexError (inherits from `Exception`)
 Thrown when a subscript index is out of bounds.
 
+### TimeoutError (inherits from `Exception`)
+Thrown when a task takes longer than the limit given to `timeout()` in [`std:task`](std/task.md#timeout), or an HTTP request takes too long.
+
+### CancelledError (inherits from `Exception`)
+Thrown when awaiting a task that was cancelled.
+
+### IOError (inherits from `Exception`)
+Thrown when a file or folder can't be read or changed, such as when it doesn't exist, or when a program can't be started.
+
+### NetworkError (inherits from `Exception`)
+Thrown by [`std:net`](std/net.md) and [`lib:http`](lib/http.md) when a connection can't be made, breaks, or was closed.
+
+### DatabaseError (inherits from `Exception`)
+Thrown by [`std:sqlite`](std/sqlite.md) when a statement fails, such as when a value has to be unique but isn't.
+
 ---
 
 ## String Representation (`__str__`) Protocol
 
-Whenever a class instance is printed using `echo`, `print()`, or converted via `use("std:util").to_string()`, the interpreter checks if the instance defines a `__str__()` magic method. If present, it executes `__str__()` and uses the returned string representation.
+Whenever a class instance is printed using `echo` or `print()`, interpolated into a string with `${...}`, or converted via `use("std:util").to_string()`, the interpreter checks if the instance defines a `__str__()` magic method. If present, it executes `__str__()` and uses the returned string representation.
 
 ```kyro
 class CustomItem {
@@ -205,7 +241,7 @@ echo dir(list); // ["clear", "contains", "filter", "index_of", "insert", "join",
 ```
 
 ### `is_instance(item, class)`
-Checks whether the provided item is an instance of the specified class (or inherits from it). Supports both custom class structures and native built-in types (`Object`, `String`, `Number`, `List`, `Dict`, `Bool`, `Nil`, `Callable`, `Class`).
+Checks whether the provided item is an instance of the specified class (or inherits from it). Supports both custom class structures and native built-in types (`Object`, `String`, `Number`, `List`, `Dict`, `Bool`, `Nil`, `Callable`, `Class`, `Task`).
 * **Backend Implementation:** `IsInstanceFn` Rust struct in `stdlib/mod.rs`.
 
 **Usage:**
@@ -261,9 +297,12 @@ var r3 = range(5, 0, step = -1);
 echo r3; // [5, 4, 3, 2, 1]
 ```
 
-### `use(module_name)`
+### `use(module)`
 Loads a standard library or external module. All modules in kyro are namespace-isolated and must be explicitly imported. Calling `use` returns a module instance containing its native functions and values.
-If used ona folder, the `main.kyro` or `main.ky` file is included instead.
+If used on a folder, the `main.kyro` or `main.ky` file is included instead.
+
+Paths such as `use("./helpers")` are relative to the script that calls `use`, or else to the current directory. The extension is optional. Each file runs only once, however often it is imported, and modules can't import each other in a circle.
+
 **Usage:**
 ```kyro
 var util = use("std:util");
@@ -278,6 +317,14 @@ A pre-loaded global variable storing the current module's name. For the primary 
 if (__name__ == "__main__") {
     echo "Running as main script";
 }
+```
+
+### `__version__`
+A pre-loaded global variable storing the version of Kyro as a string.
+
+**Usage:**
+```kyro
+echo __version__;
 ```
 
 ### `instance.__class__`
@@ -295,3 +342,31 @@ Accessing `__name__` on any callable object (such as a class or function) return
 ```kyro
 echo my_function.__name__; // "my_function"
 ```
+
+---
+
+## Memory Management
+
+Memory is managed automatically. A value is freed as soon as nothing refers to it, and a variable stops referring to its value when its block or function ends. A variable captured by a closure lasts as long as the closure does. Top-level variables last until the script ends.
+
+Values that refer to each other in a circle, such as a parent and child object, are freed by a garbage collector. It runs from time to time as a script creates lists, dicts, objects and closures, so these values may stay in memory for a while after their last use.
+
+```kyro
+class Node < Object {
+    fn __init__(self, parent = nil) { self.parent = parent; self.children = []; }
+}
+
+fn build() {
+    var parent = Node();
+    parent.children.push(Node(parent)); // The parent and child refer to each other
+}
+
+build(); // Both are freed later by the garbage collector
+```
+
+To free the value of a top-level variable early, assign `nil` to it.
+
+**Limits:**
+
+* The collector pauses the script while it runs. The pause grows with the number of live values, and can reach about half a second with a million of them.
+* Tasks that wait for each other and can never finish are not freed until the script ends.

@@ -80,8 +80,36 @@ var result = 5 |> fn(x) { return x + 10; } |> fn(x) { return x * 2; };
 echo result; // 30
 ```
 
+### Async Functions & Tasks
+
+Calling an `async fn` returns a `Task` instead of running the function right away. `await` waits for a task and gives its result, and other tasks run in the meantime:
+
+```kyro
+var task = use("std:task");
+
+async fn fetch(name, ms) {
+    await task.sleep(ms);
+    return "${name} done";
+}
+
+// Both run at the same time, so this takes 200 ms.
+var first = fetch("first", 200);
+var second = fetch("second", 100);
+echo await first;
+echo await second;
+```
+
+* A task starts at the next `await`, or when the script ends. Only one task runs at a time, and it is never interrupted between two `await`s.
+* `await` can be used in async functions and at the top level of a script or module. Methods and anonymous functions can be async too: `async fn(x) { ... }`. `__init__` and properties can't.
+* `await` binds tighter than operators, so `await a + await b` adds the results.
+* An error in a task is thrown where the task is awaited. If nothing awaits the task, the error is printed and the script exits with code 70 when it is done.
+* A script waits for its remaining tasks before it exits.
+* A task can be awaited many times, and has the methods `is_done()` and `cancel()`. Cancelling stops it at its current `await`, along with any task that only it was waiting for. Awaiting a cancelled task throws `CancelledError`.
+
+See [`std:task`](std/task.md) for waiting for several tasks, time limits, files, and programs, and [`lib:http`](lib/http.md) for web requests and apps.
+
 ### Classes & Multiple Inheritance
-Classes are declared with the `class` keyword and can inherit from one or multiple parent classes using `< Parent1, Parent2` (defaulting to `Object` if omitted). Instances can dynamically attach fields at runtime, be made callable using `__call__`, or overload standard operators using magic methods (`__add__`, `__getattribute__`, `__getitem__`, etc.).
+Classes are declared with the `class` keyword and can inherit from one or multiple parent classes using `< Parent1, Parent2` (defaulting to `Object` if omitted). A parent can come from a module, such as `class User < http.Model`. Instances can dynamically attach fields at runtime, be made callable using `__call__`, or overload standard operators using magic methods (`__add__`, `__getattribute__`, `__getitem__`, etc.).
 
 ```kyro
 class Flyer {
@@ -185,8 +213,29 @@ WHERE status = 'active';
 echo query;
 ```
 
+### Documentation Strings
+
+A string at the start of a function, method, property, class or file describes it. [Editors](editors.md) show the text, and scripts can read that of a function or class with `__doc__`. Texts can use Markdown, and the parameters listed as below appear next to the arguments while typing:
+
+```kyro
+fn greet(name, greeting = "Hello") {
+    """Creates a greeting.
+
+    * **Parameters:**
+        * `name` *(String)*: Who to greet.
+        * `greeting` *(String, optional)*: The first word.
+    * **Returns:** *(String)* The greeting.
+    """;
+    return "${greeting}, ${name}!";
+}
+
+echo greet.__doc__.split("\n")[0]; // Creates a greeting.
+```
+
+The spaces that indent all lines are removed. A string with `${...}` is a value and not documentation, but triple quotes keep it as text.
+
 ### Exception Handling
-Exceptions are handled with `try`/`catch` blocks, and can be thrown with instantiated exception objects (`ValueError`, `TypeError`, `AttributeError`, `IndexError`) or strings:
+Exceptions are handled with `try`/`catch` blocks, and can be thrown with instantiated exception objects (`ValueError`, `TypeError`, `AttributeError`, `IndexError`, `TimeoutError`, `CancelledError`, `IOError`, `NetworkError`, `DatabaseError`) or strings:
 
 ```kyro
 try {
@@ -215,7 +264,7 @@ pub enum TokenType {
     And, Class, Else, False, Fn, Property, For, If, Nil, Or,
     Echo, Return, Super, This, True, Var, While,
     Try, Catch, Throw, 
-    Break, Continue,
+    Break, Continue, Async, Await,
     In,
     Ampersand, Pipe, PipeGreater, Caret, Tilde, LessLess, GreaterGreater,
     Arrow,
