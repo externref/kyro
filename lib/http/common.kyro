@@ -1,0 +1,103 @@
+"URLs, headers and content shared by the client and the server.";
+
+var net = use("std:net");
+var codec = use("std:json");
+
+fn to_dict(pairs) {
+    "Creates a dictionary from pairs. The last value of a repeated name is used.";
+    var result = {};
+    for (var pair in pairs) {
+        result[pair[0]] = pair[1];
+    }
+    return result;
+}
+
+class Url {
+    """Splits a URL into `href`, `scheme`, `username`, `password`, `host`, `port`, `path`, `query`, `params` and `fragment`. Every function of this module that needs a URL accepts it. Throws `ValueError` if the URL isn't valid.
+
+    * **Parameters:**
+        * `url` *(String | Url)*: The URL. It can be relative if there is a `base`.
+        * `base` *(String | Url, optional)*: The URL that a relative one starts from.
+        * `params` *(Dict, optional)*: Values to add to the query.
+    """;
+
+    fn __init__(self, url, base = nil, params = nil) {
+        var parts = net.parse_url("${url}", base == nil ? nil : "${base}", params);
+        self.href = parts["href"];
+        self.scheme = parts["scheme"];
+        self.username = parts["username"];
+        self.password = parts["password"];
+        self.host = parts["host"];
+        self.port = parts["port"];
+        self.path = parts["path"];
+        self.query = parts["query"];
+        self.params = to_dict(parts["params"]);
+        self.fragment = parts["fragment"];
+    }
+
+    fn join(self, url) {
+        "Follows a relative link and returns a new `Url`.";
+        return Url(url, self);
+    }
+
+    fn with_params(self, params) {
+        "Adds values to the query and returns a new `Url`.";
+        return Url(self, nil, params);
+    }
+
+    fn __str__(self) {
+        return self.href;
+    }
+}
+
+class Headers {
+    """The headers of a request or response. `headers["Content-Type"]` gives a value, or `nil` if there is none. Upper and lower case make no difference.""";
+
+    fn __init__(self, pairs = []) {
+        self.pairs = pairs;
+    }
+
+    fn get_all(self, name) {
+        "Returns a list of all values, for headers such as `Set-Cookie` that can appear several times.";
+        var wanted = name.to_lower();
+        return [pair[1] for var pair in self.pairs if (pair[0].to_lower() == wanted)];
+    }
+
+    fn get(self, name, default = nil) {
+        "Returns a value, or `default` if there is none. Repeated headers are joined with commas.";
+        var values = self.get_all(name);
+        return values.len() == 0 ? default : values.join(", ");
+    }
+
+    fn has(self, name) {
+        "Returns `true` if the header exists.";
+        return self.get_all(name).len() > 0;
+    }
+
+    fn __getitem__(self, name) {
+        return self.get(name);
+    }
+
+    fn __str__(self) {
+        return self.pairs.map(fn(pair) { return pair[0] + ": " + pair[1]; }).join("\n");
+    }
+}
+
+class Message {
+    "Reads the content of requests and responses.";
+
+    fn text(self) {
+        "Returns the content as text.";
+        return self.body.text();
+    }
+
+    fn bytes(self) {
+        "Returns the content as a list of bytes.";
+        return self.body.bytes();
+    }
+
+    fn json(self) {
+        "Converts the content from JSON. Throws `ValueError` if it isn't valid.";
+        return codec.parse(self.body.text());
+    }
+}

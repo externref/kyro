@@ -1,0 +1,106 @@
+"One WebSocket connection.";
+
+var codec = use("std:json");
+
+class WebSocket {
+    "A connection that sends and receives messages in both directions. `connect()` and servers create it, so scripts don't have to.";
+
+    fn __init__(self, native, path = nil, headers = nil) {
+        self.native = nil;
+        self.path = path;
+        self.headers = headers;
+        self.protocol = nil;
+        self.is_open = false;
+        self.state = {};
+        if (native != nil) {
+            self._connect(native);
+        }
+    }
+
+    fn _connect(self, native) {
+        "Starts using a connection that was accepted.";
+        self.native = native;
+        self.protocol = native.protocol;
+        self.is_open = true;
+    }
+
+    fn _check(self) {
+        "Throws `NetworkError` if there is no connection yet.";
+        if (self.native == nil) {
+            throw NetworkError("The WebSocket is not connected yet.");
+        }
+    }
+
+    async fn send(self, data) {
+        "Sends text, or a binary message for a list of bytes. Returns a task.";
+        self._check();
+        try {
+            await self.native.send(data);
+        } catch (e) {
+            if (is_instance(e, NetworkError)) {
+                self.is_open = false;
+            }
+            throw e;
+        }
+    }
+
+    fn send_json(self, value) {
+        "Sends a value as JSON. Returns a task.";
+        return self.send(codec.stringify(value));
+    }
+
+    async fn receive(self) {
+        "Waits for a message. The task gives a string, a list of bytes, or `nil` if the connection was closed.";
+        self._check();
+        var message = nil;
+        try {
+            message = await self.native.receive();
+        } catch (e) {
+            if (is_instance(e, NetworkError)) {
+                self.is_open = false;
+            }
+            throw e;
+        }
+        if (message == nil) {
+            self.is_open = false;
+        }
+        return message;
+    }
+
+    async fn receive_json(self) {
+        "Waits for a message and converts it from JSON. The task gives `nil` if the connection was closed.";
+        var message = await self.receive();
+        return message == nil ? nil : codec.parse(message);
+    }
+
+    async fn each(self, handler) {
+        "Calls a function with every message until the connection is closed. Returns a task.";
+        var message = await self.receive();
+        while (message != nil) {
+            var result = handler(message);
+            if (is_instance(result, Task)) {
+                await result;
+            }
+            message = await self.receive();
+        }
+    }
+
+    async fn close(self, code = 1000, reason = "") {
+        "Closes the connection. Your own codes start at 3000. Returns a task.";
+        self._check();
+        self.is_open = false;
+        await self.native.close(code, reason);
+    }
+
+    property close_code(self) {
+        "The code the other side sent when it closed the connection, or `nil`.";
+        var info = self.native == nil ? nil : self.native.close_info();
+        return info == nil ? nil : info[0];
+    }
+
+    property close_reason(self) {
+        "The reason the other side sent when it closed the connection, or `nil`.";
+        var info = self.native == nil ? nil : self.native.close_info();
+        return info == nil ? nil : info[1];
+    }
+}

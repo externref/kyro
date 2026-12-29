@@ -1,0 +1,124 @@
+"This module sends and receives messages over WebSockets, as a client or a server.";
+
+var codec = use("std:json");
+var net = use("std:net");
+var task = use("std:task");
+var socket = use("./socket");
+
+var WebSocket = socket.WebSocket;
+
+async fn connect(url, headers = {}, protocols = []) {
+    """Connects to a server.
+
+    * **Parameters:**
+        * `url` *(String)*: The URL. It starts with `ws://`, or `wss://` for an encrypted connection.
+        * `headers` *(Dict, optional)*: Headers to send with the request.
+        * `protocols` *(List, optional)*: The protocols to offer. The server picks one of them.
+    * **Returns:** *(Task)* Gives a `WebSocket`.
+    """;
+    var all_headers = {};
+    all_headers.merge(headers);
+    if (protocols.len() > 0) {
+        all_headers["sec-websocket-protocol"] = protocols.join(", ");
+    }
+    return WebSocket(await net.websocket("${url}", all_headers), "${url}");
+}
+
+class Room {
+    "A group of WebSockets that get the same messages.";
+
+    fn __init__(self) {
+        self.sockets = [];
+    }
+
+    property size(self) {
+        "The number of sockets.";
+        return self.sockets.len();
+    }
+
+    fn join(self, socket) {
+        "Adds a socket.";
+        if (!self.sockets.contains(socket)) {
+            self.sockets.push(socket);
+        }
+    }
+
+    fn leave(self, socket) {
+        "Removes a socket.";
+        self.sockets = [other for var other in self.sockets if (other != socket)];
+    }
+
+    async fn broadcast(self, data, except = nil) {
+        "Sends a message to all sockets, apart from `except`. Sockets that are closed leave the room. Returns a task.";
+        var targets = [socket for var socket in self.sockets if (socket != except)];
+        await task.all(targets.map(fn(socket) { return self._deliver(socket, data); }));
+    }
+
+    fn broadcast_json(self, value, except = nil) {
+        "Sends a value as JSON to all sockets, apart from `except`. Returns a task.";
+        return self.broadcast(codec.stringify(value), except);
+    }
+
+    async fn _deliver(self, socket, data) {
+        "Sends a message to one socket, which leaves the room if it is closed.";
+        try {
+            await socket.send(data);
+        } catch (e) {
+            if (!is_instance(e, NetworkError)) {
+                throw e;
+            }
+            self.leave(socket);
+        }
+    }
+}
+
+class Server {
+    """Accepts WebSockets and passes them to your functions.
+
+    * **Parameters:**
+        * `max_message` *(Number, optional)*: The largest message in bytes, 10 MB by default.
+    """;
+
+    fn __init__(self, max_message = 10485760) {
+        self.app = use("lib:http").App(docs = nil, max_body = max_message);
+    }
+
+    property host(self) {
+        "The address of the running server.";
+        return self.app.host;
+    }
+
+    property port(self) {
+        "The port of the running server.";
+        return self.app.port;
+    }
+
+    fn route(self, path = "/", dependencies = [], protocols = []) {
+        """Connects a function to a path. It returns a function that takes the handler, so use it with a pipeline. A connection is closed when its function ends.
+
+        * **Parameters:**
+            * `path` *(String, optional)*: The path. `{name}` matches one part.
+            * `dependencies` *(List, optional)*: Functions to run first, each as `Depends(function)` of `lib:http`.
+            * `protocols` *(List, optional)*: The protocols the server accepts.
+        * **Returns:** *(Callable)* A function that adds a handler and returns it.
+        """;
+        return self.app.websocket(path, dependencies, protocols);
+    }
+
+    async fn start(self, port = 0, host = "127.0.0.1") {
+        """Starts the server. The script then keeps running until the server is stopped.
+
+        * **Parameters:**
+            * `port` *(Number, optional)*: The port. `0` picks a free one, which is then in the `port` property.
+            * `host` *(String, optional)*: The address to listen on. The default is only reachable from this computer; use `"0.0.0.0"` to accept connections from the network.
+        * **Returns:** *(Task)* Gives the server itself once it is ready.
+        """;
+        await self.app.start(port, host);
+        return self;
+    }
+
+    fn stop(self) {
+        "Closes all connections and stops the server. Returns a task.";
+        return self.app.stop();
+    }
+}
