@@ -1,22 +1,14 @@
 name = "Kyro"
-grammar = "javascript"
+grammar = "kyro"
 path_suffixes = ["kyro", "ky"]
 line_comments = ["// "]
+tab_size = 4
+autoclose_before = ";:.,=}])>"
 
 brackets = [
     { start = "{", end = "}", close = true, newline = true },
     { start = "[", end = "]", close = true, newline = true },
     { start = "(", end = ")", close = true, newline = true },
-    { start = "\"", end = "\"", close = true, newline = false },
-    { start = "'", end = "'", close = true, newline = false }
-]
-
-autopairs = [
-    { start = "{", end = "}" },
-    { start = "[", end = "]" },
-    { start = "(", end = ")" },
-    { start = "\"", end = "\"" },
-    { start = "'", end = "'" },
-    { start = "\"\"\"", end = "\"\"\"" },
-    { start = "${", end = "}" }
+    { start = "\"\"\"", end = "\"\"\"", close = true, newline = true, not_in = ["string", "comment"] },
+    { start = "\"", end = "\"", close = true, newline = false, not_in = ["string", "comment"] },
 ]

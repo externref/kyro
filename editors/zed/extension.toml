@@ -1,13 +1,18 @@
 id = "kyro"
 name = "Kyro"
-version = "0.1.0"
+version = "0.3.0"
 schema_version = 1
 authors = ["externref"]
 description = "Kyro language support for Zed"
 repository = "https://github.com/externref/kyro"
 
-languages = ["kyro"]
+languages = ["languages/kyro"]
 
-[grammars.javascript]
-repository = "https://github.com/tree-sitter/tree-sitter-javascript"
-rev = "master"
+[language_servers.kyro]
+name = "Kyro"
+languages = ["Kyro"]
+
+[grammars.kyro]
+repository = "https://github.com/externref/kyro"
+rev = "main"
+path = "editors/tree-sitter-kyro"
