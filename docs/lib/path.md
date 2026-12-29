@@ -2,9 +2,9 @@
 title: path
 ---
 
-The `lib:path` library module provides object-oriented path manipulation and file system utilities, inspired by Python's `pathlib`.
+This module contains a class for working with file system paths, inspired by Python's `pathlib`.
 
-To use this module, load it using the `lib` prefix:
+**Include using**
 
 ```kyro
 var path = use("lib:path");
@@ -14,15 +14,11 @@ var path = use("lib:path");
 
 ## Path (Class)
 
-The `Path` class wraps a file system path string and exposes object-oriented properties, methods, and operator overloading for joining subpaths using the division operator (`/`).
-
-### Constructor
-
 ```kyro
 Path(raw_path = ".")
 ```
 
-Constructs a new `Path` instance. Automatically normalizes path separators (converting Windows `\` to `/`) and strips trailing slashes.
+A file system path, with properties and methods for the file or directory it points to. The division operator (`/`) joins it with a subpath. Automatically normalizes path separators (converting Windows `\` to `/`) and strips trailing slashes.
 
 * **Parameters:**
     * `raw_path` *(String | Path, optional)*: The input path string or another `Path` instance. Defaults to `"."`.
@@ -37,9 +33,7 @@ var p = path.Path("src/interpreter");
 
 ## Operator Overloading (`/`)
 
-The `Path` class overloads the binary division operator (`/`) to seamlessly join path segments:
-
-$$\text{Path("src")} \;/\; \text{"interpreter"} \quad \implies \quad \text{Path("src/interpreter")}$$
+The `Path` class overloads the binary division operator (`/`) to join path segments:
 
 ```kyro
 var path = use("lib:path");
@@ -64,7 +58,7 @@ echo p.name; // e.g. "interpreter.rs"
 ```
 
 ### `.stem`
-Returns the filename without its extension.
+Returns the filename up to its first dot, so `"archive.tar.gz"` gives `"archive"`.
 
 ```kyro
 echo p.stem; // e.g. "interpreter"
@@ -99,6 +93,13 @@ var meta = p.metadata;
 echo meta["is_file"]; // true
 ```
 
+### `.modified_time`
+Returns the time of the last change as a Unix timestamp in seconds.
+
+```kyro
+echo p.modified_time; // e.g. 1698417000
+```
+
 ---
 
 ## File System Query Methods
@@ -122,7 +123,7 @@ Returns `true` if the path exists and points to a directory.
 Returns `true` if the path is an absolute path.
 
 ### `absolute()`
-Resolves relative path components (`.` and `..`) and returns an absolute `Path` instance.
+Resolves relative path components (`.` and `..`) and returns an absolute `Path` instance. The path must exist.
 
 ---
 
@@ -143,27 +144,27 @@ p.write_text("Hello World!");
 ```
 
 ### `append_text(content)`
-Appends text to the file. Creates the file if it does not exist.
+Appends text to the file. Creates the file if it does not exist. Returns `self` for chaining.
 
 ### `read_bytes()`
 Reads raw binary data from the file and returns a list of byte numbers (`0-255`).
 
 ### `write_bytes(bytes_list)`
-Writes a list of byte numbers to a binary file.
+Writes a list of byte numbers to a binary file. Returns `self` for chaining.
 
 ---
 
 ## File Management Methods
 
 ### `copy_to(dest)`
-Copies the file to the target destination path.
+Copies the file to the target destination path, and returns that as a new `Path`.
 
 ```kyro
 p.copy_to("backup/interpreter.rs.bak");
 ```
 
 ### `rename_to(new_path)`
-Renames or moves the file/directory to a new path.
+Renames or moves the file/directory to a new path. The object then has the new path, and is returned for chaining.
 
 ### `remove()`
 Deletes the file from disk.
@@ -173,10 +174,10 @@ p.remove();
 ```
 
 ### `create_dir(recursive = true)`
-Creates a directory at the path.
+Creates a directory at the path, along with missing parent directories unless `recursive` is `false`. Returns `self` for chaining.
 
 ### `remove_dir(recursive = false)`
-Deletes the directory at the path.
+Deletes the directory at the path. It must be empty unless `recursive` is `true`.
 
 ---
 
@@ -193,7 +194,7 @@ for (var child in src.read_dir()) {
 ```
 
 ### `glob(pattern)`
-Searches the directory and returns a list of matching `Path` objects:
+Searches the directory, without those inside of it, and returns a list of matching `Path` objects. The pattern is `"*"` for everything, `"*.rs"` for the end of a name, or a text that the name contains.
 
 ```kyro
 var src = path.Path("src");
