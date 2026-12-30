@@ -52,6 +52,28 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 ///
 
+### Uninstall
+
+Close the editors and programs that use Kyro, then run this command:
+
+/// tab | linux/macos
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/externref/kyro/main/uninstall.sh | sh
+```
+///
+
+/// tab | windows
+
+```powershell
+irm https://raw.githubusercontent.com/externref/kyro/main/uninstall.ps1 | iex
+```
+///
+
+It removes the `kyro` binary and the whole `lib/` directory from the `.kyro` folder, including modules you added there, and the environment variables. Other files in the folder are kept. In a clone, run `sh uninstall.sh` or `powershell -ExecutionPolicy Bypass -File uninstall.ps1` instead.
+
+If you installed Kyro in another folder, add `--directory <path>`, or `-Directory <path>` on Windows, to the command for a clone. Extensions for editors are removed in the editor.
+
 ### Test the Installation
 
 Create a test file with any name, for this example we'll use `main.kyro`:
