@@ -1,17 +1,35 @@
-# Installs Kyro for the current user:
-#   irm https://github.com/externref/kyro/releases/latest/download/install.ps1 | iex
+# Builds Kyro with Rust and installs it for the current user:
+#   irm https://raw.githubusercontent.com/externref/kyro/main/install.ps1 | iex
 param(
-    # the version to download instead of the latest one, such as 2.0.0
+    # the release to download instead of building Kyro, such as 2.0.0 or latest
     [string]$Version = $env:KYRO_VERSION,
-    # an archive that is already on this computer
+    # the archive of a release that is already on this computer
     [string]$Archive,
-    # build this repository with Rust instead of downloading Kyro
+    # build Kyro with Rust, which is the default
     [switch]$Source,
     # where to install Kyro
     [string]$Directory = (Join-Path $HOME ".kyro"),
     # leave PATH and KYRO_HOME alone
     [switch]$NoPath
 )
+
+function Get-KyroSource([string]$Folder) {
+    # there is no repository around this script when it is piped into iex
+    if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "src\bootstrap.kyro"))) {
+        return $PSScriptRoot
+    }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $url = "https://github.com/externref/kyro/archive/refs/heads/main.zip"
+    Write-Host "downloading the source code of kyro..."
+    $archive = Join-Path $Folder "source.zip"
+    try {
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $archive
+    } catch {
+        throw "Couldn't download ${url}: $($_.Exception.Message)"
+    }
+    Expand-Archive -Path $archive -DestinationPath $Folder
+    return Join-Path $Folder "kyro-main"
+}
 
 function Get-KyroArchive([string]$Version, [string]$Folder) {
     if (-not [Environment]::Is64BitOperatingSystem) {
@@ -20,9 +38,9 @@ function Get-KyroArchive([string]$Version, [string]$Folder) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $name = "kyro-windows-x64.zip"
     $releases = "https://github.com/externref/kyro/releases"
-    $url = "$releases/latest/download"
-    if ($Version) {
-        $url = "$releases/download/v$($Version.TrimStart('v'))"
+    $url = "$releases/download/v$($Version.TrimStart('v'))"
+    if ($Version -eq "latest") {
+        $url = "$releases/latest/download"
     }
 
     Write-Host "downloading $url/$name..."
@@ -74,17 +92,21 @@ function Install-Kyro {
     $null = New-Item -ItemType Directory -Path $temporary
 
     try {
-        if ($Source) {
-            Write-Host "building the kyro binary in release mode..."
-            Push-Location $PSScriptRoot
+        if ($Source -or -not ($Version -or $Archive)) {
+            if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+                throw "Kyro is built with Rust. Install it from https://rust-lang.org/tools/install/, restart your terminal and try again."
+            }
+            $folder = Get-KyroSource $temporary
+            Write-Host "building the kyro binary in release mode, which can take a few minutes..."
+            Push-Location $folder
             try {
-                cargo build --release
+                cargo build --release --locked --target-dir target
                 if ($LASTEXITCODE -ne 0) { throw "The build failed." }
             } finally {
                 Pop-Location
             }
-            $binary = Join-Path $PSScriptRoot "target\release\kyro.exe"
-            $library = Join-Path $PSScriptRoot "lib"
+            $binary = Join-Path $folder "target\release\kyro.exe"
+            $library = Join-Path $folder "lib"
         } else {
             $file = $Archive
             if (-not $file) { $file = Get-KyroArchive $Version $temporary }

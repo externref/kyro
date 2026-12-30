@@ -95,7 +95,7 @@ The tests in `src/lsp/builtins.rs` (`cargo test docs_match`, `cargo test is_docu
 
 ## Releases
 
-`install.sh` and `install.ps1` download the latest GitHub release. To install your working copy instead, use `install.sh --source` or `install.ps1 -Source`.
+`install.sh` and `install.ps1` build Kyro from source: your working copy when run from the repository, or else the `main` branch, which they download. They only use a GitHub release with `--version` or `-Version`, such as `latest`, or with an archive, as the release workflow does.
 
 To publish a release, set the version in `src/.version`, commit it, and push a tag with the same version, such as `v2.0.0`. `.github/workflows/release.yml` then builds each system with `scripts/package.sh`, tests the install scripts, and publishes the archives with their checksums. Start the workflow by hand to build without publishing.
 
