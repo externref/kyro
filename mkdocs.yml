@@ -31,6 +31,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Installation: installation.md
+  - Projects: projects.md
   - Executables: executables.md
   - Editors: editors.md
   - API Reference: reference.md

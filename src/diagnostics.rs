@@ -9,6 +9,11 @@ pub struct TraceEntry {
     pub token: Token,
 }
 
+pub fn fail(message: &str) -> ! {
+    eprintln!("\x1b[1;31merror\x1b[0m: {message}");
+    std::process::exit(70);
+}
+
 const FIRST_CALLS: usize = 8;
 const LAST_CALLS: usize = 4;
 

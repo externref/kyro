@@ -61,7 +61,9 @@ jobs:
             sh install.sh --archive dist/kyro-${{ matrix.name }}.tar.gz --directory installed --no-path
           fi
           echo 'echo use("lib:math").sqrt(16); echo use("std:canvas").create(2, 1).width;' > test.kyro
-          KYRO_HOME=installed installed/kyro test.kyro | tee output.txt
+          mkdir project
+          (cd project && KYRO_HOME=../installed ../installed/kyro init && cp ../test.kyro main.kyro)
+          (cd project && ../installed/kyro run) | tee output.txt
           [ "$(tr -d '\r' < output.txt | tr '\n' ' ')" = "4 2 " ]
 
       - uses: actions/upload-artifact@v7

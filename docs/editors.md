@@ -28,7 +28,7 @@ code --install-extension kyro-0.4.0.vsix
 The command palette has these commands:
 
 * **Kyro: Format File** formats the current file.
-* **Kyro: Initialize Project** creates a `main.kyro` in the open folder, like `kyro init`. A file that already exists is kept.
+* **Kyro: Initialize Project** creates a [`kyro.toml`](projects.md), a `main.kyro` and a copy of `kyro` and its libraries in the open folder, like `kyro init`. A file that already exists is kept.
 * **Kyro: Restart Language Server** starts the server again.
 
 If `kyro` isn't in its usual place, set `kyro.server.path`. After updating `kyro`, restart the language server.

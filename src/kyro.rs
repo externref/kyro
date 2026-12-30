@@ -1,8 +1,9 @@
 use crate::{
     bundle::Bundle,
-    diagnostics::{report, report_uncaught},
+    diagnostics::{fail, report, report_uncaught},
     interpreter::{chunk::Proto, compiler::Compiler, interpreter::Interpreter},
     parser::{parser::Parser, scanner::Scanner, stmt::Stmt},
+    project::{FILE_NAME, Project},
 };
 use std::rc::Rc;
 
@@ -51,12 +52,36 @@ impl Kyro {
     pub fn run_file(&mut self, path: &str) -> std::io::Result<()> {
         // read and run a kyro file, any valid path works irrespective to the extension.
         let file_content = std::fs::read_to_string(path)?;
+        match Project::of_script(path) {
+            Ok(Some(project)) => {
+                if let Err(message) = project.enter() {
+                    fail(&message);
+                }
+                self.interpreter.libraries = project.libraries;
+            }
+            Ok(None) => {}
+            Err(message) => fail(&message),
+        }
         self.run_program(path, &file_content);
         Ok(())
     }
 
+    pub fn run_project(&mut self) -> std::io::Result<()> {
+        let script = match Project::here() {
+            Ok(Some(project)) => project.enter().and_then(|()| project.script()),
+            Ok(None) => Err(format!(
+                "there is no {FILE_NAME} in this folder or above it. create one with 'kyro init'."
+            )),
+            Err(message) => Err(message),
+        };
+        let script = script.unwrap_or_else(|message| fail(&message));
+        self.interpreter.project_script = Some(script.clone());
+        self.run_file(&script)
+    }
+
     pub fn run_bundle(&mut self, bundle: Bundle) {
         let (name, text) = bundle.main();
+        self.interpreter.libraries = bundle.libraries.clone();
         self.interpreter.bundle = bundle;
         self.run_program(&name, &text);
     }

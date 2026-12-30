@@ -4,9 +4,12 @@ use super::{
     types::{Function, Site, Type},
     workspace::{Origin, Workspace, file_of_path},
 };
-use crate::parser::{
-    scanner::Scanner,
-    tokens::{Literal, Position, Token, TokenType},
+use crate::{
+    parser::{
+        scanner::Scanner,
+        tokens::{Literal, Position, Token, TokenType},
+    },
+    project::{Libraries, Project, library_folder, library_hint},
 };
 use serde_json::{Value as Json, json};
 use std::{path::Path, rc::Rc};
@@ -560,6 +563,7 @@ impl Workspace {
                 _ => {}
             }
         }
+        let libraries = libraries_of(&analysis.file);
         for window in analysis.tokens.windows(4) {
             if let [name, paren, module, end] = window
                 && name.lexeme == "use"
@@ -568,9 +572,16 @@ impl Workspace {
                 && end.r#type == TokenType::RightParen
                 && let Some(Literal::String(path)) = &module.literal
                 && !path.contains("${")
-                && self.module(path, &analysis.file).is_none()
             {
-                let message = format!("Module '{path}' not found.");
+                let problem = libraries.problem(path, &analysis.file);
+                let missing = || {
+                    let is_missing = self.module(path, &analysis.file).is_none();
+                    let hint = library_hint(path, &analysis.file);
+                    is_missing.then(|| format!("Module '{path}' not found.{hint}"))
+                };
+                let Some(message) = problem.or_else(missing) else {
+                    continue;
+                };
                 found.push(diagnostic(module, &message, false));
             }
         }
@@ -782,9 +793,9 @@ impl Workspace {
                     .keys()
                     .map(|name| (name.to_string(), 9)),
             );
-            let home = std::env::var("KYRO_HOME").unwrap_or(".".to_string());
-            let library = Path::new(&home).join("lib");
-            for folder in [library.join("packages"), library] {
+            let library = library_folder(&analysis.file);
+            let packages = library.as_ref().map(|library| library.join("packages"));
+            for folder in [packages, library].into_iter().flatten() {
                 for (name, _) in modules_in(&folder, &analysis.file) {
                     names.push((format!("lib:{}", name.trim_end_matches('/')), 9));
                 }
@@ -798,6 +809,8 @@ impl Workspace {
                 names.push((format!("{prefix}/{name}"), kind));
             }
         }
+        let libraries = libraries_of(&analysis.file);
+        names.retain(|(name, _)| libraries.problem(name, &analysis.file).is_none());
         names.sort();
         names.dedup();
         let range = (analysis.position(start), analysis.position(offset));
@@ -836,6 +849,11 @@ fn parameter_doc(doc: &str, name: &str) -> Option<String> {
     let start = format!("* `{name}` ");
     let mut lines = doc.lines().map(str::trim);
     lines.find_map(|line| Some(line.strip_prefix(&start)?.to_string()))
+}
+
+fn libraries_of(file: &str) -> Libraries {
+    let project = Project::of_script(file).ok().flatten();
+    project.map_or_else(Libraries::default, |project| project.libraries)
 }
 
 fn library_name(file: &str) -> Option<String> {

@@ -27,6 +27,7 @@ use crate::{
         value::{Map, Value},
     },
     parser::{parser::Parser, scanner::Scanner},
+    project::{library_folder, library_hint},
 };
 use std::{cell::RefCell, collections::HashMap, path::Path, rc::Rc};
 
@@ -74,34 +75,19 @@ pub fn resolve_module_path(filename: &str, importer: &str) -> Option<String> {
 
     // 2. Library import ("lib:pkg")
     let lib_name = &filename[4..];
-    let kyro_home = std::env::var("KYRO_HOME").unwrap_or_else(|_| ".".to_string());
-    let home_path = Path::new(&kyro_home);
-
-    let candidates = vec![
+    let library = library_folder(importer)?;
+    let packages = library.join("packages");
+    let candidates = [
         // User-declared lib modules & folders
-        home_path.join("lib").join(format!("{lib_name}.kyro")),
-        home_path.join("lib").join(format!("{lib_name}.ky")),
-        home_path.join("lib").join(lib_name).join("main.kyro"),
-        home_path.join("lib").join(lib_name).join("main.ky"),
+        library.join(format!("{lib_name}.kyro")),
+        library.join(format!("{lib_name}.ky")),
+        library.join(lib_name).join("main.kyro"),
+        library.join(lib_name).join("main.ky"),
         // Downloaded packages directory
-        home_path
-            .join("lib")
-            .join("packages")
-            .join(lib_name)
-            .join("main.kyro"),
-        home_path
-            .join("lib")
-            .join("packages")
-            .join(lib_name)
-            .join("main.ky"),
-        home_path
-            .join("lib")
-            .join("packages")
-            .join(format!("{lib_name}.kyro")),
-        home_path
-            .join("lib")
-            .join("packages")
-            .join(format!("{lib_name}.ky")),
+        packages.join(lib_name).join("main.kyro"),
+        packages.join(lib_name).join("main.ky"),
+        packages.join(format!("{lib_name}.kyro")),
+        packages.join(format!("{lib_name}.ky")),
     ];
 
     for candidate in candidates {
@@ -111,6 +97,16 @@ pub fn resolve_module_path(filename: &str, importer: &str) -> Option<String> {
     }
 
     None
+}
+
+pub fn is_library_file(file: &str) -> bool {
+    if file.starts_with("lib:") {
+        return true;
+    }
+    let library = library_folder(file).and_then(|library| std::fs::canonicalize(library).ok());
+    library.is_some_and(|library| {
+        std::fs::canonicalize(file).is_ok_and(|file| file.starts_with(library))
+    })
 }
 
 fn resolve_local_module(filename: &str) -> Option<String> {
@@ -150,6 +146,12 @@ impl KyroCallable for Use {
             }
         };
 
+        let importer = &interpreter.current_token().source.name;
+        if let Some(message) = interpreter.libraries.problem(&filename, importer) {
+            let token = interpreter.current_token();
+            return Err(interpreter.raise_error("ValueError", &message, token));
+        }
+
         if let Some(cached_module) = interpreter.modules.get(&filename) {
             return Ok(cached_module.clone());
         }
@@ -166,9 +168,13 @@ impl KyroCallable for Use {
             {
                 Some(p) => p,
                 None => {
+                    let hint = match library_hint(&filename, &importer) {
+                        "" => " File or folder 'main.kyro' not found.",
+                        hint => hint,
+                    };
                     return Err(interpreter.raise_error(
                         "ValueError",
-                        &format!("Failed to resolve module '{filename}'. File or folder 'main.kyro' not found."),
+                        &format!("Failed to resolve module '{filename}'.{hint}"),
                         interpreter.current_token(),
                     ));
                 }

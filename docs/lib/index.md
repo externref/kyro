@@ -4,7 +4,7 @@ title: lib modules
 
 ## library modules
 
-The `lib` module group consists of library files written in Kyro itself, located inside the `$KYRO_HOME/lib` directory. 
+The `lib` module group consists of library files written in Kyro itself, which `kyro init` copies into the `.kyro/lib` folder of a [project](../projects.md). Only scripts in a project can use them.
 
 These can be imported into your scripts using the `use` function with a `lib:<module name>` prefix and stored in a namespace.
 

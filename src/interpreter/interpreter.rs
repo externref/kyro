@@ -15,6 +15,7 @@ use crate::{
     },
     parser::tokens::{Token, TokenType},
     primitives,
+    project::Libraries,
 };
 use std::{
     cell::RefCell,
@@ -48,6 +49,8 @@ pub struct Handler {
 
 pub struct Interpreter {
     pub bundle: Bundle,
+    pub libraries: Libraries,
+    pub project_script: Option<String>,
     pub modules: HashMap<String, Value>,
     pub loading_modules: Vec<String>,
     pub(super) stack: Vec<Value>,
@@ -180,6 +183,8 @@ impl Interpreter {
         let builtins = Rc::new(RefCell::new(env));
         Self {
             bundle: Bundle::default(),
+            libraries: Libraries::default(),
+            project_script: None,
             modules: HashMap::new(),
             loading_modules: Vec::new(),
             stack: Vec::new(),
