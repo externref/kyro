@@ -12,21 +12,13 @@ var math = use("lib:math");
 
 ### PI
 
-```kyro
-PI
-```
-
-The mathematical constant $\pi$ (pi), representing the ratio of the circumference of a circle to its diameter.
+The mathematical constant π (pi), representing the ratio of the circumference of a circle to its diameter.
 
 * **Value:** `3.141592653589793`
 
 ### TWO_PI
 
-```kyro
-TWO_PI
-```
-
-The mathematical constant $2\pi$ (tau), representing a full turn in radians.
+The mathematical constant 2π (tau), representing a full turn in radians.
 
 * **Value:** `6.283185307179586`
 
@@ -58,16 +50,16 @@ echo math.sum();       // 0
 sin(x = 0)
 ```
 
-Calculates the sine of an angle $x$ (expressed in radians) using a Taylor series approximation.
+Calculates the sine of an angle `x` (expressed in radians) using a Taylor series approximation.
 
 * **Parameters:**
     * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
-* **Returns:** *(Number)* The sine of $x$.
+* **Returns:** *(Number)* The sine of `x`.
 
 ```kyro
 var math = use("lib:math");
 
-echo math.sin(math.PI / 2.0); // 1
+echo math.sin(math.PI / 2.0); // 1.0000000000000002
 echo math.sin();              // 0
 ```
 
@@ -77,16 +69,16 @@ echo math.sin();              // 0
 cos(x = 0)
 ```
 
-Calculates the cosine of an angle $x$ (expressed in radians) using a Taylor series approximation.
+Calculates the cosine of an angle `x` (expressed in radians) using a Taylor series approximation.
 
 * **Parameters:**
     * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
-* **Returns:** *(Number)* The cosine of $x$.
+* **Returns:** *(Number)* The cosine of `x`.
 
 ```kyro
 var math = use("lib:math");
 
-echo math.cos(math.PI); // -1
+echo math.cos(math.PI); // -0.9999999999243493
 echo math.cos();        // 1
 ```
 
@@ -96,11 +88,11 @@ echo math.cos();        // 1
 tan(x = 0)
 ```
 
-Calculates the tangent of an angle $x$ (expressed in radians).
+Calculates the tangent of an angle `x` (expressed in radians). Throws `ValueError` if the cosine is 0.
 
 * **Parameters:**
     * `x` *(Number, optional)*: The angle in radians. Defaults to `0`.
-* **Returns:** *(Number)* The tangent of $x$.
+* **Returns:** *(Number)* The tangent of `x`.
 
 ```kyro
 var math = use("lib:math");
@@ -189,7 +181,7 @@ echo math.rad_to_deg(math.PI); // 180
 sqrt(x)
 ```
 
-Calculates the square root of a non-negative number.
+Calculates the square root of a number. Throws `ValueError` for negative numbers.
 
 * **Parameters:**
     * `x` *(Number)*: The input number. Must be greater than or equal to `0`.
@@ -212,7 +204,7 @@ Calculates a base raised to an integer exponent power.
 * **Parameters:**
     * `base` *(Number)*: The base value.
     * `exp` *(Number)*: The integer exponent.
-* **Returns:** *(Number)* The result of $base^{exp}$.
+* **Returns:** *(Number)* The result.
 
 ```kyro
 var math = use("lib:math");

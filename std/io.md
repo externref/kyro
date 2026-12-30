@@ -153,11 +153,13 @@ io.flush();
 ### is_tty
 
 ```kyro
-is_tty()
+is_tty(stream = "stdout")
 ```
 
-Returns `true` if the standard output stream is attached to an interactive terminal TTY.
+Checks if a stream is attached to an interactive terminal (TTY), and not to a file or another program.
 
+* **Parameters:**
+    * `stream` *(String, optional)*: `"stdout"`, `"stderr"` or `"stdin"`.
 * **Returns:** *(Bool)* `true` if connected to a TTY, otherwise `false`.
 
 ```kyro

@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <script>
+        /* const base_url = "https://kyro.externref.dev/"; */
+        const base_url = (new URL("../..", window.location)).href.replace(/\/+$/, ""); /* for search plugin notably */
+        /* const root_relative_url = "../.."; */
+    </script>
+    <script integrity="sha384-m6cZ+Whl1ci89lidlu8DH4C+sZLNOYBvImtjUIhUK+iaNffXhqtbYgBVuuPfRsa0" src="../../js/dark.js"></script>
+
+
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+
+    
+    
+
+
+<title>http</title>
+
+
+
+
+
+
+
+
+
+<link rel="canonical" href="https://kyro.externref.dev/lib/http/">
+
+
+<!-- Open Graph (Facebook, LinkedIn) -->
+
+<meta property="og:title" content="http">
+
+
+
+
+
+<meta property="og:url" content="https://kyro.externref.dev/lib/http/">
+
+
+
+
+
+
+<!-- Twitter Card -->
+
+<meta name="twitter:title" content="http">
+
+
+
+
+
+
+<!-- JSON-LD Structured Data -->
+
+
+
+    
+    <link href="../../assets/icon.svg" rel="icon" />
+
+    <link href="../../css/base.css" rel="stylesheet" />
+    <link href="../../css/geist.css" rel="stylesheet" />
+
+    
+    
+
+<link id="pygments-light" rel="stylesheet"
+    href="../../css/pygments/shadcn-light.css">
+<link id="pygments-dark" rel="stylesheet"
+    href="../../css/pygments/nord.css"
+    media="(prefers-color-scheme: dark)">
+
+
+    
+
+    <style>
+        :root {
+            --theme-accent: oklch(62.3% 0.214 259.815);
+        }
+    </style>
+    <link href="../../override.css" rel="stylesheet" />
+
+    
+
+    <script integrity="sha384-V2jkXRy811qODUbfkLlkVJYBbf4h6XHAEjcU6ReASBPrJvTrlYh4GrI4t6GCju6n"
+        src="../../js/callbacks.js"></script>
+
+    
+
+    
+
+    
+
+    
+    <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document.querySelectorAll("a.headerlink").forEach(function (link) {
+            link.addEventListener("click", function (e) {
+                e.preventDefault();
+
+                // Build the full URL with the anchor fragment
+                const url = window.location.origin + window.location.pathname + this.getAttribute("href");
+
+                navigator.clipboard.writeText(url).then(function () {
+                    // Optional: brief visual feedback
+                });
+            });
+        });
+    });
+</script>
+    
+
+    
+    
+</head>
+
+<body
+    class="text-foreground group/body overscroll-none font-sans antialiased [--footer-height:calc(var(--spacing)*14)] [--header-height:calc(var(--spacing)*14)] xl:[--footer-height:calc(var(--spacing)*24)] theme-default">
+    <div class="bg-background relative z-10 flex min-h-svh flex-col" id="inner-body">
+        <header class="bg-background sticky top-0 z-50 w-full" view-transition-name="header">
+    <div class="container-wrapper 3xl:fixed:px-0 px-6">
+        <div class="3xl:fixed:container flex h-(--header-height) items-center gap-2 **:data-[slot=separator]:!h-4">
+            <button id="menu-button" data-slot="popover-trigger" onclick="onMobileMenuButtonClick(event)"
+                class="group whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:text-accent-foreground px-4 py-2 has-[&gt;svg]:px-3 extend-touch-target h-8 touch-manipulation items-center justify-start gap-2.5 !p-0 hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 active:bg-transparent dark:hover:bg-transparent flex lg:hidden"
+                type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-«Rmplb»"
+                data-state="closed">
+                <div class="relative flex h-8 w-4 items-center justify-center">
+                    <div class="relative size-4">
+                        <!-- 16px x 16px -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="0" x2="16" y1="5" y2="5"
+                                class="group-data-[state=open]:translate-y-[2.25px] group-data-[state=open]:-translate-x-[2.25px] group-data-[state=open]:rotate-45 transition-all duration-300 origin-center" />
+                            <line x1="0" x2="16" y1="11" y2="11"
+                                class="group-data-[state=open]:-translate-y-[2.25px] group-data-[state=open]:-translate-x-[2.25px] group-data-[state=open]:-rotate-45 transition-all duration-300 origin-center" />
+                        </svg>
+                    </div>
+
+                    <span class="sr-only">Toggle Menu</span>
+                </div>
+                <span class="flex h-8 items-center text-lg leading-none font-medium">Menu</span>
+            </button>
+            <a data-slot="button"
+                class="items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-5 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 hidden h-8 lg:flex"
+                href="https://kyro.externref.dev/">
+                <span class="size-8 flex flex-row justify-center items-center">
+                    
+
+<img class="size-5" src="../../assets/icon.svg" alt="icon">
+
+
+                </span>
+
+                
+                <h1 class="pr-2">kyro</h1>
+                
+            </a>
+            
+            <div class="ml-auto flex items-center gap-2 md:flex-1 md:justify-end">
+                <div class="hidden w-full flex-1 md:flex md:w-auto md:flex-none">
+                    <div class="hidden w-full flex-1 md:flex md:w-auto md:flex-none">
+    <button onclick="onSearchBarClick(event)" data-slot="dialog-trigger" data-variant="outline" data-size="default" class="inline-flex shrink-0 items-center gap-2 text-sm whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 [&amp;_svg:not([class*='size-'])]:size-4 border bg-background hover:text-accent-foreground dark:border-input dark:hover:bg-input/50 px-4 py-2 has-[&gt;svg]:px-3 relative h-8 w-full justify-start rounded-lg pl-3 font-normal text-foreground shadow-none hover:bg-muted/50 sm:pr-12 md:w-48 lg:w-56 xl:w-64 dark:bg-card" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-_r_1_" data-state="closed">
+        <span class="hidden lg:inline-flex">Search documentation...</span>
+        <span class="inline-flex lg:hidden">Search...</span>
+    </button>
+</div>
+<dialog id="search-dialog" onclick="onSearchDialogClick(event)"
+    class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background rounded-lg shadow-lg border overflow-hidden p-0">
+    <div class="w-lg gap-4">
+        <div class="flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground">
+            <div data-slot="command-input-wrapper" class="flex h-9 items-center gap-2 border-b px-3"><svg
+                    xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    class="lucide lucide-search size-4 shrink-0 opacity-50">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                </svg>
+                <input data-slot="command-input"
+                    class="placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+                    placeholder="Search documentation..." cmdk-input="" autocomplete="off" autocorrect="off"
+                    spellcheck="false" aria-autocomplete="list" role="combobox" aria-expanded="true"
+                    aria-controls="radix-«r1t6»" aria-labelledby="radix-«r1t7»" id="radix-«r1t8»" type="text" value=""
+                    aria-activedescendant="radix-«r1th»" oninput="onInputHandler(event)">
+            </div>
+        </div>
+        <div id="mkdocs-search-results">
+            <!-- search results go there -->
+        </div>
+    </div>
+</dialog>
+<script>
+    document.removeEventListener("keydown", searchShortcutHandler);
+    document.addEventListener("keydown", searchShortcutHandler);
+</script>
+                </div>
+                
+                <div data-orientation="vertical" role="none" data-slot="separator"
+                    class="bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px ml-2 hidden lg:block">
+                </div>
+                <a target="_blank" rel="noreferrer" data-slot="button"
+                    class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 rounded-md gap-1.5 px-3 has-[&gt;svg]:px-2.5 h-8 shadow-none"
+                    href="https://github.com/externref/kyro">
+                    <svg viewBox="0 0 438.549 438.549">
+                        <path fill="currentColor"
+                            d="M409.132 114.573c-19.608-33.596-46.205-60.194-79.798-79.8-33.598-19.607-70.277-29.408-110.063-29.408-39.781 0-76.472 9.804-110.063 29.408-33.596 19.605-60.192 46.204-79.8 79.8C9.803 148.168 0 184.854 0 224.63c0 47.78 13.94 90.745 41.827 128.906 27.884 38.164 63.906 64.572 108.063 79.227 5.14.954 8.945.283 11.419-1.996 2.475-2.282 3.711-5.14 3.711-8.562 0-.571-.049-5.708-.144-15.417a2549.81 2549.81 0 01-.144-25.406l-6.567 1.136c-4.187.767-9.469 1.092-15.846 1-6.374-.089-12.991-.757-19.842-1.999-6.854-1.231-13.229-4.086-19.13-8.559-5.898-4.473-10.085-10.328-12.56-17.556l-2.855-6.57c-1.903-4.374-4.899-9.233-8.992-14.559-4.093-5.331-8.232-8.945-12.419-10.848l-1.999-1.431c-1.332-.951-2.568-2.098-3.711-3.429-1.142-1.331-1.997-2.663-2.568-3.997-.572-1.335-.098-2.43 1.427-3.289 1.525-.859 4.281-1.276 8.28-1.276l5.708.853c3.807.763 8.516 3.042 14.133 6.851 5.614 3.806 10.229 8.754 13.846 14.842 4.38 7.806 9.657 13.754 15.846 17.847 6.184 4.093 12.419 6.136 18.699 6.136 6.28 0 11.704-.476 16.274-1.423 4.565-.952 8.848-2.383 12.847-4.285 1.713-12.758 6.377-22.559 13.988-29.41-10.848-1.14-20.601-2.857-29.264-5.14-8.658-2.286-17.605-5.996-26.835-11.14-9.235-5.137-16.896-11.516-22.985-19.126-6.09-7.614-11.088-17.61-14.987-29.979-3.901-12.374-5.852-26.648-5.852-42.826 0-23.035 7.52-42.637 22.557-58.817-7.044-17.318-6.379-36.732 1.997-58.24 5.52-1.715 13.706-.428 24.554 3.853 10.85 4.283 18.794 7.952 23.84 10.994 5.046 3.041 9.089 5.618 12.135 7.708 17.705-4.947 35.976-7.421 54.818-7.421s37.117 2.474 54.823 7.421l10.849-6.849c7.419-4.57 16.18-8.758 26.262-12.565 10.088-3.805 17.802-4.853 23.134-3.138 8.562 21.509 9.325 40.922 2.279 58.24 15.036 16.18 22.559 35.787 22.559 58.817 0 16.178-1.958 30.497-5.853 42.966-3.9 12.471-8.941 22.457-15.125 29.979-6.191 7.521-13.901 13.85-23.131 18.986-9.232 5.14-18.182 8.85-26.84 11.136-8.662 2.286-18.415 4.004-29.263 5.146 9.894 8.562 14.842 22.077 14.842 40.539v60.237c0 3.422 1.19 6.279 3.572 8.562 2.379 2.279 6.136 2.95 11.276 1.995 44.163-14.653 80.185-41.062 108.068-79.226 27.88-38.161 41.825-81.126 41.825-128.906-.01-39.771-9.818-76.454-29.414-110.049z">
+                        </path>
+                    </svg>
+                    
+                    <span id="stargazers" class="text-muted-foreground w-8 text-xs tabular-nums" onload="test()">
+                    </span>
+                    
+                </a>
+                
+                <div data-orientation="vertical" role="none" data-slot="separator"
+                    class="bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px 3xl:flex hidden">
+                </div>
+                
+                <button data-slot="button"
+                    class="items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-8 3xl:flex hidden"
+                    title="Toggle layout" onclick="toggleLayout(event)">
+                    <span class="sr-only">Toggle layout</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        class="lucide lucide-gallery-horizontal">
+                        <path d="M2 3v18"></path>
+                        <rect width="12" height="18" x="6" y="3" rx="2"></rect>
+                        <path d="M22 3v18"></path>
+                    </svg>
+                </button>
+                <div data-orientation="vertical" role="none" data-slot="separator"
+                    class="bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px">
+                </div>
+                <button data-slot="button"
+                    class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 group/toggle extend-touch-target size-8"
+                    title="Toggle theme" onclick="onThemeSwitch(event)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        class="size-4.5">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+                        <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"></path>
+                        <path d="M12 3l0 18"></path>
+                        <path d="M12 9l4.65 -4.65"></path>
+                        <path d="M12 14.3l7.37 -7.37"></path>
+                        <path d="M12 19.6l8.85 -8.85"></path>
+                    </svg>
+                    <span class="sr-only">Toggle theme</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+        <main class="flex flex-1 flex-col">
+            <div class="container-wrapper flex flex-1 flex-col px-2">
+                <div class="group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex w-full 3xl:fixed:container 3xl:fixed:px-3 min-h-min flex-1 items-start px-0 [--sidebar-width:220px] [--top-spacing:0] lg:grid lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)] lg:[--sidebar-width:240px] lg:[--top-spacing:calc(var(--spacing)*4)]"
+                    data-slot="sidebar-wrapper"
+                    style="--sidebar-width:calc(var(--spacing) * 72);--sidebar-width-icon:3rem;">
+                    <div class="w-(--sidebar-width) flex-col text-sidebar-foreground sticky top-[calc(var(--header-height)+0.6rem)] z-30 hidden h-[calc(100svh-10rem)] overscroll-none bg-transparent [--sidebar-menu-width:--spacing(56)] lg:flex"
+                        data-slot="sidebar">
+                        <div class="h-9"></div>
+                        <div
+                            class="absolute top-8 z-10 h-8 w-(--sidebar-menu-width) shrink-0 bg-gradient-to-b from-background via-background/80 to-background/50 blur-xs">
+                        </div>
+                        <div
+                            class="absolute top-12 right-2 bottom-0 hidden h-full w-px bg-gradient-to-b from-transparent via-border to-transparent lg:flex">
+                        </div>
+                        <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden mx-auto no-scrollbar w-(--sidebar-menu-width) overflow-x-hidden px-2"
+                            data-sidebar="content" data-slot="sidebar-content" view-transition-name="sidebar">
+                            
+
+
+
+
+
+
+
+
+
+
+
+<div data-slot="sidebar-group" data-sidebar="group" class="relative flex w-full min-w-0 flex-col p-2 pt-6">
+    <div data-slot="sidebar-group-content" data-sidebar="group-content" class="w-full text-sm">
+        <ul data-slot="sidebar-menu" data-sidebar="menu" class="flex w-full min-w-0 flex-col gap-0.5">
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../.."
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Home
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../installation/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Installation
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../executables/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Executables
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../editors/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Editors
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../reference/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        API Reference
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../syntax/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Syntax
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../OOP/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        OOP in kyro
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../GRAMMAR/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Grammar
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+        </ul>
+    </div>
+</div>
+
+
+
+
+<div data-slot="sidebar-group" data-sidebar="group" class="relative flex w-full min-w-0 flex-col p-2">
+    <div data-slot="sidebar-group-label" data-sidebar="group-label"
+        class="flex h-8 shrink-0 items-center rounded-md px-2 text-xs ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0 group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 font-medium text-muted-foreground">
+        Documentation</div>
+    <div data-slot="sidebar-group-content" data-sidebar="group-content" class="w-full text-sm">
+        <ul data-slot="sidebar-menu" data-sidebar="menu" class="flex w-full min-w-0 flex-col gap-0.5">
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../core/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        core
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    
+    <button data-slot="collapsible-trigger" data-sidebar="menu-button" data-size="default" data-active="false"
+        class="peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 [&amp;&gt;span:last-child]:truncate hover:bg-sidebar-accent hover:text-sidebar-accent-foreground h-8 text-[0.8rem] font-medium"
+        type="button" aria-expanded="true"
+        data-state="closed"
+        onclick="this.setAttribute('data-state', this.getAttribute('data-state') === 'closed' ? 'open' : 'closed')">
+        
+        std
+        
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="lucide lucide-chevron-right ml-auto transition-[stroke,rotate] duration-200 group-data-[state=open]/menu-button:rotate-90 group-data-[state=closed]/menu-button:stroke-muted-foreground">
+            <path d="m9 18 6-6-6-6"></path>
+        </svg>
+    </button>
+    <div data-state="open" data-slot="collapsible-content"
+        class="grid grid-rows-[0fr] transition-[grid-template-rows] peer-data-[state=open]/menu-button:grid-rows-[1fr] py-0.5">
+        <ul data-slot="sidebar-menu-sub" data-sidebar="menu-sub"
+            class="overflow-hidden ml-3.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5">
+
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        std modules
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/canvas/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        canvas
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/crypto/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        crypto
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/ffi/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        ffi
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/fs/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        fs
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/inspect/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        inspect
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/io/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        io
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/json/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        json
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/net/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        net
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/os/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        os
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/sqlite/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        sqlite
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/task/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        task
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/time/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        time
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../std/util/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        util
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+        </ul>
+    </div>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    
+    <button data-slot="collapsible-trigger" data-sidebar="menu-button" data-size="default" data-active="false"
+        class="peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 [&amp;&gt;span:last-child]:truncate hover:bg-sidebar-accent hover:text-sidebar-accent-foreground h-8 text-[0.8rem] font-medium"
+        type="button" aria-expanded="true"
+        data-state="open"
+        onclick="this.setAttribute('data-state', this.getAttribute('data-state') === 'closed' ? 'open' : 'closed')">
+        
+        lib
+        
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="lucide lucide-chevron-right ml-auto transition-[stroke,rotate] duration-200 group-data-[state=open]/menu-button:rotate-90 group-data-[state=closed]/menu-button:stroke-muted-foreground">
+            <path d="m9 18 6-6-6-6"></path>
+        </svg>
+    </button>
+    <div data-state="open" data-slot="collapsible-content"
+        class="grid grid-rows-[0fr] transition-[grid-template-rows] peer-data-[state=open]/menu-button:grid-rows-[1fr] py-0.5">
+        <ul data-slot="sidebar-menu-sub" data-sidebar="menu-sub"
+            class="overflow-hidden ml-3.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5">
+
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        lib modules
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../datetime/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        datetime
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="true" data-sidebar="menu-button"
+        data-size="default" href="./"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        http
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../json/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        json
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../log/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        log
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../path/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        path
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../math/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        math
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../websocket/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        websocket
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+        </ul>
+    </div>
+</li>
+            
+            
+        </ul>
+    </div>
+</div>
+
+
+
+
+
+<div
+    class="sticky -bottom-1 z-10 h-16 shrink-0 bg-gradient-to-t from-background via-background/80 to-background/50 blur-xs">
+</div>
+
+                        </div>
+                    </div>
+                    <div class="h-full w-full">
+                        <div class="flex items-stretch text-[1.05rem] sm:text-[15px] xl:w-full" data-slot="docs">
+
+                            <div class="flex min-w-0 flex-1 flex-col">
+                                <div class="h-(--top-spacing) shrink-0"></div>
+                                
+                                
+                                <article class="w-full" view-transition-name="page">
+  <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2">
+      <div id="page-header" class="flex items-start justify-between">
+        <h1 class="scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl">
+          http
+        </h1>
+
+        <div class="flex items-center gap-2 pt-1.5">
+          <button
+    onclick="fetch(`https://kyro.externref.dev/lib/http.md`).then((r) => r.blob()).then((blob) => navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]))"
+    data-slot="button" class="secondary cursor-pointer">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="tabler-icon tabler-icon-copy ">
+        <path
+            d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z">
+        </path>
+        <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"></path>
+    </svg>
+    <span class="max-md:hidden">Copy Page</span>
+</button>
+          
+          <a data-slot="button" id="previous-button"
+            class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-secondary text-secondary-foreground hover:bg-secondary/80 extend-touch-target size-8 shadow-none md:size-7"
+            href="../datetime/">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              class="tabler-icon tabler-icon-arrow-left">
+              <path d="M5 12l14 0"></path>
+              <path d="M5 12l6 6"></path>
+              <path d="M5 12l6 -6"></path>
+            </svg>
+            <span class="sr-only">Previous</span>
+          </a>
+          
+          
+          <a data-slot="button" id="next-button"
+            class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-secondary text-secondary-foreground hover:bg-secondary/80 extend-touch-target size-8 shadow-none md:size-7"
+            href="../json/">
+            <span class="sr-only">Next</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              class="tabler-icon tabler-icon-arrow-right">
+              <path d="M5 12l14 0"></path>
+              <path d="M13 18l6 -6"></path>
+              <path d="M13 6l6 6"></path>
+            </svg>
+          </a>
+          
+        </div>
+      </div>
+      
+    </div>
+    <div class="flex justify-end items-center">
+      
+      
+    </div>
+  </div>
+  <div class="typography w-full flex-1 *:data-[slot=alert]:first:mt-0">
+    <p>This module sends HTTP requests and creates web apps.</p>
+<p><strong>Include using</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<p>Requests run as <a href="../../syntax/#async-functions-tasks">tasks</a>, so <code>await</code> them. Several can run at the same time:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+<span class="k">var</span> <span class="nx">task</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;std:task&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">response</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">http</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;https://example.com&quot;</span><span class="p">);</span>
+<span class="k">echo</span> <span class="nx">response</span><span class="p">.</span><span class="nx">status</span><span class="p">;</span> <span class="c1">// 200</span>
+<span class="k">echo</span> <span class="nx">response</span><span class="p">.</span><span class="nf">text</span><span class="p">();</span>
+
+<span class="k">var</span> <span class="nx">pages</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">task</span><span class="p">.</span><span class="nf">all</span><span class="p">([</span>
+    <span class="nx">http</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;https://example.com&quot;</span><span class="p">),</span>
+    <span class="nx">http</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;https://example.org&quot;</span><span class="p">)</span>
+<span class="p">]);</span>
+</code></pre></div>
+
+<hr />
+<h2 id="requests">Requests</h2>
+<p>These functions send single requests. Pass the optional parameters by name.</p>
+<h3 id="request">request</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">request</span><span class="p">(</span>
+    <span class="nx">method</span><span class="p">,</span> <span class="nx">url</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">body</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">json</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">form</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">files</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span>
+    <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">path</span> <span class="o">=</span> <span class="kc">nil</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p>Sends a request with any method.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>method</code> <em>(String)</em>: The method, such as <code>"GET"</code>.</li>
+<li><code>url</code> <em>(String | Url)</em>: Where to send the request.</li>
+<li><code>params</code> <em>(Dict, optional)</em>: Values to add to the query of the URL.</li>
+<li><code>headers</code> <em>(Dict, optional)</em>: Headers to send.</li>
+<li><code>body</code> <em>(String | List, optional)</em>: Text or a list of bytes to send.</li>
+<li><code>json</code> <em>(Any, optional)</em>: A value to send as JSON.</li>
+<li><code>form</code> <em>(Dict, optional)</em>: Form fields to send.</li>
+<li><code>files</code> <em>(Dict, optional)</em>: Files to upload, as field names and paths. Can be combined with <code>form</code>.</li>
+<li><code>auth</code> <em>(List, optional)</em>: A user name and password, such as <code>["ada", "secret"]</code>.</li>
+<li><code>token</code> <em>(String, optional)</em>: A token for the <code>Authorization: Bearer</code> header.</li>
+<li><code>timeout</code> <em>(Number, optional)</em>: The time limit in milliseconds, 30 seconds by default. <code>0</code> means no limit. With <code>path</code>, it limits the wait for each part.</li>
+<li><code>path</code> <em>(String, optional)</em>: A file to save the content of a successful response in.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Task)</em> Gives a <a href="#response"><code>Response</code></a>. A status such as 404 is not an error; use <code>ok</code> or <code>raise_for_status()</code> to check it. If no response arrives, <code>NetworkError</code> or <code>TimeoutError</code> is thrown.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">response</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">http</span><span class="p">.</span><span class="nf">request</span><span class="p">(</span><span class="s">&quot;GET&quot;</span><span class="p">,</span> <span class="s">&quot;https://httpbin.org/get&quot;</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="p">{</span><span class="s">&quot;q&quot;</span><span class="p">:</span> <span class="s">&quot;cats&quot;</span><span class="p">});</span>
+<span class="k">echo</span> <span class="nx">response</span><span class="p">.</span><span class="nf">json</span><span class="p">()[</span><span class="s">&quot;args&quot;</span><span class="p">];</span> <span class="c1">// {&quot;q&quot;: &quot;cats&quot;}</span>
+</code></pre></div>
+
+<h3 id="get-head">get / head</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">get</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nf">head</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><strong><code>get</code></strong>: Sends a <code>GET</code> request, which reads something. The parameters work as in <code>request()</code>.</li>
+<li><strong><code>head</code></strong>: Sends a <code>HEAD</code> request, which is like <code>GET</code> but only gives the status and headers. The parameters work as in <code>request()</code>.</li>
+</ul>
+<h3 id="post-put-patch-delete">post / put / patch / delete</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">post</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">body</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">json</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">form</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">files</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nf">put</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">body</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">json</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">form</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">files</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nf">patch</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">body</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">json</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">form</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">files</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nf">delete</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">body</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">json</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><strong><code>post</code></strong>: Sends a <code>POST</code> request, often to create something. The parameters work as in <code>request()</code>.</li>
+<li><strong><code>put</code></strong>: Sends a <code>PUT</code> request, often to replace something. The parameters work as in <code>request()</code>.</li>
+<li><strong><code>patch</code></strong>: Sends a <code>PATCH</code> request, often to change a part of something. The parameters work as in <code>request()</code>.</li>
+<li><strong><code>delete</code></strong>: Sends a <code>DELETE</code> request. The parameters work as in <code>request()</code>.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">response</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">http</span><span class="p">.</span><span class="nf">post</span><span class="p">(</span><span class="s">&quot;https://httpbin.org/post&quot;</span><span class="p">,</span> <span class="nx">json</span> <span class="o">=</span> <span class="p">{</span><span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="s">&quot;Ada&quot;</span><span class="p">},</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="m">5000</span><span class="p">);</span>
+<span class="k">echo</span> <span class="nx">response</span><span class="p">.</span><span class="nf">raise_for_status</span><span class="p">().</span><span class="nf">json</span><span class="p">()[</span><span class="s">&quot;json&quot;</span><span class="p">];</span>
+</code></pre></div>
+
+<h3 id="download">download</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">download</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">path</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">auth</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Saves a file without keeping it in memory. The file only appears when it is complete. Throws <a href="#httperror"><code>HttpError</code></a> if the status isn't successful.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>url</code> <em>(String | Url)</em>: The URL of the file.</li>
+<li><code>path</code> <em>(String)</em>: Where to save the file.</li>
+<li><code>params</code> <em>(Dict, optional)</em>: Values to add to the query of the URL.</li>
+<li><code>headers</code> <em>(Dict, optional)</em>: Headers to send.</li>
+<li><code>auth</code> <em>(List, optional)</em>: A user name and password.</li>
+<li><code>token</code> <em>(String, optional)</em>: A token for the <code>Authorization: Bearer</code> header.</li>
+<li><code>timeout</code> <em>(Number, optional)</em>: The time limit in milliseconds for each part, not for the whole download.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Task)</em> Gives a <a href="#response"><code>Response</code></a> with the <code>path</code> and <code>size</code> of the file.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">saved</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">http</span><span class="p">.</span><span class="nf">download</span><span class="p">(</span><span class="s">&quot;https://example.com/&quot;</span><span class="p">,</span> <span class="s">&quot;page.html&quot;</span><span class="p">);</span>
+<span class="k">echo</span> <span class="s">&quot;</span><span class="p">${</span><span class="nx">saved</span><span class="p">.</span><span class="nx">size</span><span class="p">}</span><span class="s"> bytes&quot;</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="response">Response</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Response</span><span class="p">(</span><span class="nx">data</span><span class="p">)</span>
+</code></pre></div>
+
+<p>The answer to a request. Requests create it, so scripts don't have to.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>status</code>, <code>reason</code></td>
+<td style="text-align: left;">Such as <code>404</code> and <code>"Not Found"</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ok</code></td>
+<td style="text-align: left;"><code>true</code> for a status from 200 to 299.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>url</code></td>
+<td style="text-align: left;">The final URL, after redirects.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>headers</code></td>
+<td style="text-align: left;">The <a href="#headers"><code>Headers</code></a>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>text()</code></td>
+<td style="text-align: left;">Returns the content as text.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>json()</code></td>
+<td style="text-align: left;">Converts the content from JSON. Throws <code>ValueError</code> if it isn't valid.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>bytes()</code></td>
+<td style="text-align: left;">Returns the content as a list of bytes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>size</code></td>
+<td style="text-align: left;">The number of bytes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>path</code></td>
+<td style="text-align: left;">The file it was saved in, or <code>nil</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>raise_for_status()</code></td>
+<td style="text-align: left;">Throws <a href="#httperror"><code>HttpError</code></a> for a status from 400, and otherwise returns the response.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="httperror">HttpError</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">HttpError</span><span class="p">(</span><span class="nx">message</span><span class="p">,</span> <span class="nx">response</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Thrown by <code>raise_for_status()</code> and <code>download()</code> when the status of a response isn't successful.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>message</code> <em>(String)</em>: What went wrong.</li>
+<li><code>response</code> <em>(Response, optional)</em>: The response, which is kept in the <code>response</code> field.</li>
+</ul>
+</li>
+</ul>
+<h3 id="client">Client</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Client</span><span class="p">(</span>
+    <span class="nx">base_url</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">token</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">timeout</span> <span class="o">=</span> <span class="m">30000</span><span class="p">,</span> <span class="nx">redirects</span> <span class="o">=</span> <span class="m">10</span><span class="p">,</span> <span class="nx">cookies</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span>
+    <span class="nx">verify</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span> <span class="nx">proxy</span> <span class="o">=</span> <span class="kc">nil</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p>Shares settings between requests, and remembers cookies.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>base_url</code> <em>(String | Url, optional)</em>: Added in front of URLs that aren't complete.</li>
+<li><code>headers</code> <em>(Dict, optional)</em>: Headers to send with every request, including those to a full URL on another host.</li>
+<li><code>token</code> <em>(String, optional)</em>: A token for the <code>Authorization: Bearer</code> header of every request, also on other hosts.</li>
+<li><code>timeout</code> <em>(Number, optional)</em>: The time limit in milliseconds. <code>0</code> means no limit.</li>
+<li><code>redirects</code> <em>(Number, optional)</em>: How many redirects to follow, up to 100. <code>0</code> follows none.</li>
+<li><code>cookies</code> <em>(Bool, optional)</em>: Whether to remember cookies.</li>
+<li><code>verify</code> <em>(Bool, optional)</em>: <code>false</code> accepts invalid certificates, which is unsafe outside of tests.</li>
+<li><code>proxy</code> <em>(String, optional)</em>: The URL of a proxy. By default, the settings of the system are used.</li>
+</ul>
+</li>
+</ul>
+<p>It has all functions above, such as <code>client.get()</code> and <code>client.download()</code>.</p>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">api</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Client</span><span class="p">(</span><span class="s">&quot;https://api.github.com&quot;</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{</span><span class="s">&quot;Accept&quot;</span><span class="p">:</span> <span class="s">&quot;application/json&quot;</span><span class="p">});</span>
+<span class="k">var</span> <span class="nx">repo</span> <span class="o">=</span> <span class="p">(</span><span class="k">await</span> <span class="nx">api</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;/repos/rust-lang/rust&quot;</span><span class="p">)).</span><span class="nf">json</span><span class="p">();</span>
+<span class="k">echo</span> <span class="nx">repo</span><span class="p">[</span><span class="s">&quot;full_name&quot;</span><span class="p">];</span>
+</code></pre></div>
+
+<hr />
+<h2 id="apps">Apps</h2>
+<h3 id="app">App</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">App</span><span class="p">(</span>
+    <span class="nx">title</span> <span class="o">=</span> <span class="s">&quot;Kyro&quot;</span><span class="p">,</span> <span class="nx">version</span> <span class="o">=</span> <span class="s">&quot;0.1.0&quot;</span><span class="p">,</span> <span class="nx">description</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">docs</span> <span class="o">=</span> <span class="s">&quot;/docs&quot;</span><span class="p">,</span> <span class="nx">max_body</span> <span class="o">=</span> <span class="m">10485760</span><span class="p">,</span>
+    <span class="nx">dependencies</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p>A web app. Functions are connected to paths with pipelines, and their parameters say what they need from the request.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>title</code> <em>(String, optional)</em>: The name of the app in its documentation.</li>
+<li><code>version</code> <em>(String, optional)</em>: The version of the app in its documentation.</li>
+<li><code>description</code> <em>(String, optional)</em>: A text for the documentation.</li>
+<li><code>docs</code> <em>(String, optional)</em>: The path of the documentation. <code>nil</code> turns it off.</li>
+<li><code>max_body</code> <em>(Number, optional)</em>: The largest content of a request in bytes, 10 MB by default.</li>
+<li><code>dependencies</code> <em>(List, optional)</em>: Functions to run before every route, each as <code>Depends(function)</code>.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">app</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">App</span><span class="p">(</span><span class="nx">title</span> <span class="o">=</span> <span class="s">&quot;Shop&quot;</span><span class="p">);</span>
+
+<span class="k">class</span> <span class="nc">Item</span> <span class="o">&lt;</span> <span class="nx">http</span><span class="p">.</span><span class="nc">Model</span> <span class="p">{</span>
+    <span class="k">var</span> <span class="nx">name</span> <span class="o">=</span> <span class="nc">String</span><span class="p">;</span>
+    <span class="k">var</span> <span class="nx">price</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Field</span><span class="p">(</span><span class="nc">Number</span><span class="p">,</span> <span class="nx">min</span> <span class="o">=</span> <span class="m">0</span><span class="p">);</span>
+    <span class="k">var</span> <span class="nx">tags</span> <span class="o">=</span> <span class="p">[];</span>
+<span class="p">}</span>
+
+<span class="k">fn</span> <span class="nf">home</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="nx">http</span><span class="p">.</span><span class="nf">html</span><span class="p">(</span><span class="s">&quot;&lt;h1&gt;Hello!&lt;/h1&gt;&quot;</span><span class="p">);</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;/&quot;</span><span class="p">);</span>
+
+<span class="k">fn</span> <span class="nf">read_item</span><span class="p">(</span><span class="nx">id</span> <span class="o">=</span> <span class="nc">Number</span><span class="p">,</span> <span class="nx">details</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;id&quot;</span><span class="p">:</span> <span class="nx">id</span><span class="p">,</span> <span class="s">&quot;details&quot;</span><span class="p">:</span> <span class="nx">details</span><span class="p">};</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;/items/{id}&quot;</span><span class="p">);</span>
+
+<span class="k">async</span> <span class="k">fn</span> <span class="nf">create_item</span><span class="p">(</span><span class="nx">item</span> <span class="o">=</span> <span class="nc">Item</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="nx">item</span><span class="p">;</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">post</span><span class="p">(</span><span class="s">&quot;/items&quot;</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="m">201</span><span class="p">);</span>
+
+<span class="k">await</span> <span class="nx">app</span><span class="p">.</span><span class="nf">start</span><span class="p">(</span><span class="m">8000</span><span class="p">);</span>
+<span class="k">echo</span> <span class="s">&quot;http://127.0.0.1:</span><span class="p">${</span><span class="nx">app</span><span class="p">.</span><span class="nx">port</span><span class="p">}</span><span class="s">/docs&quot;</span><span class="p">;</span>
+</code></pre></div>
+
+<p><code>/items/7?details=true</code> calls <code>read_item(7, true)</code>. A request that doesn't fit, such as <code>/items/x</code>, gets status 422 and a list of the problems, and the function isn't called.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>host</code>, <code>port</code></td>
+<td style="text-align: left;">The address of the running app.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>middleware(function)</code></td>
+<td style="text-align: left;">Adds a function with the parameters <code>request</code> and <code>next</code>, which runs around every request. Returns the function.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>on_error(type)</code></td>
+<td style="text-align: left;">Answers errors of a class and its subclasses. It returns a function that takes the handler, which gets the request and the error.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>on_start(function)</code></td>
+<td style="text-align: left;">Adds a function that runs before the app starts. Returns the function.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>on_stop(function)</code></td>
+<td style="text-align: left;">Adds a function that runs after the app stops. Returns the function.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>stop()</code></td>
+<td style="text-align: left;">Finishes running requests, closes all WebSockets and stops the app. Returns a task.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>openapi()</code></td>
+<td style="text-align: left;">Returns the description of the app in the OpenAPI format, as a dictionary.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An app is also a <a href="#router"><code>Router</code></a>, so it has <code>get()</code>, <code>post()</code>, <code>route()</code>, <code>websocket()</code>, <code>include()</code>, <code>files()</code> and the other functions to add routes.</p>
+<ul>
+<li>The first route that matches is used, so add <code>/users/me</code> before <code>/users/{id}</code>.</li>
+<li>A handler can be an async function. Only one runs at a time between two <code>await</code>s, so avoid <a href="../../std/task/">blocking functions</a>.</li>
+</ul>
+<p>A handler returns a <a href="#reply"><code>Reply</code></a>, or a value that is turned into one: a dictionary, list or model is sent as JSON, <code>nil</code> as an empty reply, and anything else as text. Use <code>http.json(value)</code> to send other values as JSON.</p>
+<h4 id="start">start</h4>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">start</span><span class="p">(</span><span class="nx">port</span> <span class="o">=</span> <span class="m">0</span><span class="p">,</span> <span class="nx">host</span> <span class="o">=</span> <span class="s">&quot;127.0.0.1&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Starts the app. The script then keeps running until the app is stopped.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>port</code> <em>(Number, optional)</em>: The port. <code>0</code> picks a free one, which is then in the <code>port</code> field.</li>
+<li><code>host</code> <em>(String, optional)</em>: The address to listen on. The default is only reachable from this computer; use <code>"0.0.0.0"</code> to accept requests from the network.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Task)</em> Gives the app itself once it is ready.</li>
+</ul>
+<h4 id="cors">cors</h4>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">cors</span><span class="p">(</span><span class="nx">origins</span> <span class="o">=</span> <span class="p">[</span><span class="s">&quot;*&quot;</span><span class="p">],</span> <span class="nx">methods</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">credentials</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span> <span class="nx">max_age</span> <span class="o">=</span> <span class="m">600</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Lets websites on other origins use the app.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>origins</code> <em>(List, optional)</em>: The origins to allow, such as <code>"https://example.com"</code>. By default, all.</li>
+<li><code>methods</code> <em>(List, optional)</em>: The methods to allow. By default, all.</li>
+<li><code>headers</code> <em>(List, optional)</em>: The request headers to allow. By default, all.</li>
+<li><code>credentials</code> <em>(Bool, optional)</em>: Allows cookies. This needs a list of origins instead of <code>"*"</code>.</li>
+<li><code>max_age</code> <em>(Number, optional)</em>: How many seconds browsers remember the answer.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(App)</em> The app itself.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="nx">app</span><span class="p">.</span><span class="nf">cors</span><span class="p">([</span><span class="s">&quot;https://example.com&quot;</span><span class="p">],</span> <span class="nx">credentials</span> <span class="o">=</span> <span class="kc">true</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="parameters">Parameters</h3>
+<p>The default value of a parameter gives its type. Values from the URL are converted to it:</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Parameter</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>id</code>, with <code>{id}</code> in the path</td>
+<td style="text-align: left;">Text from the path.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>id = Number</code>, with <code>{id}</code> in the path</td>
+<td style="text-align: left;">A number from the path.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>q</code> or <code>q = String</code></td>
+<td style="text-align: left;">Required text from the query, such as <code>?q=cats</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>limit = 10</code>, <code>deep = false</code></td>
+<td style="text-align: left;">An optional number, <code>true</code> or <code>false</code> from the query.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>q = nil</code></td>
+<td style="text-align: left;">Optional text from the query.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tag = [String]</code></td>
+<td style="text-align: left;">A list from the query: <code>?tag=a&amp;tag=b</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>item = Item</code></td>
+<td style="text-align: left;">A <a href="#model"><code>Model</code></a> from the JSON content.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data = Dict</code></td>
+<td style="text-align: left;">Any JSON object.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>request</code></td>
+<td style="text-align: left;">The <a href="#request"><code>Request</code></a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Several parameters with JSON content are read from an object with their names. JSON is only accepted with the header <code>Content-Type: application/json</code>.</p>
+<p>Use the functions below to read a parameter from another place.</p>
+<h3 id="query-path-header-cookie-form-body">Query / Path / Header / Cookie / Form / Body</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Query</span><span class="p">(</span><span class="nx">spec</span> <span class="o">=</span> <span class="nc">String</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nc">Path</span><span class="p">(</span><span class="nx">spec</span> <span class="o">=</span> <span class="nc">String</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nc">Header</span><span class="p">(</span><span class="nx">spec</span> <span class="o">=</span> <span class="nc">String</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nc">Cookie</span><span class="p">(</span><span class="nx">spec</span> <span class="o">=</span> <span class="nc">String</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nc">Form</span><span class="p">(</span><span class="nx">spec</span> <span class="o">=</span> <span class="nc">String</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+<span class="nc">Body</span><span class="p">(</span><span class="nx">spec</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<ul>
+<li><strong><code>Query</code></strong>: Reads a parameter from the query of the URL.</li>
+<li><strong><code>Path</code></strong>: Reads a parameter from the path.</li>
+<li><strong><code>Header</code></strong>: Reads a parameter from a header. The parameter <code>user_agent</code> reads the header <code>User-Agent</code>.</li>
+<li><strong><code>Cookie</code></strong>: Reads a parameter from a cookie.</li>
+<li><strong><code>Form</code></strong>: Reads a parameter from a submitted form. A model reads all of its fields. File uploads are not supported.</li>
+<li>
+<p><strong><code>Body</code></strong>: Reads a parameter from the JSON content.</p>
+</li>
+<li>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>spec</code> <em>(Any, optional)</em>: A type, a default value or a <code>Field</code>.</li>
+<li><code>name</code> <em>(String, optional)</em>: The name in the request, if it differs from the parameter.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">fn</span> <span class="nf">login</span><span class="p">(</span><span class="nx">user</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Form</span><span class="p">(</span><span class="nc">String</span><span class="p">),</span> <span class="nx">user_agent</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Header</span><span class="p">(</span><span class="kc">nil</span><span class="p">),</span> <span class="nx">session</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Cookie</span><span class="p">(</span><span class="kc">nil</span><span class="p">))</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="nx">http</span><span class="p">.</span><span class="nf">redirect</span><span class="p">(</span><span class="s">&quot;/&quot;</span><span class="p">).</span><span class="nf">set_cookie</span><span class="p">(</span><span class="s">&quot;session&quot;</span><span class="p">,</span> <span class="s">&quot;...&quot;</span><span class="p">);</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">post</span><span class="p">(</span><span class="s">&quot;/login&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="model">Model</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Model</span><span class="p">(</span><span class="nx">values</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">from_text</span> <span class="o">=</span> <span class="kc">false</span><span class="p">)</span>
+</code></pre></div>
+
+<p>The base of classes that describe data. Each <code>var</code> declares a field with a type or a default value. Creating a model throws <a href="#validationerror"><code>ValidationError</code></a> if the values don't fit. Values without a declared field are ignored.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>values</code> <em>(Dict, optional)</em>: The values of the fields.</li>
+<li><code>from_text</code> <em>(Bool, optional)</em>: <code>true</code> converts texts such as <code>"12"</code> to the types of the fields.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">class</span> <span class="nc">Address</span> <span class="o">&lt;</span> <span class="nx">http</span><span class="p">.</span><span class="nc">Model</span> <span class="p">{</span>
+    <span class="k">var</span> <span class="nx">city</span> <span class="o">=</span> <span class="nc">String</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">class</span> <span class="nc">User</span> <span class="o">&lt;</span> <span class="nx">http</span><span class="p">.</span><span class="nc">Model</span> <span class="p">{</span>
+    <span class="s">&quot;Someone with an account.&quot;</span><span class="p">;</span>
+
+    <span class="k">var</span> <span class="nx">name</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Field</span><span class="p">(</span><span class="nc">String</span><span class="p">,</span> <span class="nx">min</span> <span class="o">=</span> <span class="m">1</span><span class="p">,</span> <span class="nx">max</span> <span class="o">=</span> <span class="m">50</span><span class="p">);</span>
+    <span class="k">var</span> <span class="nx">age</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">;</span>
+    <span class="k">var</span> <span class="nx">address</span> <span class="o">=</span> <span class="nc">Address</span><span class="p">;</span>
+    <span class="k">var</span> <span class="nx">roles</span> <span class="o">=</span> <span class="p">[</span><span class="s">&quot;reader&quot;</span><span class="p">];</span>
+    <span class="k">var</span> <span class="nx">friends</span> <span class="o">=</span> <span class="p">[</span><span class="nc">String</span><span class="p">];</span>
+
+    <span class="k">fn</span> <span class="nf">validate</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">if</span> <span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="nx">roles</span><span class="p">.</span><span class="nf">contains</span><span class="p">(</span><span class="s">&quot;admin&quot;</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="p">.</span><span class="nx">age</span> <span class="o">==</span> <span class="kc">nil</span><span class="p">)</span> <span class="p">{</span>
+            <span class="k">throw</span> <span class="nc">ValueError</span><span class="p">(</span><span class="s">&quot;admins need an age&quot;</span><span class="p">);</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">var</span> <span class="nx">user</span> <span class="o">=</span> <span class="nc">User</span><span class="p">({</span><span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="s">&quot;Ada&quot;</span><span class="p">,</span> <span class="s">&quot;address&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s">&quot;city&quot;</span><span class="p">:</span> <span class="s">&quot;London&quot;</span><span class="p">},</span> <span class="s">&quot;friends&quot;</span><span class="p">:</span> <span class="p">[]});</span>
+<span class="k">echo</span> <span class="nx">user</span><span class="p">.</span><span class="nx">address</span><span class="p">.</span><span class="nx">city</span><span class="p">;</span> <span class="c1">// London</span>
+<span class="k">echo</span> <span class="nx">user</span><span class="p">.</span><span class="nf">to_dict</span><span class="p">();</span>
+</code></pre></div>
+
+<p><code>[String]</code> is a required list of texts, while a list of values such as <code>["reader"]</code> is a default.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>validate()</code></td>
+<td style="text-align: left;">Does nothing by default. Override it to check the values together; a <code>ValueError</code> it throws is added to the problems.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>to_dict()</code></td>
+<td style="text-align: left;">Returns the values as a dictionary, with the models inside converted too.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="validationerror">ValidationError</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">ValidationError</span><span class="p">(</span><span class="nx">errors</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Thrown when values don't fit a model. The message describes all problems.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>errors</code> <em>(List)</em>: The problems, which are kept in the <code>errors</code> field. Each is a dictionary with <code>loc</code>, the place as a list of names, and <code>msg</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="field">Field</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Field</span><span class="p">(</span>
+    <span class="nx">type</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">default</span> <span class="o">=</span> <span class="nc">REQUIRED</span><span class="p">,</span> <span class="nx">min</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">max</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">whole</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span> <span class="nx">choices</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span>
+    <span class="nx">description</span> <span class="o">=</span> <span class="kc">nil</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p>Describes a value with limits, for a model or a parameter.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>type</code> <em>(Class | List, optional)</em>: <code>String</code>, <code>Number</code>, <code>Bool</code>, <code>List</code>, <code>Dict</code>, a model, a list such as <code>[Item]</code>, or <code>nil</code> for anything.</li>
+<li><code>default</code> <em>(Any, optional)</em>: The value to use if there is none. Without it, a value is required.</li>
+<li><code>min</code> <em>(Number, optional)</em>: The smallest number, or the shortest length of texts and lists.</li>
+<li><code>max</code> <em>(Number, optional)</em>: The largest number, or the longest length of texts and lists.</li>
+<li><code>whole</code> <em>(Bool, optional)</em>: <code>true</code> only accepts whole numbers.</li>
+<li><code>choices</code> <em>(List, optional)</em>: The only values to accept.</li>
+<li><code>description</code> <em>(String, optional)</em>: A text for the documentation of the app.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">fn</span> <span class="nf">search</span><span class="p">(</span><span class="nx">q</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Field</span><span class="p">(</span><span class="nc">String</span><span class="p">,</span> <span class="nx">min</span> <span class="o">=</span> <span class="m">3</span><span class="p">),</span> <span class="nx">page</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Field</span><span class="p">(</span><span class="nc">Number</span><span class="p">,</span> <span class="m">1</span><span class="p">,</span> <span class="nx">min</span> <span class="o">=</span> <span class="m">1</span><span class="p">,</span> <span class="nx">whole</span> <span class="o">=</span> <span class="kc">true</span><span class="p">))</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;q&quot;</span><span class="p">:</span> <span class="nx">q</span><span class="p">,</span> <span class="s">&quot;page&quot;</span><span class="p">:</span> <span class="nx">page</span><span class="p">};</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;/search&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>is_required</code></td>
+<td style="text-align: left;"><code>true</code> if there is no default value.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>is_structured</code></td>
+<td style="text-align: left;"><code>true</code> for dictionaries, models and lists of them, which are read from JSON content.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>get_default()</code></td>
+<td style="text-align: left;">Returns the default value. Lists and dictionaries are copied.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="depends">Depends</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Depends</span><span class="p">(</span><span class="nx">function</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Fills a parameter with the result of another function, which can have the same kinds of parameters and its own dependencies. It runs once for each request, however often it is used.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>function</code> <em>(Callable)</em>: The function to run, which can be async.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">async</span> <span class="k">fn</span> <span class="nf">current_user</span><span class="p">(</span><span class="nx">token</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Header</span><span class="p">(</span><span class="kc">nil</span><span class="p">,</span> <span class="s">&quot;x-token&quot;</span><span class="p">))</span> <span class="p">{</span>
+    <span class="k">if</span> <span class="p">(</span><span class="nx">token</span> <span class="o">!=</span> <span class="s">&quot;secret&quot;</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">throw</span> <span class="nx">http</span><span class="p">.</span><span class="nf">HttpException</span><span class="p">(</span><span class="m">401</span><span class="p">,</span> <span class="s">&quot;Please log in.&quot;</span><span class="p">);</span>
+    <span class="p">}</span>
+    <span class="k">return</span> <span class="s">&quot;ada&quot;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">fn</span> <span class="nf">profile</span><span class="p">(</span><span class="nx">user</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Depends</span><span class="p">(</span><span class="nx">current_user</span><span class="p">))</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="nx">user</span><span class="p">};</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;/me&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<p>To run it without using its result, pass <code>dependencies = [http.Depends(current_user)]</code> to a route, router or app. The dependencies of an app must be given before its routes are added.</p>
+<h3 id="router">Router</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Router</span><span class="p">(</span><span class="nx">prefix</span> <span class="o">=</span> <span class="s">&quot;&quot;</span><span class="p">,</span> <span class="nx">tags</span> <span class="o">=</span> <span class="p">[],</span> <span class="nx">dependencies</span> <span class="o">=</span> <span class="p">[])</span>
+</code></pre></div>
+
+<p>Groups routes, for example in another file. <code>include()</code> adds them to an app or another router.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>prefix</code> <em>(String, optional)</em>: Added in front of all paths.</li>
+<li><code>tags</code> <em>(List, optional)</em>: Groups for the documentation of the app.</li>
+<li><code>dependencies</code> <em>(List, optional)</em>: Functions to run before every route, each as <code>Depends(function)</code>.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">admin</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Router</span><span class="p">(</span><span class="s">&quot;/admin&quot;</span><span class="p">,</span> <span class="nx">tags</span> <span class="o">=</span> <span class="p">[</span><span class="s">&quot;admin&quot;</span><span class="p">],</span> <span class="nx">dependencies</span> <span class="o">=</span> <span class="p">[</span><span class="nx">http</span><span class="p">.</span><span class="nf">Depends</span><span class="p">(</span><span class="nx">current_user</span><span class="p">)]);</span>
+
+<span class="k">fn</span> <span class="nf">stats</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s">&quot;visits&quot;</span><span class="p">:</span> <span class="m">3</span><span class="p">};</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">admin</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="s">&quot;/stats&quot;</span><span class="p">);</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nf">include</span><span class="p">(</span><span class="nx">admin</span><span class="p">);</span>
+</code></pre></div>
+
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>get(path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false)</code></td>
+<td style="text-align: left;">Connects a function to <code>GET</code> requests. The parameters work as in <code>route()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>post(path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false)</code></td>
+<td style="text-align: left;">Connects a function to <code>POST</code> requests. The parameters work as in <code>route()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>put(path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false)</code></td>
+<td style="text-align: left;">Connects a function to <code>PUT</code> requests. The parameters work as in <code>route()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>patch(path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false)</code></td>
+<td style="text-align: left;">Connects a function to <code>PATCH</code> requests. The parameters work as in <code>route()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>delete(path, status = nil, tags = [], summary = nil, dependencies = [], hidden = false)</code></td>
+<td style="text-align: left;">Connects a function to <code>DELETE</code> requests. The parameters work as in <code>route()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>websocket(path, dependencies = [], protocols = [])</code></td>
+<td style="text-align: left;">Connects a function to WebSockets. <code>protocols</code> lists the protocols it accepts, and the other parameters work as in <code>route()</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>include(router, prefix = "")</code></td>
+<td style="text-align: left;">Adds the routes that another router has at this time, with <code>prefix</code> in front of their paths. Returns the router itself.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>files(path, folder)</code></td>
+<td style="text-align: left;">Sends the files in a folder, for paths that start with <code>path</code>. For a folder, its <code>index.html</code> is sent. Returns the router itself.</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="route">route</h4>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">route</span><span class="p">(</span>
+    <span class="nx">method</span><span class="p">,</span> <span class="nx">path</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">tags</span> <span class="o">=</span> <span class="p">[],</span> <span class="nx">summary</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">dependencies</span> <span class="o">=</span> <span class="p">[],</span> <span class="nx">hidden</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="nx">protocols</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p>Connects a function to a path, for any method. It returns a function that takes the handler, so use it with a pipeline.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>method</code> <em>(String)</em>: The method, such as <code>"GET"</code>.</li>
+<li><code>path</code> <em>(String)</em>: The path. <code>{name}</code> matches one part, and <code>{name:path}</code> at the end matches the rest.</li>
+<li><code>status</code> <em>(Number, optional)</em>: The status of a successful answer. By default 200, or 204 without content.</li>
+<li><code>tags</code> <em>(List, optional)</em>: Groups for the documentation of the app.</li>
+<li><code>summary</code> <em>(String, optional)</em>: A title for the documentation. By default, it is made from the name of the function.</li>
+<li><code>dependencies</code> <em>(List, optional)</em>: Functions to run first, each as <code>Depends(function)</code>.</li>
+<li><code>hidden</code> <em>(Bool, optional)</em>: <code>true</code> leaves the route out of the documentation.</li>
+<li><code>protocols</code> <em>(List, optional)</em>: The protocols a WebSocket accepts.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Callable)</em> A function that adds a handler and returns it.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">fn</span> <span class="nf">check</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="s">&quot;ready&quot;</span><span class="p">;</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">route</span><span class="p">(</span><span class="s">&quot;GET&quot;</span><span class="p">,</span> <span class="s">&quot;/status&quot;</span><span class="p">,</span> <span class="nx">tags</span> <span class="o">=</span> <span class="p">[</span><span class="s">&quot;health&quot;</span><span class="p">]);</span>
+</code></pre></div>
+
+<h3 id="middleware">Middleware</h3>
+<p><code>app.middleware</code> adds a function that runs around every request. <code>next(request)</code> gives the reply. The first middleware that was added is the outermost. WebSockets don't pass through it.</p>
+<div class="codehilite"><pre><span></span><code><span class="k">async</span> <span class="k">fn</span> <span class="nf">add_version</span><span class="p">(</span><span class="nx">request</span><span class="p">,</span> <span class="nx">next</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">var</span> <span class="nx">reply</span> <span class="o">=</span> <span class="k">await</span> <span class="nf">next</span><span class="p">(</span><span class="nx">request</span><span class="p">);</span>
+    <span class="nx">reply</span><span class="p">.</span><span class="nx">headers</span><span class="p">[</span><span class="s">&quot;x-version&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s">&quot;1&quot;</span><span class="p">;</span>
+    <span class="k">return</span> <span class="nx">reply</span><span class="p">;</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nx">middleware</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="errors">Errors</h3>
+<p>Throw <a href="#httpexception"><code>HttpException</code></a> to stop a handler and answer with a status. Other errors are printed, and the client gets status 500. <code>on_error</code> changes the answer for a class of errors and its subclasses; the first function that fits is used:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">fn</span> <span class="nf">not_there</span><span class="p">(</span><span class="nx">request</span><span class="p">,</span> <span class="nx">error</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Reply</span><span class="p">({</span><span class="s">&quot;problem&quot;</span><span class="p">:</span> <span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">},</span> <span class="m">404</span><span class="p">);</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">on_error</span><span class="p">(</span><span class="nc">IndexError</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="httpexception">HttpException</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">HttpException</span><span class="p">(</span><span class="nx">status</span><span class="p">,</span> <span class="nx">detail</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{})</span>
+</code></pre></div>
+
+<p>Stops a handler and answers with an error, as <code>{"detail": ...}</code>.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>status</code> <em>(Number)</em>: The status, such as <code>404</code>.</li>
+<li><code>detail</code> <em>(Any, optional)</em>: What went wrong. By default, the name of the status, such as <code>"Not Found"</code>.</li>
+<li><code>headers</code> <em>(Dict, optional)</em>: Headers to send.</li>
+</ul>
+</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">throw</span> <span class="nx">http</span><span class="p">.</span><span class="nf">HttpException</span><span class="p">(</span><span class="m">404</span><span class="p">,</span> <span class="s">&quot;There is no such item.&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="requesterror">RequestError</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">RequestError</span><span class="p">(</span><span class="nx">errors</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Thrown when a request doesn't fit the parameters of a handler. It inherits from <a href="#validationerror"><code>ValidationError</code></a>. The client gets status 422 and the problems, unless <code>on_error()</code> changes the answer.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>errors</code> <em>(List)</em>: The problems, as in <code>ValidationError</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="websockets">WebSockets</h3>
+<p>A function with a <code>socket</code> parameter talks to a <a href="../websocket/#websocket"><code>WebSocket</code></a>. Other parameters work as above, except those that need content. The connection closes when the function ends. If a dependency throws an error, the connection is refused.</p>
+<div class="codehilite"><pre><span></span><code><span class="k">async</span> <span class="k">fn</span> <span class="nf">echo_back</span><span class="p">(</span><span class="nx">socket</span><span class="p">,</span> <span class="nx">name</span> <span class="o">=</span> <span class="s">&quot;you&quot;</span><span class="p">)</span> <span class="p">{</span>
+    <span class="k">var</span> <span class="nx">message</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">socket</span><span class="p">.</span><span class="nf">receive</span><span class="p">();</span>
+    <span class="k">while</span> <span class="p">(</span><span class="nx">message</span> <span class="o">!=</span> <span class="kc">nil</span><span class="p">)</span> <span class="p">{</span>
+        <span class="k">await</span> <span class="nx">socket</span><span class="p">.</span><span class="nf">send</span><span class="p">(</span><span class="s">&quot;</span><span class="p">${</span><span class="nx">name</span><span class="p">}</span><span class="s">: </span><span class="p">${</span><span class="nx">message</span><span class="p">}</span><span class="s">&quot;</span><span class="p">);</span>
+        <span class="nx">message</span> <span class="o">=</span> <span class="k">await</span> <span class="nx">socket</span><span class="p">.</span><span class="nf">receive</span><span class="p">();</span>
+    <span class="p">}</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">websocket</span><span class="p">(</span><span class="s">&quot;/echo&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<p>Browsers let any website open WebSockets and send your cookies along. If you use cookies to log in, compare <code>socket.headers["origin"]</code> with your own address. See <a href="../websocket/"><code>lib:websocket</code></a> for rooms and the client.</p>
+<h3 id="documentation-of-the-app">Documentation of the app</h3>
+<p><code>/openapi.json</code> describes the app in the OpenAPI format, and <code>/docs</code> shows it as a page to try requests. Doc strings of functions and models are included. The page loads Swagger UI from <code>cdn.jsdelivr.net</code>, so it needs the internet. <code>docs = nil</code> turns both off.</p>
+<h3 id="request_1">Request</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Request</span><span class="p">(</span><span class="nx">data</span><span class="p">)</span>
+</code></pre></div>
+
+<p>A request that an app received. Handlers get it with a parameter named <code>request</code>.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>method</code>, <code>path</code></td>
+<td style="text-align: left;">Such as <code>"GET"</code> and <code>"/users/7"</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>params</code></td>
+<td style="text-align: left;">The matched parts of the path.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>query</code></td>
+<td style="text-align: left;">The values in the query of the URL.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>headers</code></td>
+<td style="text-align: left;">The <a href="#headers"><code>Headers</code></a>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cookies</code></td>
+<td style="text-align: left;">A dictionary of cookies.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>text()</code></td>
+<td style="text-align: left;">Returns the content as text.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>json()</code></td>
+<td style="text-align: left;">Converts the content from JSON. Throws <code>ValueError</code> if it isn't valid.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>bytes()</code></td>
+<td style="text-align: left;">Returns the content as a list of bytes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>form()</code></td>
+<td style="text-align: left;">Returns the fields of a submitted form as a dictionary.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>host</code>, <code>port</code></td>
+<td style="text-align: left;">The address of the client.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>state</code></td>
+<td style="text-align: left;">A dictionary to share values between middleware and handlers.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="reply">Reply</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Reply</span><span class="p">(</span><span class="nx">body</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{},</span> <span class="nx">path</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Sets the content, status and headers of an answer.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>body</code> <em>(Any, optional)</em>: The content. A dictionary, list or model is sent as JSON, and anything else as text.</li>
+<li><code>status</code> <em>(Number, optional)</em>: The status. By default 200, or 204 without content.</li>
+<li><code>headers</code> <em>(Dict, optional)</em>: Headers to send. A list as value sends the header several times.</li>
+<li><code>path</code> <em>(String, optional)</em>: A file to send instead of <code>body</code>.</li>
+</ul>
+</li>
+</ul>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>body</code>, <code>path</code></td>
+<td style="text-align: left;">The text, or the file to send instead.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>status</code></td>
+<td style="text-align: left;">The status.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>headers</code></td>
+<td style="text-align: left;">A dictionary of headers, with names in lower case.</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="set_cookie">set_cookie</h4>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">set_cookie</span><span class="p">(</span>
+    <span class="nx">name</span><span class="p">,</span> <span class="nx">value</span><span class="p">,</span> <span class="nx">max_age</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">path</span> <span class="o">=</span> <span class="s">&quot;/&quot;</span><span class="p">,</span> <span class="nx">http_only</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span> <span class="nx">secure</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span>
+    <span class="nx">same_site</span> <span class="o">=</span> <span class="s">&quot;Lax&quot;</span>
+<span class="p">)</span>
+</code></pre></div>
+
+<p>Adds a cookie.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>name</code> <em>(String)</em>: The name.</li>
+<li><code>value</code> <em>(Any)</em>: The value, which is sent as text.</li>
+<li><code>max_age</code> <em>(Number, optional)</em>: The seconds until it expires. <code>0</code> deletes it. By default, it lasts until the browser is closed.</li>
+<li><code>path</code> <em>(String, optional)</em>: Only pages below this path get the cookie.</li>
+<li><code>http_only</code> <em>(Bool, optional)</em>: Hides the cookie from scripts in the page.</li>
+<li><code>secure</code> <em>(Bool, optional)</em>: Only sends the cookie over <code>https</code>. Use <code>true</code> for websites with <code>https</code>.</li>
+<li><code>same_site</code> <em>(String, optional)</em>: <code>"Lax"</code>, <code>"Strict"</code> or <code>"None"</code>, for requests that come from other websites.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Reply)</em> The reply itself.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">fn</span> <span class="nf">login</span><span class="p">()</span> <span class="p">{</span>
+    <span class="k">return</span> <span class="nx">http</span><span class="p">.</span><span class="nf">redirect</span><span class="p">(</span><span class="s">&quot;/&quot;</span><span class="p">).</span><span class="nf">set_cookie</span><span class="p">(</span><span class="s">&quot;theme&quot;</span><span class="p">,</span> <span class="s">&quot;dark&quot;</span><span class="p">,</span> <span class="nx">max_age</span> <span class="o">=</span> <span class="m">86400</span><span class="p">);</span>
+<span class="p">}</span> <span class="o">|&gt;</span> <span class="nx">app</span><span class="p">.</span><span class="nf">post</span><span class="p">(</span><span class="s">&quot;/theme&quot;</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="html">html</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">html</span><span class="p">(</span><span class="nx">text</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="m">200</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Creates a reply with an HTML page.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>text</code> <em>(String)</em>: The page.</li>
+<li><code>status</code> <em>(Number, optional)</em>: The status.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Reply)</em> The reply.</li>
+</ul>
+<h3 id="json">json</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">json</span><span class="p">(</span><span class="nx">value</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="m">200</span><span class="p">,</span> <span class="nx">headers</span> <span class="o">=</span> <span class="p">{})</span>
+</code></pre></div>
+
+<p>Creates a reply with any value as JSON, including strings and <code>nil</code>.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>value</code> <em>(Any)</em>: The value.</li>
+<li><code>status</code> <em>(Number, optional)</em>: The status.</li>
+<li><code>headers</code> <em>(Dict, optional)</em>: Headers to send.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Reply)</em> The reply.</li>
+</ul>
+<h3 id="file">file</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">file</span><span class="p">(</span><span class="nx">path</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="m">200</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Creates a reply with the content of a file. Don't build the path from values of the request, as they could point outside of your folder; use <code>files()</code> of the app instead.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>path</code> <em>(String)</em>: The file. Its extension gives the content type.</li>
+<li><code>status</code> <em>(Number, optional)</em>: The status.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Reply)</em> The reply.</li>
+</ul>
+<h3 id="redirect">redirect</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">redirect</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">status</span> <span class="o">=</span> <span class="m">302</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Creates a reply that sends the browser to another URL.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>url</code> <em>(String | Url)</em>: The new URL, or a path such as <code>"/"</code>.</li>
+<li><code>status</code> <em>(Number, optional)</em>: The status, such as <code>301</code> for a permanent move.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(Reply)</em> The reply.</li>
+</ul>
+<hr />
+<h2 id="helpers">Helpers</h2>
+<h3 id="url">Url</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Url</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span> <span class="nx">base</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nx">params</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Splits a URL into <code>href</code>, <code>scheme</code>, <code>username</code>, <code>password</code>, <code>host</code>, <code>port</code>, <code>path</code>, <code>query</code>, <code>params</code> and <code>fragment</code>. Every function of this module that needs a URL accepts it. Throws <code>ValueError</code> if the URL isn't valid.</p>
+<ul class="fields">
+<li><strong>Parameters:</strong><ul>
+<li><code>url</code> <em>(String | Url)</em>: The URL. It can be relative if there is a <code>base</code>.</li>
+<li><code>base</code> <em>(String | Url, optional)</em>: The URL that a relative one starts from.</li>
+<li><code>params</code> <em>(Dict, optional)</em>: Values to add to the query.</li>
+</ul>
+</li>
+</ul>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>join(url)</code></td>
+<td style="text-align: left;">Follows a relative link and returns a new <code>Url</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>with_params(params)</code></td>
+<td style="text-align: left;">Adds values to the query and returns a new <code>Url</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">http</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:http&quot;</span><span class="p">);</span>
+
+<span class="k">var</span> <span class="nx">url</span> <span class="o">=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Url</span><span class="p">(</span><span class="s">&quot;https://example.com/docs/intro?lang=en&quot;</span><span class="p">);</span>
+<span class="k">echo</span> <span class="nx">url</span><span class="p">.</span><span class="nx">host</span><span class="p">;</span>                              <span class="c1">// example.com</span>
+<span class="k">echo</span> <span class="nx">url</span><span class="p">.</span><span class="nx">params</span><span class="p">[</span><span class="s">&quot;lang&quot;</span><span class="p">];</span>                    <span class="c1">// en</span>
+<span class="k">echo</span> <span class="nx">url</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="s">&quot;../blog&quot;</span><span class="p">);</span>                   <span class="c1">// https://example.com/blog</span>
+<span class="k">echo</span> <span class="nx">url</span><span class="p">.</span><span class="nf">with_params</span><span class="p">({</span><span class="s">&quot;page&quot;</span><span class="p">:</span> <span class="m">2</span><span class="p">});</span>          <span class="c1">// https://example.com/docs/intro?lang=en&amp;page=2</span>
+</code></pre></div>
+
+<h3 id="headers">Headers</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nc">Headers</span><span class="p">(</span><span class="nx">pairs</span> <span class="o">=</span> <span class="p">[])</span>
+</code></pre></div>
+
+<p>The headers of a request or response. <code>headers["Content-Type"]</code> gives a value, or <code>nil</code> if there is none. Upper and lower case make no difference.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Member</th>
+<th style="text-align: left;">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>get(name, default = nil)</code></td>
+<td style="text-align: left;">Returns a value, or <code>default</code> if there is none. Repeated headers are joined with commas.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>get_all(name)</code></td>
+<td style="text-align: left;">Returns a list of all values, for headers such as <code>Set-Cookie</code> that can appear several times.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>has(name)</code></td>
+<td style="text-align: left;">Returns <code>true</code> if the header exists.</td>
+</tr>
+</tbody>
+</table></div>
+  </div>
+  
+  <script>
+    document.querySelectorAll('article h2, article h3').forEach((header) => {
+      toc.observer.observe(header);
+    });
+  </script>
+</article>
+                                <div class="mx-auto flex flex-wrap h-16 w-full max-w-2xl items-center gap-2 px-4 md:px-0">
+    
+    <a data-slot="button"
+        class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-secondary text-secondary-foreground hover:bg-secondary/80 h-8 rounded-md gap-1.5 px-3 has-[&gt;svg]:px-2.5 shadow-none"
+        href="../datetime/">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="tabler-icon tabler-icon-arrow-left ">
+            <path d="M5 12l14 0"></path>
+            <path d="M5 12l6 6"></path>
+            <path d="M5 12l6 -6"></path>
+        </svg>
+        <span class="max-[500px]:hidden">datetime</span>
+    </a>
+    
+    
+    <a data-slot="button"
+        class="inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 shrink-0 [&amp;_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive bg-secondary text-secondary-foreground hover:bg-secondary/80 h-8 rounded-md gap-1.5 px-3 has-[&gt;svg]:px-2.5 ml-auto shadow-none"
+        href="../json/">
+        <span class="max-[500px]:hidden">json</span>
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="tabler-icon tabler-icon-arrow-right ">
+            <path d="M5 12l14 0"></path>
+            <path d="M13 18l6 -6"></path>
+            <path d="M13 6l6 6"></path>
+        </svg>
+    </a>
+    
+</div>
+                                
+                                
+                            </div>
+                            
+                            <dialog id="bottom-sidebar" onclick="onBottomSidebarDialogClick(event)" class="bg-transparent"
+    style="position: fixed; left: 0px; top: 0px; transform: translate(0px, 58px); min-width: max-content; --radix-popper-transform-origin: 0% 0px; will-change: transform; z-index: 50; --radix-popper-available-width: 504px; --radix-popper-available-height: 857px; --radix-popper-anchor-width: 72.94999694824219px; --radix-popper-anchor-height: 32px;">
+    <div data-side="bottom" data-align="start" data-state="open" role="dialog" data-slot="popover-content"
+        class="text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 origin-(--radix-popover-content-transform-origin) border outline-hidden bg-background/90 no-scrollbar h-(--radix-popper-available-height) w-(--radix-popper-available-width) overflow-y-auto rounded-none border-none p-0 shadow-none backdrop-blur duration-100"
+        style="--radix-popover-content-transform-origin: var(--radix-popper-transform-origin); --radix-popover-content-available-width: var(--radix-popper-available-width); --radix-popover-content-available-height: var(--radix-popper-available-height); --radix-popover-trigger-width: var(--radix-popper-anchor-width); --radix-popover-trigger-height: var(--radix-popper-anchor-height);"
+        tabindex="-1">
+        <div class="flex flex-col gap-12 overflow-auto px-6 py-6">
+            
+            
+            
+
+            
+            <div class="flex flex-col gap-4">
+                <div class="text-muted-foreground text-sm font-medium">Menu</div>
+                <div class="flex flex-col gap-3">
+                    
+                    <a class="text-2xl font-medium" href="../..">
+                        
+                        Home
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../installation/">
+                        
+                        Installation
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../executables/">
+                        
+                        Executables
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../editors/">
+                        
+                        Editors
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../reference/">
+                        
+                        API Reference
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../syntax/">
+                        
+                        Syntax
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../OOP/">
+                        
+                        OOP in kyro
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../GRAMMAR/">
+                        
+                        Grammar
+                        
+                    </a>
+                    
+                </div>
+            </div>
+            
+
+            
+            <div class="flex flex-col gap-8">
+                
+                <div class="flex flex-col gap-4">
+                    <div class="text-muted-foreground text-sm font-medium">Documentation</div>
+                    
+                    <div class="flex flex-col gap-3">
+                        
+                        <a class="text-2xl font-medium" href="../../core/">
+                            
+                            core
+                            
+                        </a>
+                        
+                    </div>
+                    
+                </div>
+                
+            </div>
+            
+            
+
+        </div>
+    </div>
+</dialog>
+                            <div
+                                class="sticky top-[calc(var(--header-height)+1px)] ml-auto hidden h-[calc(100svh-var(--header-height)-var(--footer-height))] w-72 flex-col gap-4 overflow-hidden overscroll-none pb-8 xl:flex">
+                                <div class="h-(--top-spacing) shrink-0"></div>
+                                
+                                
+                                <div id="toc" view-transition-name="toc" class="no-scrollbar overflow-y-auto px-8">
+    <div class="flex flex-col gap-2 p-4 pt-0 text-sm">
+        <p class="text-muted-foreground bg-background sticky top-0 h-6 text-xs">On This Page</p>
+        
+        
+        
+        
+        <a href="#requests"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#requests');">
+            Requests
+        </a>
+        
+        
+        <a href="#request"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#request');">
+            request
+        </a>
+        
+        <a href="#get-head"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#get-head');">
+            get / head
+        </a>
+        
+        <a href="#post-put-patch-delete"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#post-put-patch-delete');">
+            post / put / patch / delete
+        </a>
+        
+        <a href="#download"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#download');">
+            download
+        </a>
+        
+        <a href="#response"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#response');">
+            Response
+        </a>
+        
+        <a href="#httperror"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#httperror');">
+            HttpError
+        </a>
+        
+        <a href="#client"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#client');">
+            Client
+        </a>
+        
+        
+
+        
+        <a href="#apps"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#apps');">
+            Apps
+        </a>
+        
+        
+        <a href="#app"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#app');">
+            App
+        </a>
+        
+        <a href="#parameters"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#parameters');">
+            Parameters
+        </a>
+        
+        <a href="#query-path-header-cookie-form-body"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#query-path-header-cookie-form-body');">
+            Query / Path / Header / Cookie / Form / Body
+        </a>
+        
+        <a href="#model"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#model');">
+            Model
+        </a>
+        
+        <a href="#validationerror"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#validationerror');">
+            ValidationError
+        </a>
+        
+        <a href="#field"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#field');">
+            Field
+        </a>
+        
+        <a href="#depends"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#depends');">
+            Depends
+        </a>
+        
+        <a href="#router"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#router');">
+            Router
+        </a>
+        
+        <a href="#middleware"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#middleware');">
+            Middleware
+        </a>
+        
+        <a href="#errors"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#errors');">
+            Errors
+        </a>
+        
+        <a href="#httpexception"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#httpexception');">
+            HttpException
+        </a>
+        
+        <a href="#requesterror"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#requesterror');">
+            RequestError
+        </a>
+        
+        <a href="#websockets"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#websockets');">
+            WebSockets
+        </a>
+        
+        <a href="#documentation-of-the-app"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#documentation-of-the-app');">
+            Documentation of the app
+        </a>
+        
+        <a href="#request_1"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#request_1');">
+            Request
+        </a>
+        
+        <a href="#reply"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#reply');">
+            Reply
+        </a>
+        
+        <a href="#html"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#html');">
+            html
+        </a>
+        
+        <a href="#json"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#json');">
+            json
+        </a>
+        
+        <a href="#file"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#file');">
+            file
+        </a>
+        
+        <a href="#redirect"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#redirect');">
+            redirect
+        </a>
+        
+        
+
+        
+        <a href="#helpers"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#helpers');">
+            Helpers
+        </a>
+        
+        
+        <a href="#url"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#url');">
+            Url
+        </a>
+        
+        <a href="#headers"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#headers');">
+            Headers
+        </a>
+        
+        
+
+        
+        
+        
+        
+
+    </div>
+    <div class="h-12"></div>
+
+</div>
+                                
+                                
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <footer view-transition-name="footer"
+    class="group-has-[.section-soft]/body:bg-surface/40 3xl:fixed:bg-transparent dark:bg-transparent">
+    <div class="container-wrapper px-4 xl:px-6">
+        <div class="flex h-(--footer-height) items-center justify-between">
+            <div class="text-muted-foreground w-full text-center text-xs leading-loose sm:text-sm">
+                
+                <a href="https://github.com/asiffer/mkdocs-shadcn">shadcn theme</a> provided by
+                <a href="https://github.com/asiffer">@asiffer</a>
+            </div>
+        </div>
+    </div>
+</footer>
+    </div>
+     
+
+<script src="../../search/main.js"></script>
+
+
+    
+
+    <script integrity="sha384-JLNLRFGzvOp0up707XKgSnAjjt1w5BF/+lbeLQvlf6mNwf0m89IXFdpNAk4t6Hcs"
+        src="../../js/copy-button.js"></script>
+    <script integrity="sha384-JBx6cBEiyhK1KPwZgBHiI6GDaAmvlOxMQFyWAZTEpW5Ifo5XQ2LBcJ61GVOumwF1"
+        src="../../js/sidebar.js"></script>
+    <script integrity="sha384-fNURFMRt0p/HqXnQnV4+CT9dX1GiU5F0fC3pFbg7gfoANytoUMErSW7suWSBkSuF"
+        src="../../js/slider.js"></script>
+    <script>updatePygmentsStylesheet();</script>
+    
+    <script>fetchStargazers("https://github.com/externref/kyro");</script>
+    
+    
+    
+    <script type="speculationrules">
+{
+  "prerender": [
+    {
+      "where": {
+          "selector_matches": ["#next-button", "#previous-button"]
+      }
+    }
+  ]
+}
+</script>
+</body>
+
+</html>

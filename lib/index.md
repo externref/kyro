@@ -25,6 +25,9 @@ var math = use("lib:math");
 ## index of `lib` modules
 
 * [lib:datetime](./datetime.md): high-level object-oriented date and time utilities.
+* [lib:http](./http.md): HTTP client and web apps.
 * [lib:json](./json.md): encoder and decoder for JSON strings and files.
+* [lib:log](./log.md): log messages with levels, in the console and in files.
 * [lib:math](./math.md): mathematical constants and trigonometric functions.
 * [lib:path](./path.md): object-oriented path manipulation and filesystem utilities.
+* [lib:websocket](./websocket.md): WebSocket client and server.

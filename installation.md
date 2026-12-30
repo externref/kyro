@@ -1,60 +1,76 @@
-`kyro` can currently be installed through source. Basic knowledge about using a terminal is expected. 
+Run this command in a terminal. It downloads Kyro for your computer, so nothing else is needed.
 
-To install, follow these steps:
-
-### Prerequisites
-
-* **Rust** for compiling the binary: [https://rust-lang.org/tools/install/](https://rust-lang.org/tools/install/)
-* **Git (Optional)** to clone the repo: [https://git-scm.com/](https://git-scm.com/), alternatively, download it manually from GitHub.
-
-### Clone the repository locally
+/// tab | linux/macos
 
 ```bash
-git clone https://github.com/externref/kyro 
+curl -fsSL https://github.com/externref/kyro/releases/latest/download/install.sh | sh
+```
+///
+
+/// tab | windows
+
+```powershell
+irm https://github.com/externref/kyro/releases/latest/download/install.ps1 | iex
+```
+///
+
+Then restart your terminal. To update Kyro, run the command again.
+
+!!! note "What does this do?"
+
+    * It downloads the latest [release](https://github.com/externref/kyro/releases) and compares its checksum.
+    * It puts the `kyro` binary and the `lib/` directory into the `.kyro` folder in your home folder.
+    * It sets the `KYRO_HOME` environment variable and adds the folder to `PATH`.
+
+### Supported Systems
+
+| System | Processors |
+| :--- | :--- |
+| Windows | x64 |
+| Linux with glibc 2.35 or newer, such as Ubuntu 22.04 | x64, ARM64 |
+| macOS | Intel, Apple silicon |
+
+Linux also needs the ALSA library for sounds, which most desktops have. Otherwise, install it, such as with `sudo apt install libasound2`.
+
+### Install a Specific Version
+
+Set `KYRO_VERSION` before running the command above:
+
+/// tab | linux/macos
+
+```bash
+export KYRO_VERSION=2.0.0
+```
+///
+
+/// tab | windows
+
+```powershell
+$env:KYRO_VERSION = "2.0.0"
+```
+///
+
+### Build from Source
+
+This is for other systems, or for working on Kyro itself. It needs [Rust](https://rust-lang.org/tools/install/), and on Linux the ALSA headers, such as `sudo apt install libasound2-dev`.
+
+/// tab | linux/macos
+
+```bash
+git clone https://github.com/externref/kyro
 cd kyro
-```
-
-### Make the script executable in the shell
-
-Make sure you're in the repository's directory and run the following command:
-
-/// tab | linux/macos
-
-```bash
-chmod +x install.sh
+sh install.sh --source
 ```
 ///
 
 /// tab | windows
 
 ```powershell
-Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
+git clone https://github.com/externref/kyro
+cd kyro
+powershell -ExecutionPolicy Bypass -File install.ps1 -Source
 ```
 ///
-
-### Build and setup the language binary (and library)
-
-/// tab | linux/macos
-
-```bash
-./install.sh
-```
-///
-
-/// tab | windows
-
-```powershell
-.\install.ps1
-```
-///
-
-!!! note "Note: What do these installation scripts do?"
-
-    * Both scripts run `cargo build -r` to compile the release binary.
-    * Create a `.kyro` directory in the user's home folder.
-    * Move the binary in `target/release/` and the `lib/` directory to the `.kyro` folder.
-    * Set the `KYRO_HOME` environment variable and add the binary folder to `PATH` for systemwide CLI access.
-
 
 ### Test the Installation
 

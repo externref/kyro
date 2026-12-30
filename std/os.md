@@ -21,7 +21,7 @@ args()
 Retrieves the command-line arguments passed to the running process.
 
 * **Parameters:** None
-* **Returns:** *(List)* A list of strings containing the command-line arguments.
+* **Returns:** *(List)* A list of strings containing the command-line arguments. The first two are the `kyro` program and the script, and the script's own arguments follow. In an [executable](../executables.md), the first two are both the executable.
 
 ```kyro
 var os = use("std:os");
@@ -40,7 +40,7 @@ for (var arg in arguments) {
 load_dotenv(path = ".env")
 ```
 
-Reads a `.env` file at the specified path and loads its contents into the current process's environment variables. Comments (lines starting with `#`) and empty lines are ignored. Throws `ValueError` if the dotenv file cannot be read.
+Reads a `.env` file at the specified path and loads its contents into the current process's environment variables. Comments (lines starting with `#`) and empty lines are ignored. Throws `IOError` if the dotenv file cannot be read.
 
 * **Parameters:**
     * `path` *(String, optional)*: The path to the `.env` file to read. Defaults to `".env"`.
@@ -198,7 +198,7 @@ Returns a string representing the host CPU architecture (e.g., `"x86_64"`, `"aar
 current_dir()
 ```
 
-Returns the current working directory path of the running process. Throws `ValueError` if directory retrieval fails.
+Returns the current working directory path of the running process. Throws `IOError` if directory retrieval fails.
 
 ---
 
@@ -208,7 +208,7 @@ Returns the current working directory path of the running process. Throws `Value
 set_current_dir(path)
 ```
 
-Changes the current working directory of the process to the specified path. Throws `ValueError` if directory path does not exist.
+Changes the current working directory of the process to the specified path. Throws `IOError` if directory path does not exist.
 
 * **Parameters:**
     * `path` *(String)*: The directory path to switch to.
@@ -222,7 +222,7 @@ Changes the current working directory of the process to the specified path. Thro
 execute(command, args = [])
 ```
 
-Spawns a shell command or executable as a subprocess, blocks until execution completes, and returns its output streams along with the exit status code. Throws `ValueError` if the command fails to spawn.
+Spawns a shell command or executable as a subprocess, blocks until execution completes, and returns its output streams along with the exit status code. Throws `IOError` if the command fails to spawn.
 
 * **Parameters:**
     * `command` *(String)*: The executable name or system command to run.

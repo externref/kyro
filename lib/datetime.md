@@ -18,7 +18,6 @@ now()
 
 Returns a `DateTime` instance representing the current local date and time.
 
-* **Parameters:** None
 * **Returns:** *(DateTime)* A `DateTime` object initialized with the current system time.
 
 ```kyro
@@ -31,13 +30,13 @@ echo current; // e.g. "2023-10-27 14:30:00"
 ### from_timestamp
 
 ```kyro
-from_timestamp(timestamp)
+from_timestamp(ts)
 ```
 
 Constructs a `DateTime` object from a numeric Unix timestamp. Throws a `ValueError` if the timestamp is negative.
 
 * **Parameters:**
-    * `timestamp` *(Number)*: The numeric Unix epoch timestamp (seconds since 1970-01-01).
+    * `ts` *(Number)*: The numeric Unix epoch timestamp (seconds since 1970-01-01).
 * **Returns:** *(DateTime)* A new `DateTime` instance.
 
 ```kyro
@@ -47,19 +46,62 @@ var dt = datetime.from_timestamp(1698417000.0);
 echo dt.year; // 2023
 ```
 
+### date_to_epoch
+
+```kyro
+date_to_epoch(year, month, day, hour, minute, second)
+```
+
+Converts the parts of a date and time to a Unix timestamp, without a time zone. Throws `ValueError` if a part is out of valid bounds.
+
+* **Parameters:**
+    * `year` *(Number)*: The calendar year.
+    * `month` *(Number)*: Month (1-12).
+    * `day` *(Number)*: Day of month (1-31).
+    * `hour` *(Number)*: Hour (0-23).
+    * `minute` *(Number)*: Minute (0-59).
+    * `second` *(Number)*: Second (0-59).
+* **Returns:** *(Number)* The seconds since 1970-01-01.
+
+```kyro
+var datetime = use("lib:datetime");
+
+echo datetime.date_to_epoch(2024, 1, 1, 0, 0, 0); // 1704067200
+```
+
+### epoch_to_date
+
+```kyro
+epoch_to_date(timestamp)
+```
+
+Converts a Unix timestamp to the parts of a date and time, without a time zone. Throws `ValueError` if the timestamp is negative.
+
+* **Parameters:**
+    * `timestamp` *(Number)*: The seconds since 1970-01-01.
+* **Returns:** *(Dict)* A dictionary with `year`, `month`, `day`, `hour`, `minute` and `second`.
+
+```kyro
+var datetime = use("lib:datetime");
+
+echo datetime.epoch_to_date(1704067200)["year"]; // 2024
+```
+
 ---
 
 ### TimeDelta (Class)
-
-Represents a duration or difference between two dates.
-
-#### Constructor
 
 ```kyro
 TimeDelta(days = 0, hours = 0, minutes = 0, seconds = 0)
 ```
 
-Constructs a `TimeDelta` instance.
+Represents a duration, which can be added to a `DateTime`.
+
+* **Parameters:**
+    * `days` *(Number, optional)*: The number of days.
+    * `hours` *(Number, optional)*: The number of hours.
+    * `minutes` *(Number, optional)*: The number of minutes.
+    * `seconds` *(Number, optional)*: The number of seconds.
 
 ```kyro
 var datetime = use("lib:datetime");
@@ -67,6 +109,10 @@ var datetime = use("lib:datetime");
 var delta = datetime.TimeDelta(days = 7, hours = 2);
 echo delta.total_seconds(); // 612000
 ```
+
+| Member | Description |
+| :--- | :--- |
+| `days`, `hours`, `minutes`, `seconds` | The values it was created with. |
 
 #### total_seconds
 
@@ -82,15 +128,11 @@ Returns the total duration converted into seconds.
 
 ### DateTime (Class)
 
-The primary class representing a calendar date and time. Throws `ValueError` if component values (month, day, hour, minute, second) are out of valid bounds.
-
-#### Constructor
-
 ```kyro
 DateTime(year, month = 1, day = 1, hour = 0, minute = 0, second = 0)
 ```
 
-Constructs a new `DateTime` instance.
+The primary class representing a calendar date and time. Throws `ValueError` if component values (month, day, hour, minute, second) are out of valid bounds.
 
 * **Parameters:**
     * `year` *(Number)*: The calendar year.
@@ -106,6 +148,10 @@ var datetime = use("lib:datetime");
 var start_of_year = datetime.DateTime(2024);
 echo start_of_year; // "2024-01-01 00:00:00"
 ```
+
+| Member | Description |
+| :--- | :--- |
+| `year`, `month`, `day`, `hour`, `minute`, `second` | The parts of the date and time. |
 
 #### is_leap_year
 
@@ -124,7 +170,7 @@ var dt = datetime.DateTime(2024, 2, 29);
 echo dt.is_leap_year(); // true
 ```
 
-#### __add__
+#### `__add__`
 
 ```kyro
 __add__(timedelta)
@@ -146,7 +192,7 @@ var next_week = now + delta; // Overloaded + operator
 echo next_week;
 ```
 
-#### __str__
+#### `__str__`
 
 ```kyro
 __str__()

@@ -18,7 +18,7 @@ var fs = use("std:fs");
 read_file(path)
 ```
 
-Reads the contents of a file and returns it as a string. Throws `ValueError` if the file cannot be read.
+Reads the contents of a file and returns it as a string. Throws `IOError` if the file cannot be read.
 
 ```kyro
 var text = fs.read_file("hello.txt");
