@@ -18,6 +18,16 @@ var [first, second] = ["apple", "banana"];
 var { name, role } = { "name": "bob", "role": "dev" };
 ```
 
+### Numbers & BigInts
+Numbers are double-precision floats, which are exact for whole numbers up to 2^53. Write an `n` after a whole number for a [BigInt](core.md#bigints), which is exact at any size:
+
+```kyro
+var price = 9.99;
+var mask = 0xFF;
+var large = 123456789012345678901234567890n;
+echo large * 2n; // 246913578024691357802469135780
+```
+
 ### Functions, Properties, and Pipeline Decorators
 Functions are defined using the `fn` keyword, followed by a name, parameter list in parentheses, and a body block. Parameters can optionally define default fallback values or be passed using keyword arguments.
 

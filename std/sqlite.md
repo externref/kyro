@@ -124,6 +124,7 @@ try {
 | Kyro | SQLite |
 | :--- | :--- |
 | Number | `INTEGER` if it is whole, otherwise `REAL` |
+| BigInt | `INTEGER`, or `ValueError` if it needs more than 64 bits |
 | String | `TEXT` |
 | Bool | `INTEGER`, so it is read as `1` or `0` |
 | `nil` | `NULL` |
@@ -131,7 +132,7 @@ try {
 
 * Store other lists and dictionaries as text, with `stringify()` and `parse()` of [`std:json`](./json.md).
 * SQLite accepts any type in any column, unless the table is created with `STRICT`.
-* Integers above 2^53 can't be exact in Kyro, so reading one throws `ValueError`. Read it as text with `CAST(column AS TEXT)`.
+* Integers are read as a Number, or as a [BigInt](../core.md#bigints) if they are beyond 2^53 and a Number wouldn't be exact.
 * If two columns of a row have the same name, only the last one is kept. Rename one with `AS`.
 * Foreign keys are checked.
 

@@ -329,6 +329,26 @@
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../projects/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Projects
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
         data-size="default" href="../../executables/"
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
@@ -1054,10 +1074,10 @@
 <p>Calculates the sum of all numerical elements in a list.</p>
 <ul class="fields">
 <li><strong>Parameters:</strong><ul>
-<li><code>args</code> <em>(List, optional)</em>: A list of numbers to be summed. Defaults to an empty list <code>[]</code>.</li>
+<li><code>args</code> <em>(List, optional)</em>: A list of numbers to be summed, either all Numbers or all BigInts. Defaults to an empty list <code>[]</code>.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Number)</em> The total sum of the elements.</li>
+<li><strong>Returns:</strong> <em>(Number | BigInt)</em> The total sum of the elements.</li>
 </ul>
 <div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">math</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:math&quot;</span><span class="p">);</span>
 
@@ -1129,11 +1149,11 @@
 <p>Returns the smaller of two numbers.</p>
 <ul class="fields">
 <li><strong>Parameters:</strong><ul>
-<li><code>a</code> <em>(Number)</em>: The first number.</li>
-<li><code>b</code> <em>(Number)</em>: The second number.</li>
+<li><code>a</code> <em>(Number | BigInt)</em>: The first number.</li>
+<li><code>b</code> <em>(Number | BigInt)</em>: The second number.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Number)</em> The smaller value.</li>
+<li><strong>Returns:</strong> <em>(Number | BigInt)</em> The smaller value.</li>
 </ul>
 <div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">math</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:math&quot;</span><span class="p">);</span>
 
@@ -1147,11 +1167,11 @@
 <p>Returns the larger of two numbers.</p>
 <ul class="fields">
 <li><strong>Parameters:</strong><ul>
-<li><code>a</code> <em>(Number)</em>: The first number.</li>
-<li><code>b</code> <em>(Number)</em>: The second number.</li>
+<li><code>a</code> <em>(Number | BigInt)</em>: The first number.</li>
+<li><code>b</code> <em>(Number | BigInt)</em>: The second number.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Number)</em> The larger value.</li>
+<li><strong>Returns:</strong> <em>(Number | BigInt)</em> The larger value.</li>
 </ul>
 <div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">math</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:math&quot;</span><span class="p">);</span>
 
@@ -1199,10 +1219,10 @@
 <p>Calculates the square root of a number. Throws <code>ValueError</code> for negative numbers.</p>
 <ul class="fields">
 <li><strong>Parameters:</strong><ul>
-<li><code>x</code> <em>(Number)</em>: The input number. Must be greater than or equal to <code>0</code>.</li>
+<li><code>x</code> <em>(Number | BigInt)</em>: The input number. Must be greater than or equal to <code>0</code>.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Number)</em> The calculated square root.</li>
+<li><strong>Returns:</strong> <em>(Number | BigInt)</em> The calculated square root, rounded down for a BigInt.</li>
 </ul>
 <div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">math</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:math&quot;</span><span class="p">);</span>
 
@@ -1216,11 +1236,11 @@
 <p>Calculates a base raised to an integer exponent power.</p>
 <ul class="fields">
 <li><strong>Parameters:</strong><ul>
-<li><code>base</code> <em>(Number)</em>: The base value.</li>
-<li><code>exp</code> <em>(Number)</em>: The integer exponent.</li>
+<li><code>base</code> <em>(Number | BigInt)</em>: The base value.</li>
+<li><code>exp</code> <em>(Number | BigInt)</em>: The integer exponent. Can't be negative if <code>base</code> is a BigInt.</li>
 </ul>
 </li>
-<li><strong>Returns:</strong> <em>(Number)</em> The result.</li>
+<li><strong>Returns:</strong> <em>(Number | BigInt)</em> The result.</li>
 </ul>
 <div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">math</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;lib:math&quot;</span><span class="p">);</span>
 
@@ -1294,6 +1314,12 @@
                     <a class="text-2xl font-medium" href="../../installation/">
                         
                         Installation
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../projects/">
+                        
+                        Projects
                         
                     </a>
                     

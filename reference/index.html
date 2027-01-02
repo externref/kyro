@@ -329,6 +329,26 @@
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../projects/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Projects
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
         data-size="default" href="../executables/"
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
@@ -1107,6 +1127,12 @@
 <td style="text-align: left;">Primitive</td>
 <td style="text-align: left;"><code>Object</code></td>
 <td style="text-align: left;"><a href="../core/#numbers"><code>core.md</code></a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>BigInt</code></td>
+<td style="text-align: left;">Primitive</td>
+<td style="text-align: left;"><code>Object</code></td>
+<td style="text-align: left;"><a href="../core/#bigints"><code>core.md</code></a></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>String</code></td>
@@ -1969,7 +1995,12 @@
 <tr>
 <td style="text-align: left;"><code>to_number(value)</code></td>
 <td style="text-align: left;">Number</td>
-<td style="text-align: left;">Converts string, bool, or nil to a number</td>
+<td style="text-align: left;">Converts string, bool, BigInt, or nil to a number</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>to_bigint(value)</code></td>
+<td style="text-align: left;">BigInt</td>
+<td style="text-align: left;">Converts string, bool, whole number, or nil to a BigInt</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>info()</code></td>
@@ -2502,6 +2533,12 @@
                     <a class="text-2xl font-medium" href="../installation/">
                         
                         Installation
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../projects/">
+                        
+                        Projects
                         
                     </a>
                     

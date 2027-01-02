@@ -372,11 +372,14 @@ str[::-1];   // Reverse string
 Literals, groupings, identifiers, self/super accesses, collection literals, list comprehensions, and anonymous functions.
 
 ```text
-primary     -> NUMBER | STRING | RAW_STRING | "true" | "false" | "nil" | "self" | identifier
+primary     -> NUMBER | BIGINT | STRING | RAW_STRING | "true" | "false" | "nil" | "self" | identifier
              | "super" "." identifier
              | "(" expression ")"
              | listliteral | dictliteral
              | lambda
+
+NUMBER      -> digit+ ( "." digit+ )? | "0x" hexdigit+
+BIGINT      -> ( digit+ | "0x" hexdigit+ ) "n"
 ```
 
 ### List Literal & List Comprehension

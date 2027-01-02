@@ -31,8 +31,8 @@ sum(args = [])
 Calculates the sum of all numerical elements in a list.
 
 * **Parameters:**
-    * `args` *(List, optional)*: A list of numbers to be summed. Defaults to an empty list `[]`.
-* **Returns:** *(Number)* The total sum of the elements.
+    * `args` *(List, optional)*: A list of numbers to be summed, either all Numbers or all BigInts. Defaults to an empty list `[]`.
+* **Returns:** *(Number | BigInt)* The total sum of the elements.
 
 ```kyro
 var math = use("lib:math");
@@ -110,9 +110,9 @@ min(a, b)
 Returns the smaller of two numbers.
 
 * **Parameters:**
-    * `a` *(Number)*: The first number.
-    * `b` *(Number)*: The second number.
-* **Returns:** *(Number)* The smaller value.
+    * `a` *(Number | BigInt)*: The first number.
+    * `b` *(Number | BigInt)*: The second number.
+* **Returns:** *(Number | BigInt)* The smaller value.
 
 ```kyro
 var math = use("lib:math");
@@ -129,9 +129,9 @@ max(a, b)
 Returns the larger of two numbers.
 
 * **Parameters:**
-    * `a` *(Number)*: The first number.
-    * `b` *(Number)*: The second number.
-* **Returns:** *(Number)* The larger value.
+    * `a` *(Number | BigInt)*: The first number.
+    * `b` *(Number | BigInt)*: The second number.
+* **Returns:** *(Number | BigInt)* The larger value.
 
 ```kyro
 var math = use("lib:math");
@@ -184,8 +184,8 @@ sqrt(x)
 Calculates the square root of a number. Throws `ValueError` for negative numbers.
 
 * **Parameters:**
-    * `x` *(Number)*: The input number. Must be greater than or equal to `0`.
-* **Returns:** *(Number)* The calculated square root.
+    * `x` *(Number | BigInt)*: The input number. Must be greater than or equal to `0`.
+* **Returns:** *(Number | BigInt)* The calculated square root, rounded down for a BigInt.
 
 ```kyro
 var math = use("lib:math");
@@ -202,9 +202,9 @@ pow(base, exp)
 Calculates a base raised to an integer exponent power.
 
 * **Parameters:**
-    * `base` *(Number)*: The base value.
-    * `exp` *(Number)*: The integer exponent.
-* **Returns:** *(Number)* The result.
+    * `base` *(Number | BigInt)*: The base value.
+    * `exp` *(Number | BigInt)*: The integer exponent. Can't be negative if `base` is a BigInt.
+* **Returns:** *(Number | BigInt)* The result.
 
 ```kyro
 var math = use("lib:math");

@@ -19,7 +19,7 @@ Every value and built-in type in `kyro` inherits from a root base class named **
 * **`Callable`**: The type of functions, methods and everything else that can be called, apart from classes.
 * **`Class`**: The type of classes.
 
-Each built-in literal type has a corresponding global class object in the namespace (such as `Object`, `List`, `Dict`, `String`, `Number`, `Bool`, `Nil`, `Callable`, `Class`, and `Task`) which can be used for runtime type-checking and reflections using `is_instance()`.
+Each built-in literal type has a corresponding global class object in the namespace (such as `Object`, `List`, `Dict`, `String`, `Number`, `BigInt`, `Bool`, `Nil`, `Callable`, `Class`, and `Task`) which can be used for runtime type-checking and reflections using `is_instance()`.
 
 ```
                   Object
@@ -116,6 +116,7 @@ var sub = greeting[0:5]; // "Hello"
 * **`.index_of(substring)`**: Returns the starting character index of a substring, or `-1`.
 * **`.repeat(count)`**: Repeats the string `count` times.
 * **`.to_number()`**: Parses and converts string into a numeric value.
+* **`.to_bigint()`**: Parses a whole decimal number of any size as a [BigInt](#bigints). Throws `ValueError` for other text.
 
 ### Numbers
 Numbers represent double-precision floating point numeric values in kyro.
@@ -133,6 +134,38 @@ Numbers represent double-precision floating point numeric values in kyro.
 * **`.pow(exponent)`**: Raises the number to the specified power.
 * **`.to_hex()`**: Formats an integer number as a hexadecimal string.
 * **`.to_binary()`**: Formats an integer number as a binary string.
+* **`.to_bigint()`**: Converts a whole number to a [BigInt](#bigints). Throws `ValueError` for fractions, infinity and `NaN`.
+
+### BigInts
+BigInts are whole numbers of any size, which are always exact. Numbers are only exact up to 2^53.
+* **Internal Representation:** `Value::BigInt` variant wrapping an `Rc<BigInt>`.
+* **Namespace Class:** `BigInt < Object`
+
+#### Syntax & Arithmetic
+Write an `n` after a decimal or hexadecimal whole number:
+```kyro
+echo 9007199254740992 + 1;   // 9007199254740992
+echo 9007199254740992n + 1n; // 9007199254740993
+echo 2n.pow(100);            // 1267650600228229401496703205376
+echo 0xFFn;                  // 255
+echo -7n / 2n;               // -3
+echo -7n % 2n;               // -1
+```
+
+* All operators of Numbers work. `/` drops the fraction, and dividing by `0n` throws `ValueError`.
+* Arithmetic with a BigInt and a Number throws `TypeError`, as the result might not be exact. Convert one of them with `to_bigint()` or `to_number()` first.
+* Comparisons accept both, so `1n == 1` and `1n < 1.5` are `true`.
+* `<<` and `>>` throw `ValueError` for negative counts. Bitwise operators treat negative BigInts as two's complement with endless leading ones.
+* Indexes, slices, `range()` and other functions that ask for a Number don't accept a BigInt.
+* Results of more than about 2^30 bits throw `ValueError`.
+
+#### Bound Methods
+* **`.abs()`**: Returns the absolute value of the BigInt.
+* **`.pow(exponent)`**: Raises the BigInt to a power, which can be a BigInt or a whole Number. Throws `ValueError` for negative exponents.
+* **`.sqrt()`**: Returns the square root, rounded down to a whole BigInt. Throws `ValueError` for negative BigInts.
+* **`.to_number()`**: Converts the BigInt to the nearest Number, or infinity if it is too large.
+* **`.to_hex()`**: Formats the BigInt as a hexadecimal string, with a `-` in front if it is negative.
+* **`.to_binary()`**: Formats the BigInt as a binary string, with a `-` in front if it is negative.
 
 ### Tasks
 Tasks are calls of async functions, and other work that runs in the background. See [Async Functions & Tasks](syntax.md#async-functions-tasks).
@@ -241,13 +274,15 @@ echo dir(list); // ["clear", "contains", "filter", "index_of", "insert", "join",
 ```
 
 ### `is_instance(item, class)`
-Checks whether the provided item is an instance of the specified class (or inherits from it). Supports both custom class structures and native built-in types (`Object`, `String`, `Number`, `List`, `Dict`, `Bool`, `Nil`, `Callable`, `Class`, `Task`).
+Checks whether the provided item is an instance of the specified class (or inherits from it). Supports both custom class structures and native built-in types (`Object`, `String`, `Number`, `BigInt`, `List`, `Dict`, `Bool`, `Nil`, `Callable`, `Class`, `Task`).
 * **Backend Implementation:** `IsInstanceFn` Rust struct in `stdlib/mod.rs`.
 
 **Usage:**
 ```kyro
 // Checking primitive types using namespace classes
 echo is_instance(42.0, Number);     // true
+echo is_instance(42n, BigInt);      // true
+echo is_instance(42n, Number);      // false
 echo is_instance("hello", String);  // true
 echo is_instance("hello", Object);  // true
 

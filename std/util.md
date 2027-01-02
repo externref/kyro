@@ -46,6 +46,7 @@ Converts a value into a number.
 Conversion rules:
 
 * `Number` values are returned unchanged.
+* `BigInt` values are converted to the nearest number.
 * `String` values are parsed as numbers.
 * `true` converts to `1`.
 * `false` converts to `0`.
@@ -62,6 +63,35 @@ var util = use("std:util");
 echo util.to_number("123"); // 123
 echo util.to_number(true);  // 1
 echo util.to_number(nil);   // 0
+```
+
+### to_bigint
+
+```kyro
+to_bigint(value)
+```
+
+Converts a value into a [BigInt](../core.md#bigints).
+
+Conversion rules:
+
+* `BigInt` values are returned unchanged.
+* `Number` values must be whole.
+* `String` values are parsed as whole decimal numbers.
+* `true` converts to `1n`.
+* `false` converts to `0n`.
+* `nil` converts to `0n`.
+* Other types throw `TypeError`, and values that aren't whole numbers throw `ValueError`.
+
+* **Parameters:**
+    * `value` *(Any)*: The value to parse or convert to a BigInt.
+* **Returns:** *(BigInt)* The BigInt of the given value.
+
+```kyro
+var util = use("std:util");
+
+echo util.to_bigint("12345678901234567890"); // 12345678901234567890
+echo util.to_bigint(5) + 1n;                 // 6
 ```
 
 ### info

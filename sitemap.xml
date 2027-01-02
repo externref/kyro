@@ -2,126 +2,130 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://kyro.externref.dev/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/GRAMMAR/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/OOP/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/core/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/editors/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/executables/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/installation/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
+    </url>
+    <url>
+         <loc>https://kyro.externref.dev/projects/</loc>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/reference/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/syntax/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/datetime/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/http/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/json/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/log/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/math/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/path/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/lib/websocket/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/canvas/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/crypto/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/ffi/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/fs/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/inspect/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/io/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/json/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/net/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/os/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/sqlite/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/task/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/time/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
     <url>
          <loc>https://kyro.externref.dev/std/util/</loc>
-         <lastmod>2026-12-30</lastmod>
+         <lastmod>2027-01-02</lastmod>
     </url>
 </urlset>

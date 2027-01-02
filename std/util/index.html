@@ -329,6 +329,26 @@
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../../projects/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Projects
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
         data-size="default" href="../../executables/"
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
@@ -1069,6 +1089,7 @@
 <p>Conversion rules:</p>
 <ul>
 <li><code>Number</code> values are returned unchanged.</li>
+<li><code>BigInt</code> values are converted to the nearest number.</li>
 <li><code>String</code> values are parsed as numbers.</li>
 <li><code>true</code> converts to <code>1</code>.</li>
 <li><code>false</code> converts to <code>0</code>.</li>
@@ -1089,6 +1110,36 @@
 <span class="k">echo</span> <span class="nx">util</span><span class="p">.</span><span class="nf">to_number</span><span class="p">(</span><span class="s">&quot;123&quot;</span><span class="p">);</span> <span class="c1">// 123</span>
 <span class="k">echo</span> <span class="nx">util</span><span class="p">.</span><span class="nf">to_number</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>  <span class="c1">// 1</span>
 <span class="k">echo</span> <span class="nx">util</span><span class="p">.</span><span class="nf">to_number</span><span class="p">(</span><span class="kc">nil</span><span class="p">);</span>   <span class="c1">// 0</span>
+</code></pre></div>
+
+<h3 id="to_bigint">to_bigint</h3>
+<div class="codehilite signature"><pre><span></span><code><span class="nf">to_bigint</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Converts a value into a <a href="../../core/#bigints">BigInt</a>.</p>
+<p>Conversion rules:</p>
+<ul>
+<li><code>BigInt</code> values are returned unchanged.</li>
+<li><code>Number</code> values must be whole.</li>
+<li><code>String</code> values are parsed as whole decimal numbers.</li>
+<li><code>true</code> converts to <code>1n</code>.</li>
+<li><code>false</code> converts to <code>0n</code>.</li>
+<li><code>nil</code> converts to <code>0n</code>.</li>
+<li>
+<p>Other types throw <code>TypeError</code>, and values that aren't whole numbers throw <code>ValueError</code>.</p>
+</li>
+<li>
+<p><strong>Parameters:</strong></p>
+<ul>
+<li><code>value</code> <em>(Any)</em>: The value to parse or convert to a BigInt.</li>
+</ul>
+</li>
+<li><strong>Returns:</strong> <em>(BigInt)</em> The BigInt of the given value.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">util</span> <span class="o">=</span> <span class="nf">use</span><span class="p">(</span><span class="s">&quot;std:util&quot;</span><span class="p">);</span>
+
+<span class="k">echo</span> <span class="nx">util</span><span class="p">.</span><span class="nf">to_bigint</span><span class="p">(</span><span class="s">&quot;12345678901234567890&quot;</span><span class="p">);</span> <span class="c1">// 12345678901234567890</span>
+<span class="k">echo</span> <span class="nx">util</span><span class="p">.</span><span class="nf">to_bigint</span><span class="p">(</span><span class="m">5</span><span class="p">)</span> <span class="o">+</span> <span class="il">1n</span><span class="p">;</span>                 <span class="c1">// 6</span>
 </code></pre></div>
 
 <h3 id="info">info</h3>
@@ -1177,6 +1228,12 @@
                     <a class="text-2xl font-medium" href="../../installation/">
                         
                         Installation
+                        
+                    </a>
+                    
+                    <a class="text-2xl font-medium" href="../../projects/">
+                        
+                        Projects
                         
                     </a>
                     
@@ -1269,6 +1326,14 @@
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
             data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#to_number');">
             to_number
+        </a>
+        
+
+        
+        <a href="#to_bigint"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="2" onClick="deferSetActiveTocLink('#to_bigint');">
+            to_bigint
         </a>
         
 

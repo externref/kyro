@@ -329,6 +329,26 @@
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../projects/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Projects
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
         data-size="default" href="../executables/"
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
@@ -1048,6 +1068,14 @@
 <span class="k">var</span> <span class="p">{</span> <span class="nx">name</span><span class="p">,</span> <span class="nx">role</span> <span class="p">}</span> <span class="o">=</span> <span class="p">{</span> <span class="s">&quot;name&quot;</span><span class="p">:</span> <span class="s">&quot;bob&quot;</span><span class="p">,</span> <span class="s">&quot;role&quot;</span><span class="p">:</span> <span class="s">&quot;dev&quot;</span> <span class="p">};</span>
 </code></pre></div>
 
+<h3 id="numbers-bigints">Numbers &amp; BigInts</h3>
+<p>Numbers are double-precision floats, which are exact for whole numbers up to 2^53. Write an <code>n</code> after a whole number for a <a href="../core/#bigints">BigInt</a>, which is exact at any size:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">var</span> <span class="nx">price</span> <span class="o">=</span> <span class="m">9.99</span><span class="p">;</span>
+<span class="k">var</span> <span class="nx">mask</span> <span class="o">=</span> <span class="mh">0xFF</span><span class="p">;</span>
+<span class="k">var</span> <span class="nx">large</span> <span class="o">=</span> <span class="il">123456789012345678901234567890n</span><span class="p">;</span>
+<span class="k">echo</span> <span class="nx">large</span> <span class="o">*</span> <span class="il">2n</span><span class="p">;</span> <span class="c1">// 246913578024691357802469135780</span>
+</code></pre></div>
+
 <h3 id="functions-properties-and-pipeline-decorators">Functions, Properties, and Pipeline Decorators</h3>
 <p>Functions are defined using the <code>fn</code> keyword, followed by a name, parameter list in parentheses, and a body block. Parameters can optionally define default fallback values or be passed using keyword arguments.</p>
 <div class="codehilite"><pre><span></span><code><span class="k">fn</span> <span class="nf">multiply</span><span class="p">(</span><span class="nx">x</span><span class="p">,</span> <span class="nx">y</span> <span class="o">=</span> <span class="m">2.0</span><span class="p">)</span> <span class="p">{</span>
@@ -1343,6 +1371,12 @@
                         
                     </a>
                     
+                    <a class="text-2xl font-medium" href="../projects/">
+                        
+                        Projects
+                        
+                    </a>
+                    
                     <a class="text-2xl font-medium" href="../executables/">
                         
                         Executables
@@ -1431,6 +1465,12 @@
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
             data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#variables-multi-assignment');">
             Variables &amp; Multi-Assignment
+        </a>
+        
+        <a href="#numbers-bigints"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#numbers-bigints');">
+            Numbers &amp; BigInts
         </a>
         
         <a href="#functions-properties-and-pipeline-decorators"

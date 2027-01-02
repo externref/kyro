@@ -26,6 +26,7 @@ All types and exceptions inherit from the base `Object` class.
 | :--- | :--- | :--- | :--- |
 | `Object` | Base Root Class | None | [`OOP.md`](OOP.md#1-type-hierarchy-base-object) |
 | `Number` | Primitive | `Object` | [`core.md`](core.md#numbers) |
+| `BigInt` | Primitive | `Object` | [`core.md`](core.md#bigints) |
 | `String` | Primitive | `Object` | [`core.md`](core.md#strings) |
 | `List` | Primitive Collection | `Object` | [`core.md`](core.md#lists) |
 | `Dict` | Primitive Map | `Object` | [`core.md`](core.md#dictionaries) |
@@ -239,7 +240,8 @@ All of these return a `Task`; the table shows the result of awaiting it.
 | Function | Return Type | Description |
 | :--- | :--- | :--- |
 | `to_string(value)` | String | Converts any value to its string representation |
-| `to_number(value)` | Number | Converts string, bool, or nil to a number |
+| `to_number(value)` | Number | Converts string, bool, BigInt, or nil to a number |
+| `to_bigint(value)` | BigInt | Converts string, bool, whole number, or nil to a BigInt |
 | `info()` | Dict | Returns runtime parameters (`language`, `version`) |
 
 ### `std:ffi` (C Dynamic Library Invocation)

@@ -329,6 +329,26 @@
             
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
     <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
+        data-size="default" href="../projects/"
+        class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
+
+        
+        Projects
+        
+
+        
+
+        
+
+        
+    </a>
+</li>
+            
+            
+            
+            
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item" class="group/menu-item relative">
+    <a data-slot="sidebar-menu-button" data-active="false" data-sidebar="menu-button"
         data-size="default" href="../executables/"
         class="peer/menu-button flex items-center gap-2 rounded-md p-2 text-left ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground relative h-[30px] w-fit overflow-visible border border-transparent text-[0.8rem] font-medium after:absolute after:inset-x-0 after:-inset-y-1 after:z-0 after:rounded-md data-[active=true]:border-accent data-[active=true]:bg-accent 3xl:fixed:w-full 3xl:fixed:max-w-48">
 
@@ -1047,7 +1067,7 @@
 <li><strong><code>Callable</code></strong>: The type of functions, methods and everything else that can be called, apart from classes.</li>
 <li><strong><code>Class</code></strong>: The type of classes.</li>
 </ul>
-<p>Each built-in literal type has a corresponding global class object in the namespace (such as <code>Object</code>, <code>List</code>, <code>Dict</code>, <code>String</code>, <code>Number</code>, <code>Bool</code>, <code>Nil</code>, <code>Callable</code>, <code>Class</code>, and <code>Task</code>) which can be used for runtime type-checking and reflections using <code>is_instance()</code>.</p>
+<p>Each built-in literal type has a corresponding global class object in the namespace (such as <code>Object</code>, <code>List</code>, <code>Dict</code>, <code>String</code>, <code>Number</code>, <code>BigInt</code>, <code>Bool</code>, <code>Nil</code>, <code>Callable</code>, <code>Class</code>, and <code>Task</code>) which can be used for runtime type-checking and reflections using <code>is_instance()</code>.</p>
 <div class="codehilite"><pre><span></span><code>                  Object
                  /  |   \
             Class  List  Number ... (All Built-in &amp; User Classes)
@@ -1139,6 +1159,7 @@
 <li><strong><code>.index_of(substring)</code></strong>: Returns the starting character index of a substring, or <code>-1</code>.</li>
 <li><strong><code>.repeat(count)</code></strong>: Repeats the string <code>count</code> times.</li>
 <li><strong><code>.to_number()</code></strong>: Parses and converts string into a numeric value.</li>
+<li><strong><code>.to_bigint()</code></strong>: Parses a whole decimal number of any size as a <a href="#bigints">BigInt</a>. Throws <code>ValueError</code> for other text.</li>
 </ul>
 <h3 id="numbers">Numbers</h3>
 <p>Numbers represent double-precision floating point numeric values in kyro.
@@ -1156,11 +1177,43 @@
 <li><strong><code>.pow(exponent)</code></strong>: Raises the number to the specified power.</li>
 <li><strong><code>.to_hex()</code></strong>: Formats an integer number as a hexadecimal string.</li>
 <li><strong><code>.to_binary()</code></strong>: Formats an integer number as a binary string.</li>
+<li><strong><code>.to_bigint()</code></strong>: Converts a whole number to a <a href="#bigints">BigInt</a>. Throws <code>ValueError</code> for fractions, infinity and <code>NaN</code>.</li>
+</ul>
+<h3 id="bigints">BigInts</h3>
+<p>BigInts are whole numbers of any size, which are always exact. Numbers are only exact up to 2^53.
+* <strong>Internal Representation:</strong> <code>Value::BigInt</code> variant wrapping an <code>Rc&lt;BigInt&gt;</code>.
+* <strong>Namespace Class:</strong> <code>BigInt &lt; Object</code></p>
+<h4 id="syntax-arithmetic">Syntax &amp; Arithmetic</h4>
+<p>Write an <code>n</code> after a decimal or hexadecimal whole number:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">echo</span> <span class="m">9007199254740992</span> <span class="o">+</span> <span class="m">1</span><span class="p">;</span>   <span class="c1">// 9007199254740992</span>
+<span class="k">echo</span> <span class="il">9007199254740992n</span> <span class="o">+</span> <span class="il">1n</span><span class="p">;</span> <span class="c1">// 9007199254740993</span>
+<span class="k">echo</span> <span class="il">2n</span><span class="p">.</span><span class="nf">pow</span><span class="p">(</span><span class="m">100</span><span class="p">);</span>            <span class="c1">// 1267650600228229401496703205376</span>
+<span class="k">echo</span> <span class="mh">0xFFn</span><span class="p">;</span>                  <span class="c1">// 255</span>
+<span class="k">echo</span> <span class="o">-</span><span class="il">7n</span> <span class="o">/</span> <span class="il">2n</span><span class="p">;</span>               <span class="c1">// -3</span>
+<span class="k">echo</span> <span class="o">-</span><span class="il">7n</span> <span class="o">%</span> <span class="il">2n</span><span class="p">;</span>               <span class="c1">// -1</span>
+</code></pre></div>
+
+<ul>
+<li>All operators of Numbers work. <code>/</code> drops the fraction, and dividing by <code>0n</code> throws <code>ValueError</code>.</li>
+<li>Arithmetic with a BigInt and a Number throws <code>TypeError</code>, as the result might not be exact. Convert one of them with <code>to_bigint()</code> or <code>to_number()</code> first.</li>
+<li>Comparisons accept both, so <code>1n == 1</code> and <code>1n &lt; 1.5</code> are <code>true</code>.</li>
+<li><code>&lt;&lt;</code> and <code>&gt;&gt;</code> throw <code>ValueError</code> for negative counts. Bitwise operators treat negative BigInts as two's complement with endless leading ones.</li>
+<li>Indexes, slices, <code>range()</code> and other functions that ask for a Number don't accept a BigInt.</li>
+<li>Results of more than about 2^30 bits throw <code>ValueError</code>.</li>
+</ul>
+<h4 id="bound-methods_4">Bound Methods</h4>
+<ul>
+<li><strong><code>.abs()</code></strong>: Returns the absolute value of the BigInt.</li>
+<li><strong><code>.pow(exponent)</code></strong>: Raises the BigInt to a power, which can be a BigInt or a whole Number. Throws <code>ValueError</code> for negative exponents.</li>
+<li><strong><code>.sqrt()</code></strong>: Returns the square root, rounded down to a whole BigInt. Throws <code>ValueError</code> for negative BigInts.</li>
+<li><strong><code>.to_number()</code></strong>: Converts the BigInt to the nearest Number, or infinity if it is too large.</li>
+<li><strong><code>.to_hex()</code></strong>: Formats the BigInt as a hexadecimal string, with a <code>-</code> in front if it is negative.</li>
+<li><strong><code>.to_binary()</code></strong>: Formats the BigInt as a binary string, with a <code>-</code> in front if it is negative.</li>
 </ul>
 <h3 id="tasks">Tasks</h3>
 <p>Tasks are calls of async functions, and other work that runs in the background. See <a href="../syntax/#async-functions-tasks">Async Functions &amp; Tasks</a>.
 * <strong>Namespace Class:</strong> <code>Task &lt; Object</code></p>
-<h4 id="bound-methods_4">Bound Methods</h4>
+<h4 id="bound-methods_5">Bound Methods</h4>
 <ul>
 <li><strong><code>.cancel()</code></strong>: Stops the task, so that awaiting it throws <code>CancelledError</code>. Returns <code>false</code> if there was nothing to cancel, for example because it was already done.</li>
 <li><strong><code>.is_done()</code></strong>: Returns <code>true</code> if the task has finished, failed or been cancelled.</li>
@@ -1240,11 +1293,13 @@
 </code></pre></div>
 
 <h3 id="is_instanceitem-class"><code>is_instance(item, class)</code></h3>
-<p>Checks whether the provided item is an instance of the specified class (or inherits from it). Supports both custom class structures and native built-in types (<code>Object</code>, <code>String</code>, <code>Number</code>, <code>List</code>, <code>Dict</code>, <code>Bool</code>, <code>Nil</code>, <code>Callable</code>, <code>Class</code>, <code>Task</code>).
+<p>Checks whether the provided item is an instance of the specified class (or inherits from it). Supports both custom class structures and native built-in types (<code>Object</code>, <code>String</code>, <code>Number</code>, <code>BigInt</code>, <code>List</code>, <code>Dict</code>, <code>Bool</code>, <code>Nil</code>, <code>Callable</code>, <code>Class</code>, <code>Task</code>).
 * <strong>Backend Implementation:</strong> <code>IsInstanceFn</code> Rust struct in <code>stdlib/mod.rs</code>.</p>
 <p><strong>Usage:</strong></p>
 <div class="codehilite"><pre><span></span><code><span class="c1">// Checking primitive types using namespace classes</span>
 <span class="k">echo</span> <span class="nf">is_instance</span><span class="p">(</span><span class="m">42.0</span><span class="p">,</span> <span class="nc">Number</span><span class="p">);</span>     <span class="c1">// true</span>
+<span class="k">echo</span> <span class="nf">is_instance</span><span class="p">(</span><span class="il">42n</span><span class="p">,</span> <span class="nc">BigInt</span><span class="p">);</span>      <span class="c1">// true</span>
+<span class="k">echo</span> <span class="nf">is_instance</span><span class="p">(</span><span class="il">42n</span><span class="p">,</span> <span class="nc">Number</span><span class="p">);</span>      <span class="c1">// false</span>
 <span class="k">echo</span> <span class="nf">is_instance</span><span class="p">(</span><span class="s">&quot;hello&quot;</span><span class="p">,</span> <span class="nc">String</span><span class="p">);</span>  <span class="c1">// true</span>
 <span class="k">echo</span> <span class="nf">is_instance</span><span class="p">(</span><span class="s">&quot;hello&quot;</span><span class="p">,</span> <span class="nc">Object</span><span class="p">);</span>  <span class="c1">// true</span>
 
@@ -1417,6 +1472,12 @@ If used on a folder, the <code>main.kyro</code> or <code>main.ky</code> file is 
                         
                     </a>
                     
+                    <a class="text-2xl font-medium" href="../projects/">
+                        
+                        Projects
+                        
+                    </a>
+                    
                     <a class="text-2xl font-medium" href="../executables/">
                         
                         Executables
@@ -1523,6 +1584,12 @@ If used on a folder, the <code>main.kyro</code> or <code>main.ky</code> file is 
             class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
             data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#numbers');">
             Numbers
+        </a>
+        
+        <a href="#bigints"
+            class="text-muted-foreground hover:text-foreground data-[active=true]:text-foreground text-[0.8rem] no-underline transition-colors data-[depth=3]:pl-4 data-[depth=4]:pl-6"
+            data-active="false" data-depth="3" onClick="deferSetActiveTocLink('#bigints');">
+            BigInts
         </a>
         
         <a href="#tasks"
