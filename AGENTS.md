@@ -9,6 +9,7 @@ cargo build                          # debug binary at target/debug/kyro
 cargo run -- path/to/script.kyro     # run a script
 cargo run                            # REPL
 cargo run -- fmt file.kyro           # format a Kyro file in place
+cargo run -- run                     # run the project of kyro.toml
 cargo run -- build file.kyro         # build an executable from a script
 cargo run -- lsp                     # language server on stdin and stdout, for editors
 cargo test                           # integration tests in tests/cli.rs and tests/lsp.rs
@@ -19,11 +20,11 @@ uv run mkdocs serve                  # preview the docs site
 
 `tests/` is gitignored, so it only exists on machines that already have it. `tests/cli.rs` runs the built binary against small Kyro scripts and checks the output. `tests/scripts/` has larger scripts with their expected output in `.out` files, run as `script.kyro`. Only change an `.out` file when a behaviour change is intended. Add a case for any behaviour you change, including the error path. For quick experiments, `test.kyro` and `test.ky` in the repo root are gitignored. A script that fails exits with code 70.
 
-**Testing changes to `lib/`:** `use("lib:name")` loads from `$KYRO_HOME/lib`, and the install scripts point `KYRO_HOME` at `~/.kyro`. If it is set, your edits to the repo's `lib/` are ignored. Override it from the repo root:
+**Testing changes to `lib/`:** `use("lib:name")` only loads from the `.kyro/lib` of a project, and `kyro` in a project starts the copy in its `.kyro`. The tests set this up by themselves. To try something by hand, create a project outside of the repository with your build, and run `kyro sync` with your build in the same way after each change to `lib/` or `src/`:
 
 ```sh
-KYRO_HOME=. cargo run -- test.kyro                  # bash
-$env:KYRO_HOME = "."; cargo run -- test.kyro        # PowerShell
+KYRO_HOME=/path/to/kyro /path/to/kyro/target/debug/kyro init      # bash
+$env:KYRO_HOME = "C:\path\to\kyro"; C:\path\to\kyro\target\debug\kyro init      # PowerShell
 ```
 
 ## Architecture
@@ -35,6 +36,9 @@ Source goes through `Scanner` → `Parser` → `Compiler` → `Interpreter::run_
 | `src/main.rs`, `src/help.rs` | CLI dispatch; `help`, `init`, `fmt`, version |
 | `src/kyro.rs` | Runs the pipeline and the REPL |
 | `src/bundle.rs` | `kyro build`: finds the modules of a script and appends them to a copy of the `kyro` binary, which runs them when it starts |
+| `src/project.rs` | Reads `kyro.toml`, and decides which modules a project may use |
+| `src/launch.rs` | Runs the `kyro` of a project in place of this one |
+| `src/version_info.rs` | Writes the name and version of a project into executables, on Windows |
 | `src/diagnostics.rs` | Prints errors, source snippets and stack traces |
 | `src/parser/` | Tokens, scanner, recursive-descent parser, `Expr`/`Stmt` AST |
 | `src/interpreter/chunk.rs` | Bytecode: the `Op` enum, with stack effects, and `Proto` (a compiled function) |
@@ -91,11 +95,16 @@ The tests in `src/lsp/builtins.rs` (`cargo test docs_match`, `cargo test is_docu
 - **Language server:** `Resolver` in `src/lsp/analysis.rs` follows the scope rules of `compiler.rs`, so change both. Nothing may print to stdout while it runs, as that is where its messages go.
 - **Syntax errors:** the server relies on `Parser::synchronize` to keep the code around a half-typed statement. It must not skip the `}` that ends the surrounding block or class.
 - **Executables:** `find_imports` in `src/bundle.rs` recognises `use("...")` by its instructions, so update it when calls compile differently. `use` looks in `interpreter.bundle` before the disk.
+- **Library folder:** find it with `library_folder(importer)`. Only `kyro init` and `kyro sync` may read `KYRO_HOME`, to copy from it.
+- **Entering a project:** `Project::enter` replaces this process with the `kyro` of the project, so call it before anything with an effect. The language server must not call it, because opening a folder in an editor shouldn't run a program from that folder.
+- **Projects:** `use()`, `kyro build` and the language server all ask `Libraries::problem` whether a module is allowed. A new setting in `kyro.toml` goes in `Project::parse` and `docs/projects.md`. Change the version resource of an executable before adding the bundle, because Windows drops data after the end of the program.
 - **Displaying values:** use `interpreter.stringify(&value)`, which honours `__str__`. `Value::to_string()` does not.
 
 ## Releases
 
-`install.sh` and `install.ps1` download the latest GitHub release. To install your working copy instead, use `install.sh --source` or `install.ps1 -Source`.
+`install.sh` and `install.ps1` build Kyro from source: your working copy when run from the repository, or else the `main` branch, which they download. They only use a GitHub release with `--version` or `-Version`, such as `latest`, or with an archive, as the release workflow does.
+
+`uninstall.sh` and `uninstall.ps1` undo what the install scripts do, so change them together. They remove only the files, profile lines and variables that the install scripts create.
 
 To publish a release, set the version in `src/.version`, commit it, and push a tag with the same version, such as `v2.0.0`. `.github/workflows/release.yml` then builds each system with `scripts/package.sh`, tests the install scripts, and publishes the archives with their checksums. Start the workflow by hand to build without publishing.
 

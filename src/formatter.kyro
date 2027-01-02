@@ -333,7 +333,7 @@ fn load_config() {
     var config = {"tab_width": 4, "use_tabs": false};
     if (fs.exists(".kyrofmt.json")) {
         try {
-            var parsed = use("lib:json").loads(fs.read_file(".kyrofmt.json"));
+            var parsed = use("std:json").parse(fs.read_file(".kyrofmt.json"));
             for (var key in config.keys()) {
                 config[key] = parsed.get(key, config[key]);
             }

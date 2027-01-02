@@ -1,11 +1,12 @@
 use crate::{
-    diagnostics::report,
+    diagnostics::{fail, report},
     interpreter::{
         chunk::{DefaultValue, Op, Proto},
         value::Value,
     },
     kyro::Kyro,
     parser::tokens::Token,
+    project::{FILE_NAME, Libraries, Project, library_folder, library_hint},
     stdlib,
 };
 use std::{
@@ -25,6 +26,7 @@ type Modules = BTreeMap<String, (String, Imports)>;
 pub struct Bundle {
     main: String,
     modules: Modules,
+    pub libraries: Libraries,
 }
 
 impl Bundle {
@@ -51,8 +53,12 @@ impl Bundle {
         file.seek(SeekFrom::Start(start))?;
         let mut content = Vec::new();
         file.take(length).read_to_end(&mut content)?;
-        let (main, modules) = serde_json::from_slice(&content)?;
-        Ok(Some(Self { main, modules }))
+        let (main, modules, enabled, disabled) = serde_json::from_slice(&content)?;
+        Ok(Some(Self {
+            main,
+            modules,
+            libraries: Libraries { enabled, disabled },
+        }))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -81,7 +87,12 @@ impl Bundle {
     }
 
     fn write_to(&self, file: &mut File) -> Result<()> {
-        let content = serde_json::to_vec(&(&self.main, &self.modules))?;
+        let content = serde_json::to_vec(&(
+            &self.main,
+            &self.modules,
+            &self.libraries.enabled,
+            &self.libraries.disabled,
+        ))?;
         file.seek(SeekFrom::End(0))?;
         file.write_all(&content)?;
         file.write_all(&(content.len() as u64).to_le_bytes())?;
@@ -93,6 +104,7 @@ struct Collector {
     folder: PathBuf,
     library: Option<PathBuf>,
     modules: Modules,
+    libraries: Libraries,
     failed: bool,
 }
 
@@ -122,11 +134,17 @@ impl Collector {
                 eprintln!("  --> {}", token.location());
                 continue;
             };
+            if let Some(message) = self.libraries.problem(&module, path) {
+                report(&message, &token);
+                self.failed = true;
+                continue;
+            }
             if stdlib::find_native_module(&module).is_some() {
                 continue;
             }
             let Some(file) = stdlib::resolve_module_path(&module, path) else {
-                report(&format!("Module '{module}' not found."), &token);
+                let hint = library_hint(&module, path);
+                report(&format!("Module '{module}' not found.{hint}"), &token);
                 self.failed = true;
                 continue;
             };
@@ -202,18 +220,21 @@ fn find_imports(proto: &Proto, found: &mut Vec<(Token, Option<String>)>) {
     }
 }
 
-fn collect(script: &str) -> Result<Option<Bundle>> {
+fn collect(script: &str, libraries: Libraries) -> Result<Option<Bundle>> {
     let full_path = std::fs::canonicalize(script)?;
-    let home = std::env::var("KYRO_HOME").unwrap_or_else(|_| ".".to_string());
     let mut collector = Collector {
         folder: full_path.with_file_name(""),
-        library: std::fs::canonicalize(Path::new(&home).join("lib")).ok(),
+        library: library_folder(script).and_then(|folder| std::fs::canonicalize(folder).ok()),
         modules: Modules::new(),
+        libraries,
         failed: false,
     };
     let main = collector.add(script)?;
-    let modules = collector.modules;
-    Ok((!collector.failed).then_some(Bundle { main, modules }))
+    Ok((!collector.failed).then_some(Bundle {
+        main,
+        modules: collector.modules,
+        libraries: collector.libraries,
+    }))
 }
 
 fn output_path(script: &str, output: Option<&str>) -> PathBuf {
@@ -232,7 +253,7 @@ fn output_path(script: &str, output: Option<&str>) -> PathBuf {
     path.into()
 }
 
-fn write_executable(bundle: &Bundle, output: &Path) -> Result<()> {
+fn write_executable(bundle: &Bundle, output: &Path, project: Option<&Project>) -> Result<()> {
     let mut temporary = output.as_os_str().to_owned();
     temporary.push(format!(".{}.tmp", std::process::id()));
     let temporary = PathBuf::from(temporary);
@@ -242,6 +263,13 @@ fn write_executable(bundle: &Bundle, output: &Path) -> Result<()> {
             std::fs::create_dir_all(folder)?;
         }
         std::fs::copy(std::env::current_exe()?, &temporary)?;
+        #[cfg(windows)]
+        if let Some(project) = project {
+            let file_name = output.file_name().unwrap_or_default().to_string_lossy();
+            crate::version_info::write(project, &temporary, &file_name)?;
+        }
+        #[cfg(not(windows))]
+        let _ = project;
         let mut file = File::options().write(true).open(&temporary)?;
         bundle.write_to(&mut file)?;
         drop(file);
@@ -254,25 +282,43 @@ fn write_executable(bundle: &Bundle, output: &Path) -> Result<()> {
     result
 }
 
-fn fail(message: &str) -> ! {
-    eprintln!("\x1b[1;31merror\x1b[0m: {message}");
-    std::process::exit(70);
-}
-
 pub fn build(arguments: &[&str]) {
     let (script, output) = match arguments {
-        [script] => (*script, None),
-        [script, "-o", output] | ["-o", output, script] => (*script, Some(*output)),
-        _ => fail("usage: kyro build <file.kyro> [-o <output>]"),
+        [] => (None, None),
+        ["-o", output] => (None, Some(*output)),
+        [script] if *script != "-o" => (Some(script.to_string()), None),
+        [script, "-o", output] | ["-o", output, script] => {
+            (Some(script.to_string()), Some(*output))
+        }
+        _ => fail("usage: kyro build [file.kyro] [-o <output>]"),
     };
+    let project = match &script {
+        Some(script) => Project::of_script(script),
+        None => Project::here(),
+    };
+    let project = project.unwrap_or_else(|message| fail(&message));
+    if let Some(Err(message)) = project.as_ref().map(Project::enter) {
+        fail(&message);
+    }
+    let script = match (script, &project) {
+        (Some(script), _) => script,
+        (None, Some(project)) => project.script().unwrap_or_else(|message| fail(&message)),
+        (None, None) => fail(&format!(
+            "there is no {FILE_NAME} in this folder or above it. usage: kyro build [file.kyro] [-o <output>]"
+        )),
+    };
+    let script = script.as_str();
+    let libraries = project.as_ref().map(|project| project.libraries.clone());
+    let project = project.filter(|project| project.is_main(script));
 
-    let bundle = match collect(script) {
+    let bundle = match collect(script, libraries.unwrap_or_default()) {
         Ok(Some(bundle)) => bundle,
         Ok(None) => std::process::exit(70),
         Err(error) => fail(&format!("could not read '{script}': {error}")),
     };
 
-    let output = output_path(script, output);
+    let project_output = project.as_ref().map(Project::output);
+    let output = output_path(script, output.or(project_output.as_deref()));
     let shown = output.display();
     let is_output = |path: &Path| {
         std::fs::canonicalize(path)
@@ -283,7 +329,7 @@ pub fn build(arguments: &[&str]) {
             "'{shown}' would be overwritten, choose another name with -o."
         ));
     }
-    if let Err(error) = write_executable(&bundle, &output) {
+    if let Err(error) = write_executable(&bundle, &output, project.as_ref()) {
         fail(&format!("could not write '{shown}': {error}"));
     }
     println!("\x1b[1;32msuccess\x1b[0m: built '{shown}'.");

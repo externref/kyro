@@ -62,6 +62,9 @@ impl KyroCallable for ArgsFn {
         {
             args.insert(1, program);
         }
+        if let Some(script) = &interpreter.project_script {
+            args[1] = Value::String(script.clone());
+        }
         Ok(Value::list(args))
     }
 

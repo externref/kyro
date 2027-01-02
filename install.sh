@@ -1,17 +1,18 @@
 #!/bin/sh
-# Installs Kyro for the current user:
-#   curl -fsSL https://github.com/externref/kyro/releases/latest/download/install.sh | sh
+# Builds Kyro with Rust and installs it for the current user:
+#   curl -fsSL https://raw.githubusercontent.com/externref/kyro/main/install.sh | sh
 set -eu
 
-releases="https://github.com/externref/kyro/releases"
+repository="https://github.com/externref/kyro"
+releases="$repository/releases"
 temporary=""
 
 usage() {
     cat <<'EOF'
 usage: install.sh [options]
-  --version <version>   download this version instead of the latest one, such as 2.0.0
-  --archive <file>      use an archive that is already on this computer
-  --source              build this repository with Rust instead of downloading kyro
+  --source              build kyro with Rust, which is the default
+  --version <version>   download this release instead of building kyro, such as 2.0.0 or latest
+  --archive <file>      use the archive of a release that is already on this computer
   --directory <path>    where to install kyro, instead of ~/.kyro
   --no-path             don't change the profile of the shell
 EOF
@@ -29,7 +30,7 @@ download() {
         wget -qO "$2" "$1"
     else
         fail "curl or wget is needed to download kyro."
-    fi || fail "couldn't download $1. see $releases for the available versions."
+    fi || fail "couldn't download $1."
 }
 
 checksum() {
@@ -55,9 +56,9 @@ platform() {
 
 fetch() {
     name="kyro-$(platform).tar.gz"
-    url="$releases/latest/download"
-    if [ -n "$version" ]; then
-        url="$releases/download/v${version#v}"
+    url="$releases/download/v${version#v}"
+    if [ "$version" = latest ]; then
+        url="$releases/latest/download"
     fi
     echo "downloading $url/$name..."
     archive="$temporary/$name"
@@ -67,6 +68,32 @@ fetch() {
     if [ -z "$expected" ] || [ "$(checksum "$archive")" != "$expected" ]; then
         fail "the downloaded file is damaged, because its checksum is wrong. try again."
     fi
+}
+
+build() {
+    command -v cargo >/dev/null || fail "kyro is built with Rust. install it from https://rust-lang.org/tools/install/, restart your terminal and try again."
+
+    # without a path to this script, such as when it is piped into sh, there is no repository around it
+    folder=""
+    if [ -f "$0" ]; then
+        folder=$(cd "$(dirname "$0")" && pwd)
+    fi
+    if [ -z "$folder" ] || [ ! -f "$folder/src/bootstrap.kyro" ]; then
+        echo "downloading the source code of kyro..."
+        download "$repository/archive/refs/heads/main.tar.gz" "$temporary/source.tar.gz"
+        tar -xzf "$temporary/source.tar.gz" -C "$temporary"
+        folder="$temporary/kyro-main"
+    fi
+
+    echo "building the kyro binary in release mode, which can take a few minutes..."
+    if ! (cd "$folder" && cargo build --release --locked --target-dir target); then
+        if [ "$(uname -s)" = Linux ]; then
+            fail "the build failed. it needs a C compiler, pkg-config and the ALSA headers, such as from 'sudo apt install build-essential pkg-config libasound2-dev libwayland-dev libxkbcommon-dev'."
+        fi
+        fail "the build failed."
+    fi
+    binary="$folder/target/release/kyro"
+    library="$folder/lib"
 }
 
 check() {
@@ -147,13 +174,8 @@ main() {
     trap 'rm -rf "$temporary"' EXIT
     trap 'exit 1' INT TERM
 
-    if $source; then
-        folder=$(cd "$(dirname "$0")" && pwd)
-        [ -f "$folder/Cargo.toml" ] || fail "--source only works in the repository of kyro."
-        echo "building the kyro binary in release mode..."
-        (cd "$folder" && cargo build --release)
-        binary="$folder/target/release/kyro"
-        library="$folder/lib"
+    if $source || [ -z "$version$archive" ]; then
+        build
     else
         if [ -z "$archive" ]; then
             fetch

@@ -14,6 +14,8 @@ This creates `main.exe` on Windows and `main` on other systems, in the current d
 kyro build main.kyro -o build/app
 ```
 
+In a [project](projects.md), `kyro build` without a script builds the main script, and `kyro.toml` sets the name of the executable.
+
 Arguments are passed on to the script, which reads them with [`os.args()`](std/os.md#args). A script that fails exits with code 70.
 
 ### What is included

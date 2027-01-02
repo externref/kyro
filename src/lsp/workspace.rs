@@ -175,7 +175,10 @@ impl Workspace {
     }
 
     pub fn is_in_workspace(&self, file: &str) -> bool {
-        let is_inside = |root: &PathBuf| Path::new(file).starts_with(&*file_of_path(root));
+        let is_inside = |root: &PathBuf| {
+            let inner = Path::new(file).strip_prefix(&*file_of_path(root));
+            inner.is_ok_and(|inner| !inner.iter().any(|part| part == ".kyro"))
+        };
         self.open.contains_key(file) || self.roots.iter().any(is_inside)
     }
 

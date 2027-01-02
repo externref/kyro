@@ -24,16 +24,18 @@ Documentation & Reference: **[kyro.externref.dev](https://externref.github.io/ky
 
 ### Install
 
+This builds Kyro from source, so it needs [Rust](https://rust-lang.org/tools/install/). See the [installation guide](https://externref.github.io/kyro/installation/) for what else your system needs.
+
 Linux and macOS:
 
 ```sh
-curl -fsSL https://github.com/externref/kyro/releases/latest/download/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/externref/kyro/main/install.sh | sh
 ```
 
 Windows, in PowerShell:
 
 ```powershell
-irm https://github.com/externref/kyro/releases/latest/download/install.ps1 | iex
+irm https://raw.githubusercontent.com/externref/kyro/main/install.ps1 | iex
 ```
 
 ### Hello, world!
